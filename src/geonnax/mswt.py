@@ -29,10 +29,10 @@ import jax
 import jax.numpy as jnp
 from jaxtyping import Array, Float
 
+from geonnax._src.layers._conv import StandardizedConv
+from geonnax._src.layers._primitives import group_count
+from geonnax._src.layers._wavelet import Wavelet, _flatten, _unflatten, dwt, idwt
 from geonnax.layers import WaveletAttention
-from geonnax.layers._conv import StandardizedConv
-from geonnax.layers._utils import group_count
-from geonnax.layers._wavelet import Wavelet, _flatten, _unflatten, dwt, idwt
 
 
 def _level1_layout(num_spatial_dims: int) -> list[list[tuple[str, ...]]]:

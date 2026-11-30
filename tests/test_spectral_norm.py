@@ -301,6 +301,6 @@ def test_spectral_norm_rejects_invalid_hyperparameters(kwargs, match):
 def test_spectral_norm_module_no_numpyro():
     import pathlib
 
-    from geonnax import spectral_norm as spectral_norm_mod
+    from geonnax._src.layers import _spectral_norm as spectral_norm_mod
 
     assert "numpyro" not in pathlib.Path(spectral_norm_mod.__file__).read_text()

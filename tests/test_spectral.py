@@ -11,10 +11,10 @@ from _point_invariance import assert_point_refinement_converges, grid_nodes
 from functax.transform import SphericalHarmonicTransform
 
 import geonnax
+from geonnax._src.layers._factorized import init_factorized_tensor
+from geonnax._src.layers._spectral import SpectralConv
+from geonnax._src.layers._spherical_conv import SphericalSpectralConv
 from geonnax.fno import FNO, DomainPadding, FNOBlock, FourierNeuralOperator
-from geonnax.layers._factorized import init_factorized_tensor
-from geonnax.layers._spectral import SpectralConv
-from geonnax.layers._spherical_conv import SphericalSpectralConv
 from geonnax.sfno import SFNO
 
 

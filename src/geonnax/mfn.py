@@ -19,12 +19,7 @@ import jax.numpy as jnp
 from jax import Array as JaxArray
 from jaxtyping import Array, Float, PRNGKeyArray
 
-
-def _require_positive(**values: float) -> None:
-    """Raise ``ValueError`` if any keyword value is non-positive."""
-    for name, v in values.items():
-        if v <= 0:
-            raise ValueError(f"{name} must be > 0, got {v}.")
+from geonnax._src._checks import require_positive as _require_positive
 
 
 class FourierFilter(eqx.Module):

@@ -40,8 +40,8 @@ import equinox as eqx
 import jax
 from jaxtyping import Array, Float
 
-from geonnax.layers._basis_conv import BasisSpectralConv, BasisTransform
-from geonnax.layers._utils import pointwise
+from geonnax._src.layers._basis_conv import BasisSpectralConv, BasisTransform
+from geonnax._src.layers._primitives import pointwise
 
 
 class ManifoldNOBlock(eqx.Module):

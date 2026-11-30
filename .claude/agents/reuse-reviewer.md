@@ -23,7 +23,7 @@ in `AGENTS.md`.
    - `docs/api/capabilities.md` — every public name in `geonnax` and its
      submodules (`geonnax.basis`, `geonnax.geo`, `geonnax.layers`, …),
      grouped by defining module, then the shared private helpers;
-   - the shared private helpers themselves: `geonnax.layers._utils` (`act`,
+   - the shared private helpers themselves: `geonnax._src.layers._primitives` (`act`,
      `group_count`, `shuffle_patterns`, `shuffle_kwargs`);
      `layers._blocks._dropout_layer`; `unet._split_keys`;
      `layers._factorized._resolve_rank`; `layers._utils._corner_slices` / `_corner_freqs`;

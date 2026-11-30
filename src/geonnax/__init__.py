@@ -24,8 +24,8 @@ Submodules:
   2020).
 - `geonnax.multi_scale_siren` — ``MultiScaleSIREN``, parallel
   frequency-banded SIRENs summed at the readout.
-- `geonnax.spectral_norm` — ``SpectralNormalization``, the
-  ``c``-Lipschitz power-iteration wrapper for linear layers.
+- `geonnax.layers` — the convolution, attention, spectral-mixing and
+  normalisation layers, ``SpectralNormalization`` among them.
 - `geonnax.mixture` — ``MixtureOfGaussiansDenseHead`` mixture-density
   output head.
 - `geonnax.crf` — ``LinearChainCRF`` forward algorithm + Viterbi.
@@ -71,7 +71,6 @@ from geonnax import (
     siren,
     slepian,
     sngp,
-    spectral_norm,
     unet,
     vssgp,
     wno,
@@ -128,6 +127,7 @@ from geonnax.layers import (
     LinearAttention,
     ResnetBlock,
     SpectralConv,
+    SpectralNormalization,
     SphericalSpectralConv,
     SphericalWaveletConv,
     SqueezeExcitation,
@@ -165,7 +165,6 @@ from geonnax.siren import (
 )
 from geonnax.slepian import HybridSphericalSlepianEncoder, SlepianEncoder
 from geonnax.sngp import LaplaceRandomFeatureCovariance, RandomFeatureGaussianProcess
-from geonnax.spectral_norm import SpectralNormalization
 from geonnax.unet import NestedResidualUNet, Stage, UNet, XUNet
 from geonnax.vssgp import DeepVSSGPCore
 from geonnax.wno import WNO, WaveletNeuralOperator, WNOBlock
@@ -304,7 +303,6 @@ __all__ = [
     "siren_W_limit",
     "slepian",
     "sngp",
-    "spectral_norm",
     "unet",
     "vssgp",
     "wno",

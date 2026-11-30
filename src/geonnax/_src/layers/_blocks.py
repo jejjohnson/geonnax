@@ -7,9 +7,9 @@ import jax
 import jax.numpy as jnp
 from jaxtyping import Array, Float
 
-from geonnax.layers._conv import StandardizedConv
-from geonnax.layers._norm import GlobalResponseNorm
-from geonnax.layers._utils import act, group_count
+from geonnax._src.layers._conv import StandardizedConv
+from geonnax._src.layers._norm import GlobalResponseNorm
+from geonnax._src.layers._primitives import act, group_count
 
 
 def _dropout_layer(rate: float) -> eqx.nn.Dropout | None:

@@ -9,7 +9,7 @@ cannot be silently smoothed away — the inductive bias the paper uses to fight
 the spectral bias of grid-space attention on chaotic / long-rollout dynamics.
 
 The transform, sub-band layout, and orthonormal filter bank are reused from
-`geonnax.layers._wavelet`; attention is the existing `Attention` (global) or
+`geonnax._src.layers._wavelet`; attention is the existing `Attention` (global) or
 `WindowedAttention` (Swin-style, for large grids). This is a composition of
 primitives geonnax already owns — no new transform or custom autograd.
 """
@@ -21,9 +21,9 @@ import jax
 import jax.numpy as jnp
 from jaxtyping import Array, Float
 
-from geonnax.layers._attention import Attention, WindowedAttention
-from geonnax.layers._conv import StandardizedConv
-from geonnax.layers._wavelet import Wavelet, _flatten, _unflatten, dwt, idwt
+from geonnax._src.layers._attention import Attention, WindowedAttention
+from geonnax._src.layers._conv import StandardizedConv
+from geonnax._src.layers._wavelet import Wavelet, _flatten, _unflatten, dwt, idwt
 
 
 class WaveletAttention(eqx.Module):
