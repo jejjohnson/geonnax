@@ -70,7 +70,7 @@ half).
 ## 4. Tests
 
 In `tests/test_geonnax.py` (the Tier C / D / E sections), or a dedicated
-file as `tests/test_spectral_norm.py` and `tests/test_heads.py` are:
+file as `tests/layers/test_spectral_norm.py` and `tests/uncertainty/test_heads.py` are:
 
 - shapes, validation errors, and `jax.jit` of the forward;
 - **a `test_<name>_module_no_numpyro`** that reads the module source and
@@ -87,7 +87,7 @@ file as `tests/test_spectral_norm.py` and `tests/test_heads.py` are:
 ## 5. Verify
 
 ```bash
-uv run pytest -o addopts= -n 2 tests/test_geonnax.py tests/test_heads.py tests/test_spectral_norm.py
+uv run pytest -o addopts= -n 2 tests/test_geonnax.py tests/uncertainty/test_heads.py tests/layers/test_spectral_norm.py
 uv run pytest -o addopts= --doctest-modules src/geonnax/<name>.py
 uv run pytest -o addopts= tests/test_capabilities.py tests/test_docstrings.py tests/test_docstrings_render.py
 ```

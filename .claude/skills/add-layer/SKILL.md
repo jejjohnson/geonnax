@@ -25,7 +25,7 @@ in `AGENTS.md` first; this is the step-by-step.
 
 | It is… | File | Exemplar |
 |---|---|---|
-| A convolution or resampler | `src/geonnax/layers/_conv.py` | `StandardizedConv`, `Downsample` |
+| A convolution or resampler | `src/geonnax/_src/layers/_conv.py` | `StandardizedConv`, `Downsample` |
 | A residual / gated block | `layers/_blocks.py` | `ResnetBlock`, `ConvNeXtBlock` |
 | A normalisation | `layers/_norm.py` | `GlobalResponseNorm` |
 | Attention over a grid | `layers/_attention.py`, `_wavelet_attention.py` | `Attention`, `WindowedAttention` |
@@ -48,10 +48,10 @@ first sentence names it (the capability index uses it as the group title).
   on **one example**; take `num_spatial_dims` (or infer it from
   `len(n_modes)`) so it works in 1-D, 2-D and 3-D. If the layer has
   dropout, take `key: Array | None = None` and build it with
-  `_blocks._dropout_layer(rate)` (and `unet._split_keys` to thread keys).
-- Reuse the helpers: `layers._utils.act` (SiLU), `group_count` for
+  `_blocks._dropout_layer(rate)` (and `geonnax._src._init.split_keys` to thread keys).
+- Reuse the helpers in `geonnax._src.layers._primitives`: `act` (SiLU), `group_count` for
   `eqx.nn.GroupNorm`, `shuffle_patterns` / `shuffle_kwargs` for space-to-
-  depth, `_factorized._resolve_rank`, `_utils._corner_slices` / `_corner_freqs`,
+  depth, `_factorized._resolve_rank`, `_corner_slices` / `_corner_freqs`,
   `_wavelet._filter_bank`.
 - Fixed tables (quadrature grids, filter banks, transform matrices) are
   built in `init` (NumPy is fine there), stored as array leaves and read
@@ -78,9 +78,10 @@ first sentence names it (the capability index uses it as the group title).
 
 ## 5. Tests
 
-In the file for its family (`tests/test_unet.py` for convs, blocks, norms and
-attention; `tests/test_spectral.py`, `test_wavelet.py`,
-`test_wavelet_attention.py`, `test_spherical_wavelet.py` for the transforms):
+In `tests/layers/test_<file>.py`, named after the `_src/layers` file the
+layer lives in (`test_spectral.py`, `test_wavelet.py`,
+`test_wavelet_attention.py`, `test_spherical_wavelet.py`, …); convs,
+blocks, norms and attention are also exercised by `tests/backbones/test_unet.py`:
 
 - output shape on a `(C, *spatial)` input, and the validation errors
   (`pytest.raises(ValueError, match=...)`);
@@ -91,13 +92,13 @@ attention; `tests/test_spectral.py`, `test_wavelet.py`,
   unfactorised form, identity at init where the design promises it;
 - `@pytest.mark.integration`: `eqx.filter_jit`, `jax.vmap` over a batch and
   finite `eqx.filter_grad` (the `_grads_finite` helper in
-  `tests/test_spectral.py`).
+  `tests/layers/test_spectral.py`).
 
 ## 6. Verify
 
 ```bash
-uv run pytest -o addopts= -n 2 tests/test_unet.py   # or the family's test file: every tier
-uv run pytest -o addopts= --doctest-modules src/geonnax/layers
+uv run pytest -o addopts= -n 2 tests/backbones/test_unet.py   # or the family's test file: every tier
+uv run pytest -o addopts= --doctest-modules src/geonnax/_src/layers/
 uv run pytest -o addopts= tests/test_capabilities.py tests/test_docstrings.py tests/test_docstrings_render.py
 ```
 

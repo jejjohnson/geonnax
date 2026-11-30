@@ -55,8 +55,10 @@ see.
   finding, with the existing name to use.
 - No `numpyro` (or any PPL) anywhere: priors, sample sites and KL terms
   belong in pyrox; kernels and spectral densities in kernellib.
-- Imports keep pointing one way (`_basis` ← `geo` / `layers` ← models); a
-  new model-to-model import is justified.
+- Imports inside `_src` point down by rank (`_checks` / `_init`, `layers`,
+  `fields` / `encoders`, `conditioning`, `operators` / `backbones`,
+  `uncertainty`) and never at a public module; `tests/test_layout.py`
+  enforces it.
 - No new runtime dependency; NumPy only for eager construction-time tables.
 
 ### 2. Modules and `init`
@@ -107,10 +109,11 @@ see.
   `src/geonnax/__init__.py`; a `::: geonnax.<module>.<Name>` entry on pages
   that list classes one by one; `docs/api/capabilities.md` regenerated.
 - A rename or removal of a public name, constructor argument or parameter
-  field (`W`, `b`, `proj`, `generator`, `Omega`, `layers`, …) keeps the old
-  spelling working with a `DeprecationWarning` naming the replacement:
-  pyrox and kernellib pin geonnax by tag and use them. Missing this is
-  **Critical** for a field pyrox swaps, **High** otherwise.
+  field (`W`, `b`, `proj`, `generator`, `Omega`, `layers`, …) is listed in
+  the PR body with its new spelling, and the consumers that must follow
+  (pyrox, vardax pin geonnax by tag) are named; there are no deprecation
+  windows. A silent rename of a field pyrox swaps is **Critical**, any other
+  unlisted one **High**.
 - Docstrings: Google style, the formula, shapes, a reference for a
   published method, and a plural `Examples:` section whose `>>>` lines pass
   under `make doctest` (CI does not run it).

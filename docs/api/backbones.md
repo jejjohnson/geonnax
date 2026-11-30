@@ -1,4 +1,4 @@
-# U-Net
+# Backbones
 
 A modern, dimension-flexible U-Net (1D / 2D / 3D via `num_spatial_dims`) for gridded
 fields. The encoder applies a stage block then a factor-2 downsample at each level; the

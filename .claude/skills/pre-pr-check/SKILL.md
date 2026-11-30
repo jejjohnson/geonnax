@@ -34,10 +34,11 @@ uv run pytest -o addopts= --doctest-modules src/geonnax/<module>.py   # or the p
 ```
 
 `make test` runs every tier of the whole suite; `make doctest` every
-docstring example. A layer or operator change runs `tests/test_unet.py`,
-`tests/test_spectral.py` and the wavelet tests; an
-uncertainty core `tests/test_geonnax.py`, `test_heads.py`,
-`test_spectral_norm.py`.
+docstring example. A layer or operator change runs `tests/backbones/test_unet.py`,
+`tests/layers/test_spectral.py` and the wavelet tests; an
+uncertainty core `tests/test_geonnax.py`, `tests/uncertainty/test_heads.py`,
+`tests/layers/test_spectral_norm.py`. Any move between files runs
+`tests/test_layout.py`.
 
 ## When the public API changed
 
@@ -47,10 +48,10 @@ uv run pytest -o addopts= tests/test_capabilities.py tests/test_geonnax.py
 ```
 
 …plus the `::: geonnax.<module>.<Name>` entry on pages that list classes one
-by one (`docs/api/layers.md`, `operators.md`, `unet.md`). A rename or removal
-of a public name, constructor argument or parameter field keeps the old
-spelling with a `DeprecationWarning` (pyrox and kernellib pin geonnax by tag
-and use them); say so in the PR.
+on the module's page (`docs/api/<module>.md`). A rename or removal of a
+public name, constructor argument or parameter field is listed in the PR
+body with its new spelling and the consumers that must follow (pyrox and
+vardax pin geonnax by tag).
 
 ## When dependencies changed
 

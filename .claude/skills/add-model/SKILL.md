@@ -21,7 +21,7 @@ Read "1. Modules", "3. Numerics and initialisation" and "The public API" in
   (the `add-layer` skill); the model composes them.
 - An uncertainty-aware head or a probabilistic core is `add-uncertainty-core`.
 
-## 2. Write it (`src/geonnax/<name>.py`)
+## 2. Write it (`src/geonnax/_src/<module>/_<name>.py`)
 
 - Module docstring: first sentence names the architecture and its paper (it
   becomes the capability-index group title); say what shapes it acts on.
@@ -36,7 +36,7 @@ Read "1. Modules", "3. Numerics and initialisation" and "The public API" in
   operators and U-Nets, `(D_in,) -> (D_out,)` for INRs. Read grid extents at
   call time (resolution invariance), unless the model is bound to a grid it
   validated in `init` (as `SFNO` is to its SHT grid).
-- Reuse: lift / project with 1×1 `eqx.nn.Conv` (`layers._utils.pointwise`; don't add
+- Reuse: lift / project with 1×1 `eqx.nn.Conv` (`geonnax._src.layers._primitives.pointwise`; don't add
   a fourth copy), `layers` blocks, `DomainPadding` for non-periodic inputs,
   `siren_W_limit` / `build_siren_specs` for SIREN-style inits.
 - Optional randomness (dropout) takes `key: Array | None = None` and works
@@ -50,14 +50,15 @@ Read "1. Modules", "3. Numerics and initialisation" and "The public API" in
 
 ## 3. Export, document, index
 
-- `__all__` in the new module; in `src/geonnax/__init__.py` add the module
-  to the `from geonnax import (...)` block, import its public names, and add
-  both the module and the names to `__all__` (RUF022 sorts it).
-- Docs: add `::: geonnax.<name>.<Class>` entries under a new heading of
-  `docs/api/operators.md` (operators), `unet.md` (U-Nets) or a
-  `::: geonnax.<name>` block in `representation.md` (INRs). A new page also
-  needs a row in `docs/api/index.md` and an entry in the `nav` of
-  `mkdocs.yml` (the API half of the docs).
+- Import its public names into the public module of its family
+  (`src/geonnax/operators.py`, `backbones.py` or `fields.py`) and its
+  `__all__`, and into `src/geonnax/__init__.py` and its `__all__` (RUF022
+  sorts them). Inside `_src`, import other code from its private file, never
+  from a public module, and only from the same rank or below
+  (`tests/test_layout.py`).
+- Docs: add `::: geonnax.<module>.<Class>` entries under a new heading of
+  `docs/api/operators.md`, `backbones.md` or `fields.md`.
+- Tests: `tests/<module>/test_<name>.py`.
 - `make capabilities`.
 
 ## 4. Tests (`tests/test_<name>.py`)

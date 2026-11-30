@@ -19,14 +19,13 @@ description: Review a change or pull request in geonnax against the repo's own r
    iteration and Cholesky stability, grids that under-resolve a band limit.
 4. **Boundaries** — no `numpyro` (or any PPL) import, no kernel objects or
    spectral densities; no new runtime dependency; imports keep pointing one
-   way (`_basis` ← `geo` / `layers` ← models).
+   way inside `_src`, by rank (`tests/test_layout.py`).
 5. **Downstream compatibility** — for every renamed or removed public name,
    constructor argument or parameter field (`W`, `b`, `proj`, `generator`,
-   `Omega`, `phi`, `layers`, `W_loc`, `output_linear`, …): is the old
-   spelling kept with a `DeprecationWarning`? pyrox (`pyrox_nn`,
-   `pyrox_gp._basis`) and kernellib (`geonnax.encoders`, `geonnax.encoders`)
-   pin a tag and use them. A silent rename of a field pyrox swaps is
-   Critical.
+   `Omega`, `phi`, `layers`, `W_loc`, `output_linear`, …): is it listed in
+   the PR body with its new spelling and the consumers that must follow?
+   pyrox (`pyrox_nn`) and vardax pin a tag and use them. A silent rename of
+   a field pyrox swaps is Critical.
 6. **Contracts** — for each family touched, the rules in `AGENTS.md`'s
    contracts: `init(..., *, key)`, one example per call, static
    configuration, functional state updates, `stop_gradient` on frozen

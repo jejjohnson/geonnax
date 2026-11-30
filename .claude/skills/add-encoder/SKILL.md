@@ -22,7 +22,7 @@ argument conventions are its API.
 - A basis evaluated at the coordinates (RBF, Gabor, eigenfunctions) is the
   `add-basis` skill; a learnable embedding is a layer or a model.
 
-## 2. Write the function (`src/geonnax/geo.py`)
+## 2. Write the function (`src/geonnax/_src/encoders/_coordinates.py`)
 
 - `def name(lonlat: Num[Array, "N 2"], *, ...) -> Float[Array, "N F"]`:
   batched over `N` rows, columns **`[lon, lat]`** in that order.
@@ -36,14 +36,14 @@ argument conventions are its API.
   never re-derive harmonics. Earth frames (ECEF, east/north/up, tangent
   planes) come from `functax.geometry` with an explicit `unit=`.
 
-## 3. Write the module (`src/geonnax/encoders.py`)
+## 3. Write the module (`src/geonnax/_src/encoders/`)
 
 - `class NameEncoder(eqx.Module)`: configuration only, as
   `eqx.field(static=True, default=...)`; no learnable parameters, no key,
   constructed directly (`NameEncoder()`), validated in `__post_init__` (as
   `Cartesian3DEncoder` does) or `__check_init__`.
 - `__call__` on **one example** (`(2,)` lon/lat, a scalar, or `(D,)`):
-  lift to `(1, …)`, call the `geo` function, drop the row (see
+  lift to `(1, …)`, call the function, drop the row (see
   `Cartesian3DEncoder.__call__`); scalars through `_as_scalar`. Batch with
   `jax.vmap`.
 - If the output width depends on configuration, expose it (as
@@ -53,30 +53,30 @@ argument conventions are its API.
 
 ## 4. Export, document, index
 
-- `__all__` of `geo.py` (functions; they stay submodule-only) and of
-  `encoders.py`; re-export the module class from `src/geonnax/__init__.py`
-  (import and `__all__`).
-- `docs/api/encoders.md` renders `::: geonnax.encoders`, `::: geonnax.encoders`
-  and `::: geonnax.encoders` whole; add a sentence to the matching section.
+- Import the function and the module class into `src/geonnax/encoders.py`
+  and its `__all__` (functions stay submodule-only); re-export the module
+  class from `src/geonnax/__init__.py` (import and `__all__`).
+- Add `::: geonnax.encoders.<Name>` entries and a sentence to the matching
+  section of `docs/api/encoders.md`.
 - `make capabilities`.
 
 ## 5. Tests
 
 `tests/test_geonnax.py` (the "Tier A: deterministic encoders" section) or
-`tests/test_geo_context_encoder.py` for context-vector blocks:
+`tests/encoders/test_context.py` for context-vector blocks:
 
 - known values (`(lon, lat) = (0, 0)` → `+x`; poles; the dateline; a
   period wrap) and unit norms where promised;
 - the module agrees with the function (`jax.vmap(module)(lonlat)` equals
-  `geo.name(lonlat)`), degrees and radians agree after conversion;
+  `geonnax.encoders.name(lonlat)`), degrees and radians agree after conversion;
 - validation errors; integer inputs promoted;
 - the output width equals the documented / exposed width.
 
 ## 6. Verify
 
 ```bash
-uv run pytest -o addopts= tests/test_geonnax.py tests/test_geo_context_encoder.py
-uv run pytest -o addopts= --doctest-modules src/geonnax/geo.py src/geonnax/encoders.py src/geonnax/slepian.py
+uv run pytest -o addopts= tests/test_geonnax.py tests/encoders/test_context.py
+uv run pytest -o addopts= --doctest-modules src/geonnax/_src/encoders/
 uv run pytest -o addopts= tests/test_capabilities.py tests/test_docstrings.py tests/test_docstrings_render.py
 ```
 

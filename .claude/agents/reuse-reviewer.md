@@ -21,22 +21,22 @@ in `AGENTS.md`.
    behaviour, not the name).
 2. For each, search for an existing equivalent:
    - `docs/api/capabilities.md` — every public name in `geonnax` and its
-     submodules (`geonnax.encoders`, `geonnax.encoders`, `geonnax.layers`, …),
+     submodules (`geonnax.fields`, `geonnax.encoders`, `geonnax.layers`, …),
      grouped by defining module, then the shared private helpers;
    - the shared private helpers themselves: `geonnax._src.layers._primitives` (`act`,
      `group_count`, `shuffle_patterns`, `shuffle_kwargs`);
-     `layers._blocks._dropout_layer`; `unet._split_keys`;
-     `layers._factorized._resolve_rank`; `layers._utils._corner_slices` / `_corner_freqs`;
-     `layers._wavelet._filter_bank`; `layers._utils.pointwise`;
-     `ensemble._glorot_uniform`, `ensemble._rs_init`, `sngp._glorot_normal`;
-     `siren._require_positive`; `spectral_norm._l2_normalize`;
-     `_basis._rbf._safe_sqrt` / `_safe_arccos`; the `geo._validate_*`
-     helpers and `geo._promote_to_floating`; `encoders._as_scalar`;
+     `_corner_slices` / `_corner_freqs`, `pointwise`);
+     `layers._blocks._dropout_layer`; `layers._factorized._resolve_rank`;
+     `layers._wavelet._filter_bank`; `layers._spectral_norm._l2_normalize`;
+     `geonnax._src._init` (`glorot_uniform`, `glorot_normal`, `rs_init`,
+     `split_keys`); `geonnax._src._checks` (`require_positive`, the
+     `validate_*` lon/lat checks, `promote_to_floating`);
+     `encoders._context._as_scalar`;
    - a grep of `src/geonnax` for the key operation (`jnp.fft.rfftn`,
      `jnp.linalg.qr`, `jnp.cos(`, `arccos`, `group_count`, `einx.dot`, …).
 3. Also flag, wherever they appear in the diff:
    - a 1×1 conv helper, conv → GroupNorm → SiLU stack, residual or ConvNeXt
-     block, squeeze-excitation, pixel shuffle → `layers._utils.pointwise` (or
+     block, squeeze-excitation, pixel shuffle → `geonnax._src.layers._primitives.pointwise` (or
      `eqx.nn.Conv` directly), `geonnax.layers.Block`, `ResnetBlock`,
      `ConvNeXtBlock`, `SqueezeExcitation`, `Downsample` / `Upsample`;
    - self-attention over a grid, windowed or wavelet-domain attention →

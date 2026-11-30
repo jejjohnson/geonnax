@@ -74,13 +74,13 @@ plugins:
 nav:
   - Overview: index.md
   - Capability index: capabilities.md
-  - Operators (FNO / SFNO): operators.md
-  - U-Net: unet.md
+  - Fields: fields.md
+  - Operators: operators.md
+  - Backbones: backbones.md
   - Building blocks: layers.md
-  - Representation networks: representation.md
-  - Encoders and geometry: encoders.md
-  - Uncertainty and Bayesian: uncertainty.md
-  - Spectral bases: bases.md
+  - Encoders: encoders.md
+  - Conditioning: conditioning.md
+  - Uncertainty: uncertainty.md
 
 markdown_extensions:
   - admonition

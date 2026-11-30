@@ -56,14 +56,15 @@ Each family links to its API page; [`docs/api/capabilities.md`](docs/api/capabil
 
 | Family | Module | Names |
 |---|---|---|
-| [Coordinate encoders](https://jejjohnson.github.io/geonnax/reference/encoders/) | `encoders`, `slepian`, `geo` | `Cartesian3DEncoder`, `CyclicEncoder`, `SphericalHarmonicEncoder`, `SlepianEncoder`, `HybridSphericalSlepianEncoder`, `GeoContextEncoder`, `LonLatScale`, `Deg2Rad`; lon/lat helpers in `geo` |
-| [Representation networks](https://jejjohnson.github.io/geonnax/reference/representation/) | `siren`, `multi_scale_siren`, `mfn` | `SIREN`, `SirenDense`, `MultiScaleSIREN`, `FourierNet`, `GaborNet` |
-| [Conditioning](https://jejjohnson.github.io/geonnax/reference/uncertainty/#conditioning-hypernetworks) | `conditioning` | `FiLM`, `ConcatConditioner`, `AffineModulation`, `HyperLinear`, `HyperSIREN`, `GeneratedSiren`, `ConditionedINR` |
-| [Uncertainty heads](https://jejjohnson.github.io/geonnax/reference/uncertainty/) | `randfeat`, `sngp`, `vssgp`, `spectral_norm`, `ensemble`, `heteroscedastic`, `mixture`, `crf`, `ncp` | `OrthogonalRandomFeatures`, `RandomFeatureGaussianProcess`, `DeepVSSGPCore`, `SpectralNormalization`, `LayerNormEnsemble`, `MultiHeadAttentionBE`, `HeteroscedasticHead`, `MixtureOfGaussiansDenseHead`, `LinearChainCRF`, `NCPContinuousPerturb` |
-| [Neural operators](https://jejjohnson.github.io/geonnax/reference/operators/) | `fno`, `sfno`, `wno`, `mswt`, `manifold_no` | `FNO` (dense, CP, Tucker or TT spectral weights), `SFNO`, `WNO`, `MSWT`, `ManifoldNO` |
-| [U-Nets](https://jejjohnson.github.io/geonnax/reference/unet/) | `unet` | `UNet`, `XUNet`, `NestedResidualUNet` (U²-Net stages), 1-D, 2-D or 3-D |
-| [Building blocks](https://jejjohnson.github.io/geonnax/reference/layers/) | `layers` | `StandardizedConv`, `ResnetBlock`, `ConvNeXtBlock`, `Attention`, `SpectralConv`, `SphericalSpectralConv`, `WaveletConv`, `SphericalWaveletConv`, `WaveletAttention`, `Downsample`, `Upsample`, … |
-| [Bases](https://jejjohnson.github.io/geonnax/reference/bases/) | `basis` | `interaction_features`, `standardize`; the bases and sphere grids moved to `functax.basis` and `functax.geometry` |
+| [Fields](https://jejjohnson.github.io/geonnax/reference/fields/) | `fields` | `SIREN`, `SirenDense`, `MultiScaleSIREN`, `FourierNet`, `GaborNet`, `NeuralFieldMLP`, `SeparableINR` |
+| [Neural operators](https://jejjohnson.github.io/geonnax/reference/operators/) | `operators` | `FNO` (dense, CP, Tucker or TT spectral weights), `SFNO`, `WNO`, `CNO`, `LNO`, `MSWT`, `ManifoldNO`, `GeoFNO` |
+| [Backbones](https://jejjohnson.github.io/geonnax/reference/backbones/) | `backbones` | `UNet`, `XUNet`, `NestedResidualUNet` (U²-Net stages), 1-D, 2-D or 3-D |
+| [Building blocks](https://jejjohnson.github.io/geonnax/reference/layers/) | `layers` | `StandardizedConv`, `ResnetBlock`, `ConvNeXtBlock`, `Attention`, `SpectralConv`, `SphericalSpectralConv`, `WaveletConv`, `SphericalWaveletConv`, `WaveletAttention`, `SpectralNormalization`, … |
+| [Encoders](https://jejjohnson.github.io/geonnax/reference/encoders/) | `encoders` | `Cartesian3DEncoder`, `CyclicEncoder`, `SphericalHarmonicEncoder`, `SlepianEncoder`, `GeoContextEncoder`, `GaussianFourierEncoder`, `OrthogonalRandomFeatures`; `lonlat_scale`, `interaction_features`, `standardize` |
+| [Conditioning](https://jejjohnson.github.io/geonnax/reference/conditioning/) | `conditioning` | `FiLM`, `ConcatConditioner`, `AffineModulation`, `HyperLinear`, `HyperSIREN`, `GeneratedSiren`, `ConditionedINR` |
+| [Uncertainty heads](https://jejjohnson.github.io/geonnax/reference/uncertainty/) | `uncertainty` | `RandomFeatureGaussianProcess`, `DeepVSSGPCore`, `LayerNormEnsemble`, `MultiHeadAttentionBE`, `HeteroscedasticHead`, `MixtureOfGaussiansDenseHead`, `LinearChainCRF`, `NCPContinuousPerturb` |
+
+The bases, sphere grids, field derivatives and transforms are functax's (`functax.basis`, `functax.geometry`, `functax.diffops`, `functax.transform`).
 
 Every module acts on one example, channels first: a 2-D field is `(channels, height, width)` and a coordinate is `(2,)`.
 Use `jax.vmap` for a batch.

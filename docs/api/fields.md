@@ -1,4 +1,4 @@
-# Representation Networks
+# Fields
 
 Coordinate-based networks that map low-dimensional inputs (positions, times) to field
 values — the building blocks of implicit neural representations.

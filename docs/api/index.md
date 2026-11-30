@@ -4,15 +4,15 @@ geonnax is a pure-[Equinox](https://github.com/patrick-kidger/equinox) neural-ne
 zoo for geoscientific machine learning. The reference is organised by theme rather
 than dumped as one flat page:
 
-| Section | What's inside |
-|---------|---------------|
-| [Operators (FNO / SFNO)](operators.md) | Fourier and Spherical Neural Operators, spectral convolutions, and factorized spectral weights |
-| [U-Net](unet.md) | Dimension-flexible U-Net with nested residual (U²-Net) stages |
-| [Building Blocks](layers.md) | Reusable `geonnax.layers` primitives — convolutions, blocks, attention, normalisation, resampling |
-| [Representation Networks](representation.md) | SIREN and multiplicative filter networks |
-| [Encoders & Geometry](encoders.md) | Coordinate encoders, lon/lat helpers, Slepian encoders |
-| [Uncertainty & Bayesian](uncertainty.md) | SNGP, VSSGP, deep ensembles, heteroscedastic heads, conditioning |
-| [Spectral Bases](bases.md) | Fourier / seasonal transforms and Dirichlet / spherical-harmonic / Slepian / graph-Laplacian eigenpairs |
+| Section | Module | What's inside |
+|---------|--------|---------------|
+| [Fields](fields.md) | `geonnax.fields` | SIREN, multi-scale SIREN, multiplicative filter networks, the Bayesian Neural Field core, separable neural fields |
+| [Operators](operators.md) | `geonnax.operators` | Fourier, spherical, wavelet, convolutional, local and manifold neural operators, MSWT and Geo-FNO |
+| [Backbones](backbones.md) | `geonnax.backbones` | The dimension-flexible U-Net and its nested residual (U²-Net) stages |
+| [Building blocks](layers.md) | `geonnax.layers` | Convolutions, blocks, attention, normalisation, resampling, spectral mixing, factorized weights |
+| [Encoders](encoders.md) | `geonnax.encoders` | Coordinate, context, random Fourier and Slepian encoders, lon/lat and preprocessing helpers, where the bases went |
+| [Conditioning](conditioning.md) | `geonnax.conditioning` | Concatenation, FiLM and hypernetwork conditioners, conditioned INRs, HyperSIREN |
+| [Uncertainty](uncertainty.md) | `geonnax.uncertainty` | SNGP, VSSGP, BatchEnsemble layers, heteroscedastic, mixture and CRF heads, NCP |
 
 ## Conventions
 

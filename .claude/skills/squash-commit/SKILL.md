@@ -29,9 +29,9 @@ Co-authored-by: <preserve all unique Co-authored-by lines from the individual co
 - Conventional Commits types: `feat`, `fix`, `docs`, `style`, `refactor`,
   `perf`, `test`, `build`, `ci`, `chore`, `revert`; a lowercase subject (CI
   validates PR titles); the scope is usually the module or family touched
-  (`layers`, `basis`, `encoders`, `fno`, `sfno`, `wno`, `mswt`, `unet`,
-  `siren`, `mfn`, `conditioning`, `sngp`, `ensemble`, `heteroscedastic`,
-  `spectral-norm`, `spherical-wavelets`, `api`, `docs`, `deps`, …).
+  (`fields`, `operators`, `backbones`, `layers`, `encoders`,
+  `conditioning`, `uncertainty`, or a model such as `fno` or `siren`; `api`,
+  `docs`, `deps`, …).
   release-please (`release-please-config.json`) builds `CHANGELOG.md` from
   `feat`, `fix`, `perf` and `revert` commits only, so the type decides
   whether a change is listed; `chore(main): release X.Y.Z` is its own.

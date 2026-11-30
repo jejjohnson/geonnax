@@ -86,10 +86,3 @@ distribution objects, so downstream libraries can attach priors.
 ## Input perturbation
 
 ::: geonnax.uncertainty.NCPContinuousPerturb
-
-## Conditioning & hypernetworks
-
-FiLM modulation, affine conditioners, and hypernetworks that generate the parameters of
-a target network (e.g. a conditioned SIREN).
-
-::: geonnax.conditioning
