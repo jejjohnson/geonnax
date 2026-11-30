@@ -35,6 +35,7 @@ import jax
 import jax.numpy as jnp
 from jaxtyping import Array, Float
 
+from geonnax._src._init import split_keys as _split_keys
 from geonnax.layers import (
     Attention,
     ConvNeXtBlock,
@@ -46,17 +47,6 @@ from geonnax.layers import (
 
 
 BlockType = Literal["resnet", "convnext"]
-
-
-def _split_keys(key: Array | None, n: int) -> list[Array | None]:
-    """Split ``key`` into ``n`` subkeys, or return ``n`` ``None``s if no key.
-
-    Lets the U-Net thread per-block keys for dropout while staying callable
-    without a key when dropout is disabled.
-    """
-    if key is None:
-        return [None] * n
-    return list(jax.random.split(key, n))
 
 
 class NestedResidualUNet(eqx.Module):

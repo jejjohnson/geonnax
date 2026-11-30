@@ -31,7 +31,7 @@ the SNGP / DUE recipe: `RandomFeatureGaussianProcess` above supplies the distanc
 output head, and spectrally normalising the upstream dense layers is what makes the
 feature extractor distance-preserving enough for that head to be meaningful.
 
-::: geonnax.spectral_norm
+::: geonnax.layers.SpectralNormalization
 
 ## Deep ensembles
 

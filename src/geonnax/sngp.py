@@ -18,7 +18,6 @@ responsible for that.
 
 from __future__ import annotations
 
-import math
 from typing import Self
 
 import einx
@@ -28,15 +27,7 @@ import jax.numpy as jnp
 import jax.random as jr
 from jaxtyping import Array, Float, PRNGKeyArray
 
-
-def _glorot_normal(
-    key: PRNGKeyArray,
-    fan_in: int,
-    fan_out: int,
-    scale: float = 1.0,
-) -> Float[Array, "F_in F_out"]:
-    std = scale * math.sqrt(2.0 / (fan_in + fan_out))
-    return std * jr.normal(key, (fan_in, fan_out))
+from geonnax._src._init import glorot_normal as _glorot_normal
 
 
 class LaplaceRandomFeatureCovariance(eqx.Module):

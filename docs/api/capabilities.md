@@ -13,6 +13,97 @@ almost here, extend it where it lives. Regenerate with
 
 ## `geonnax`
 
+### Band-limited resampling and an aliasing-reduced pointwise activation. (`geonnax._src.layers._antialias`)
+
+| Name | Kind | What it does |
+|---|---|---|
+| `AntiAliasedActivation` | class | A pointwise nonlinearity between band-limited function spaces. |
+| `band_limited_resize` | function | Resample a periodic field onto a new grid by Fourier truncation / zero-padding. |
+
+### Self-attention layers over flattened spatial grids. (`geonnax._src.layers._attention`)
+
+| Name | Kind | What it does |
+|---|---|---|
+| `Attention` | class | Pre-norm multi-head self-attention with cosine (QK-normalised) similarity. |
+| `LinearAttention` | class | Pre-norm linear attention — ``O(n)`` in the number of spatial positions. |
+| `WindowedAttention` | class | Swin-style windowed multi-head self-attention with cosine similarity. |
+
+### Basis spectral convolution: an FNO-style layer in any precomputed basis. (`geonnax._src.layers._basis_conv`)
+
+| Name | Kind | What it does |
+|---|---|---|
+| `BasisSpectralConv` | class | Spectral convolution in a precomputed basis: per-mode channel mixing. |
+| `BasisTransform` | class | Frozen analysis / synthesis pair for a precomputed basis. |
+
+### Residual and ConvNeXt convolutional blocks with channel re-calibration. (`geonnax._src.layers._blocks`)
+
+| Name | Kind | What it does |
+|---|---|---|
+| `Block` | class | Conv → GroupNorm → SiLU, the residual-block primitive. |
+| `ConvNeXtBlock` | class | ConvNeXt-V2 block: depthwise conv → norm → MLP with GRN (Woo et al., 2023). |
+| `ResnetBlock` | class | Two `Block`s with squeeze-excitation and a residual skip. |
+| `SqueezeExcitation` | class | Squeeze-and-Excitation channel gating (Hu et al., 2018). |
+
+### Convolution primitives: weight-standardized conv and resampling. (`geonnax._src.layers._conv`)
+
+| Name | Kind | What it does |
+|---|---|---|
+| `Downsample` | class | Memory-efficient factor-2 downsample: space-to-depth, then ``1x1`` conv. |
+| `StandardizedConv` | class | Convolution with optional on-the-fly weight standardization. |
+| `Upsample` | class | Factor-2 upsample via pixel-shuffle: ``1x1`` conv, then depth-to-space. |
+
+### Low-rank tensor factorizations for spectral-operator weights. (`geonnax._src.layers._factorized`)
+
+| Name | Kind | What it does |
+|---|---|---|
+| `CPTensor` | class | Canonical-Polyadic (CP / PARAFAC) factorization. |
+| `DenseTensor` | class | A full, un-factorised tensor. |
+| `TTTensor` | class | Tensor-Train (Matrix-Product) factorization. |
+| `TuckerTensor` | class | Tucker factorization: a small core contracted with per-mode factor matrices. |
+| `init_factorized_tensor` | function | Construct a factorized tensor of the requested kind. |
+
+### Normalization layers beyond Equinox's built-ins. (`geonnax._src.layers._norm`)
+
+| Name | Kind | What it does |
+|---|---|---|
+| `GlobalResponseNorm` | class | Global Response Normalization (Woo et al., 2023, "ConvNeXt-V2"). |
+
+### Fourier spectral convolution (the core Fourier Neural Operator layer). (`geonnax._src.layers._spectral`)
+
+| Name | Kind | What it does |
+|---|---|---|
+| `SpectralConv` | class | Fourier spectral convolution over ``num_spatial_dims = len(n_modes)`` axes. |
+
+### Spectral normalisation — $c$-Lipschitz linear layers via power iteration. (`geonnax._src.layers._spectral_norm`)
+
+| Name | Kind | What it does |
+|---|---|---|
+| `SpectralNormalization` | class | Wrap an Equinox linear layer to be $c$-Lipschitz via power iteration. |
+
+### Spherical spectral convolution: channel mixing per spherical-harmonic degree. (`geonnax._src.layers._spherical_conv`)
+
+| Name | Kind | What it does |
+|---|---|---|
+| `SphericalSpectralConv` | class | Spherical spectral convolution: per-degree channel mixing in SH space. |
+
+### Per-scale channel mixing in the spherical-wavelet domain. (`geonnax._src.layers._spherical_wavelet`)
+
+| Name | Kind | What it does |
+|---|---|---|
+| `SphericalWaveletConv` | class | Per-scale channel mixing in the spherical-wavelet domain. |
+
+### Discrete wavelet transform layers (the core of the Wavelet Neural Operator). (`geonnax._src.layers._wavelet`)
+
+| Name | Kind | What it does |
+|---|---|---|
+| `WaveletConv` | class | Wavelet-domain channel mixing — the wavelet analogue of ``SpectralConv``. |
+
+### Wavelet-domain self-attention — the MSWT core (Wang et al., 2026). (`geonnax._src.layers._wavelet_attention`)
+
+| Name | Kind | What it does |
+|---|---|---|
+| `WaveletAttention` | class | Self-attention performed inside the wavelet domain (Wang et al., 2026). |
+
 ### Convolutional Neural Operator (CNO; Raonić et al., NeurIPS 2023) and its blocks. (`geonnax.cno`)
 
 | Name | Kind | What it does |
@@ -89,91 +180,6 @@ almost here, extend it where it lives. Regenerate with
 | `MCSigmoidDenseFA` | class | Heteroscedastic multi-label output layer (FA noise + sigmoid). |
 | `MCSoftmaxDenseFA` | class | Heteroscedastic multi-class output layer (FA noise + softmax). |
 | `hetero_noisy_logits` | function | Sample ``num_mc_samples`` heteroscedastic logits for one example. |
-
-### Band-limited resampling and an aliasing-reduced pointwise activation. (`geonnax.layers._antialias`)
-
-| Name | Kind | What it does |
-|---|---|---|
-| `AntiAliasedActivation` | class | A pointwise nonlinearity between band-limited function spaces. |
-| `band_limited_resize` | function | Resample a periodic field onto a new grid by Fourier truncation / zero-padding. |
-
-### Self-attention layers over flattened spatial grids. (`geonnax.layers._attention`)
-
-| Name | Kind | What it does |
-|---|---|---|
-| `Attention` | class | Pre-norm multi-head self-attention with cosine (QK-normalised) similarity. |
-| `LinearAttention` | class | Pre-norm linear attention — ``O(n)`` in the number of spatial positions. |
-| `WindowedAttention` | class | Swin-style windowed multi-head self-attention with cosine similarity. |
-
-### Basis spectral convolution: an FNO-style layer in any precomputed basis. (`geonnax.layers._basis_conv`)
-
-| Name | Kind | What it does |
-|---|---|---|
-| `BasisSpectralConv` | class | Spectral convolution in a precomputed basis: per-mode channel mixing. |
-| `BasisTransform` | class | Frozen analysis / synthesis pair for a precomputed basis. |
-
-### Residual and ConvNeXt convolutional blocks with channel re-calibration. (`geonnax.layers._blocks`)
-
-| Name | Kind | What it does |
-|---|---|---|
-| `Block` | class | Conv → GroupNorm → SiLU, the residual-block primitive. |
-| `ConvNeXtBlock` | class | ConvNeXt-V2 block: depthwise conv → norm → MLP with GRN (Woo et al., 2023). |
-| `ResnetBlock` | class | Two `Block`s with squeeze-excitation and a residual skip. |
-| `SqueezeExcitation` | class | Squeeze-and-Excitation channel gating (Hu et al., 2018). |
-
-### Convolution primitives: weight-standardized conv and resampling. (`geonnax.layers._conv`)
-
-| Name | Kind | What it does |
-|---|---|---|
-| `Downsample` | class | Memory-efficient factor-2 downsample: space-to-depth, then ``1x1`` conv. |
-| `StandardizedConv` | class | Convolution with optional on-the-fly weight standardization. |
-| `Upsample` | class | Factor-2 upsample via pixel-shuffle: ``1x1`` conv, then depth-to-space. |
-
-### Low-rank tensor factorizations for spectral-operator weights. (`geonnax.layers._factorized`)
-
-| Name | Kind | What it does |
-|---|---|---|
-| `CPTensor` | class | Canonical-Polyadic (CP / PARAFAC) factorization. |
-| `DenseTensor` | class | A full, un-factorised tensor. |
-| `TTTensor` | class | Tensor-Train (Matrix-Product) factorization. |
-| `TuckerTensor` | class | Tucker factorization: a small core contracted with per-mode factor matrices. |
-| `init_factorized_tensor` | function | Construct a factorized tensor of the requested kind. |
-
-### Normalization layers beyond Equinox's built-ins. (`geonnax.layers._norm`)
-
-| Name | Kind | What it does |
-|---|---|---|
-| `GlobalResponseNorm` | class | Global Response Normalization (Woo et al., 2023, "ConvNeXt-V2"). |
-
-### Fourier spectral convolution (the core Fourier Neural Operator layer). (`geonnax.layers._spectral`)
-
-| Name | Kind | What it does |
-|---|---|---|
-| `SpectralConv` | class | Fourier spectral convolution over ``num_spatial_dims = len(n_modes)`` axes. |
-
-### Spherical spectral convolution: channel mixing per spherical-harmonic degree. (`geonnax.layers._spherical_conv`)
-
-| Name | Kind | What it does |
-|---|---|---|
-| `SphericalSpectralConv` | class | Spherical spectral convolution: per-degree channel mixing in SH space. |
-
-### Per-scale channel mixing in the spherical-wavelet domain. (`geonnax.layers._spherical_wavelet`)
-
-| Name | Kind | What it does |
-|---|---|---|
-| `SphericalWaveletConv` | class | Per-scale channel mixing in the spherical-wavelet domain. |
-
-### Discrete wavelet transform layers (the core of the Wavelet Neural Operator). (`geonnax.layers._wavelet`)
-
-| Name | Kind | What it does |
-|---|---|---|
-| `WaveletConv` | class | Wavelet-domain channel mixing — the wavelet analogue of ``SpectralConv``. |
-
-### Wavelet-domain self-attention — the MSWT core (Wang et al., 2026). (`geonnax.layers._wavelet_attention`)
-
-| Name | Kind | What it does |
-|---|---|---|
-| `WaveletAttention` | class | Self-attention performed inside the wavelet domain (Wang et al., 2026). |
 
 ### Local Neural Operator (LNO; Li et al., CMAME 2024): a local core marched in time. (`geonnax.lno`)
 
@@ -278,12 +284,6 @@ almost here, extend it where it lives. Regenerate with
 | `LaplaceRandomFeatureCovariance` | class | Laplace-approximation precision for an SNGP output head. |
 | `RandomFeatureGaussianProcess` | class | SNGP output layer (Liu et al., 2020) — deterministic core. |
 
-### Spectral normalisation — $c$-Lipschitz linear layers via power iteration. (`geonnax.spectral_norm`)
-
-| Name | Kind | What it does |
-|---|---|---|
-| `SpectralNormalization` | class | Wrap an Equinox linear layer to be $c$-Lipschitz via power iteration. |
-
 ### Modern, dimension-flexible U-Net cores (pure ``equinox.Module``). (`geonnax.unet`)
 
 | Name | Kind | What it does |
@@ -326,13 +326,13 @@ almost here, extend it where it lives. Regenerate with
 
 ## `geonnax.layers`
 
-### Low-rank tensor factorizations for spectral-operator weights. (`geonnax.layers._factorized`)
+### Low-rank tensor factorizations for spectral-operator weights. (`geonnax._src.layers._factorized`)
 
 | Name | Kind | What it does |
 |---|---|---|
 | `Factorization` | type | `typing.Literal['dense', 'cp', 'tucker', 'tt']` |
 
-### Discrete wavelet transform layers (the core of the Wavelet Neural Operator). (`geonnax.layers._wavelet`)
+### Discrete wavelet transform layers (the core of the Wavelet Neural Operator). (`geonnax._src.layers._wavelet`)
 
 | Name | Kind | What it does |
 |---|---|---|
@@ -366,21 +366,23 @@ reuse them instead of writing another copy.
 
 | Helper | What it does |
 |---|---|
-| `geonnax.layers._utils.act` | SiLU, the default nonlinearity of the layers |
-| `geonnax.layers._utils.group_count` | a valid GroupNorm group count for any channel width (gcd-clamped) |
-| `geonnax.layers._utils.shuffle_patterns` | einx patterns for the factor-2 space-to-depth / depth-to-space shuffle in any number of spatial dims |
-| `geonnax.layers._utils.shuffle_kwargs` | patch sizes for `shuffle_patterns` |
-| `geonnax.layers._blocks._dropout_layer` | an `eqx.nn.Dropout`, or `None` when the rate is 0 |
+| `geonnax._src.layers._primitives.act` | SiLU, the default nonlinearity of the layers |
+| `geonnax._src.layers._primitives.group_count` | a valid GroupNorm group count for any channel width (gcd-clamped) |
+| `geonnax._src.layers._primitives.shuffle_patterns` | einx patterns for the factor-2 space-to-depth / depth-to-space shuffle in any number of spatial dims |
+| `geonnax._src.layers._primitives.shuffle_kwargs` | patch sizes for `shuffle_patterns` |
+| `geonnax._src.layers._blocks._dropout_layer` | an `eqx.nn.Dropout`, or `None` when the rate is 0 |
 | `geonnax.unet._split_keys` | split an optional key into n subkeys, or n `None`s (dropout threading) |
-| `geonnax.layers._factorized._resolve_rank` | a fractional or absolute rank resolved against the full size |
-| `geonnax.layers._utils._corner_slices` | the corner slices of the retained Fourier modes along each axis |
-| `geonnax.layers._utils._corner_freqs` | the integer wavenumbers of each rfft corner block, in `_corner_slices` order |
-| `geonnax.layers._wavelet._filter_bank` | the orthonormal analysis filters (low, high) of a `Wavelet` |
-| `geonnax.layers._utils.pointwise` | a 1x1 (pointwise) `eqx.nn.Conv` channel mix |
-| `geonnax.ensemble._glorot_uniform` | Glorot-uniform `(D_in, D_out)` init |
-| `geonnax.sngp._glorot_normal` | Glorot-normal `(F_in, F_out)` init |
-| `geonnax.siren._require_positive` | raise `ValueError` if any keyword value is not positive |
-| `geonnax.spectral_norm._l2_normalize` | `x / max(‖x‖, eps)`, finite gradients at 0 (power iteration) |
+| `geonnax._src.layers._factorized._resolve_rank` | a fractional or absolute rank resolved against the full size |
+| `geonnax._src.layers._primitives._corner_slices` | the corner slices of the retained Fourier modes along each axis |
+| `geonnax._src.layers._primitives._corner_freqs` | the integer wavenumbers of each rfft corner block, in `_corner_slices` order |
+| `geonnax._src.layers._wavelet._filter_bank` | the orthonormal analysis filters (low, high) of a `Wavelet` |
+| `geonnax._src.layers._primitives.pointwise` | a 1x1 (pointwise) `eqx.nn.Conv` channel mix |
+| `geonnax._src._init.glorot_uniform` | Glorot-uniform `(D_in, D_out)` init |
+| `geonnax._src._init.glorot_normal` | Glorot-normal `(F_in, F_out)` init |
+| `geonnax._src._init.rs_init` | per-member rank-1 vectors `1 + s N(0, I)` |
+| `geonnax._src._init.split_keys` | `n` subkeys, or `n` `None`s when there is no key |
+| `geonnax._src._checks.require_positive` | raise `ValueError` if any keyword value is not positive |
+| `geonnax._src.layers._spectral_norm._l2_normalize` | `x / max(‖x‖, eps)`, finite gradients at 0 (power iteration) |
 | `geonnax.geo._validate_lonlat_shape` | require an `(N, 2)` lon/lat array |
 | `geonnax.geo._validate_range` | require `min < max` for a range argument |
 | `geonnax.geo._validate_input_unit` | require `'degrees'` or `'radians'` |

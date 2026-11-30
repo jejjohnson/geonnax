@@ -7,7 +7,7 @@ import jax.random as jr
 import pytest
 
 import geonnax
-from geonnax.layers._wavelet import _filter_bank, dwt, idwt
+from geonnax._src.layers._wavelet import _filter_bank, dwt, idwt
 from geonnax.wno import WNO, WaveletNeuralOperator, WNOBlock
 
 

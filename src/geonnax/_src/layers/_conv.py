@@ -13,7 +13,7 @@ import jax
 import jax.numpy as jnp
 from jaxtyping import Array, Float
 
-from geonnax.layers._utils import shuffle_kwargs, shuffle_patterns
+from geonnax._src.layers._primitives import shuffle_kwargs, shuffle_patterns
 
 
 class StandardizedConv(eqx.Module):

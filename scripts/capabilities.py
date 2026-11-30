@@ -63,7 +63,6 @@ PUBLIC_MODULES: list[str] = [
     "geonnax.siren",
     "geonnax.slepian",
     "geonnax.sngp",
-    "geonnax.spectral_norm",
     "geonnax.unet",
     "geonnax.vssgp",
     "geonnax.wno",
@@ -76,40 +75,48 @@ ALLOWED_SHARED_NAMES: dict[str, str] = {}
 # public API, so downstream code must not import them; inside geonnax, reuse
 # them instead of writing another copy. ``--check`` fails if one disappears.
 PRIVATE_HELPERS: dict[str, str] = {
-    "geonnax.layers._utils.act": "SiLU, the default nonlinearity of the layers",
-    "geonnax.layers._utils.group_count": (
+    "geonnax._src.layers._primitives.act": (
+        "SiLU, the default nonlinearity of the layers"
+    ),
+    "geonnax._src.layers._primitives.group_count": (
         "a valid GroupNorm group count for any channel width (gcd-clamped)"
     ),
-    "geonnax.layers._utils.shuffle_patterns": (
+    "geonnax._src.layers._primitives.shuffle_patterns": (
         "einx patterns for the factor-2 space-to-depth / depth-to-space shuffle"
         " in any number of spatial dims"
     ),
-    "geonnax.layers._utils.shuffle_kwargs": "patch sizes for `shuffle_patterns`",
-    "geonnax.layers._blocks._dropout_layer": (
+    "geonnax._src.layers._primitives.shuffle_kwargs": (
+        "patch sizes for `shuffle_patterns`"
+    ),
+    "geonnax._src.layers._blocks._dropout_layer": (
         "an `eqx.nn.Dropout`, or `None` when the rate is 0"
     ),
     "geonnax.unet._split_keys": (
         "split an optional key into n subkeys, or n `None`s (dropout threading)"
     ),
-    "geonnax.layers._factorized._resolve_rank": (
+    "geonnax._src.layers._factorized._resolve_rank": (
         "a fractional or absolute rank resolved against the full size"
     ),
-    "geonnax.layers._utils._corner_slices": (
+    "geonnax._src.layers._primitives._corner_slices": (
         "the corner slices of the retained Fourier modes along each axis"
     ),
-    "geonnax.layers._utils._corner_freqs": (
+    "geonnax._src.layers._primitives._corner_freqs": (
         "the integer wavenumbers of each rfft corner block, in `_corner_slices` order"
     ),
-    "geonnax.layers._wavelet._filter_bank": (
+    "geonnax._src.layers._wavelet._filter_bank": (
         "the orthonormal analysis filters (low, high) of a `Wavelet`"
     ),
-    "geonnax.layers._utils.pointwise": "a 1x1 (pointwise) `eqx.nn.Conv` channel mix",
-    "geonnax.ensemble._glorot_uniform": "Glorot-uniform `(D_in, D_out)` init",
-    "geonnax.sngp._glorot_normal": "Glorot-normal `(F_in, F_out)` init",
-    "geonnax.siren._require_positive": (
+    "geonnax._src.layers._primitives.pointwise": (
+        "a 1x1 (pointwise) `eqx.nn.Conv` channel mix"
+    ),
+    "geonnax._src._init.glorot_uniform": "Glorot-uniform `(D_in, D_out)` init",
+    "geonnax._src._init.glorot_normal": "Glorot-normal `(F_in, F_out)` init",
+    "geonnax._src._init.rs_init": "per-member rank-1 vectors `1 + s N(0, I)`",
+    "geonnax._src._init.split_keys": "`n` subkeys, or `n` `None`s when there is no key",
+    "geonnax._src._checks.require_positive": (
         "raise `ValueError` if any keyword value is not positive"
     ),
-    "geonnax.spectral_norm._l2_normalize": (
+    "geonnax._src.layers._spectral_norm._l2_normalize": (
         "`x / max(‖x‖, eps)`, finite gradients at 0 (power iteration)"
     ),
     "geonnax.geo._validate_lonlat_shape": "require an `(N, 2)` lon/lat array",

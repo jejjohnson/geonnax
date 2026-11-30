@@ -26,9 +26,9 @@ import jax
 import jax.numpy as jnp
 from jaxtyping import Array, Float
 
-from geonnax.layers._factorized import Factorization
-from geonnax.layers._spectral import SpectralConv
-from geonnax.layers._utils import pointwise
+from geonnax._src.layers._factorized import Factorization
+from geonnax._src.layers._primitives import pointwise
+from geonnax._src.layers._spectral import SpectralConv
 
 
 class DomainPadding(eqx.Module):

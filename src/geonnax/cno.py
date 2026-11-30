@@ -24,8 +24,8 @@ import equinox as eqx
 import jax
 from jaxtyping import Array, Float
 
+from geonnax._src.layers._primitives import pointwise
 from geonnax.layers import AntiAliasedActivation, StandardizedConv, band_limited_resize
-from geonnax.layers._utils import pointwise
 
 
 Resample = Literal["same", "down", "up"]

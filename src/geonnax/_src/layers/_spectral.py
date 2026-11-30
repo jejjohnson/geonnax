@@ -8,7 +8,7 @@ module), the same layer evaluates at any resolution above the mode count — the
 resolution-invariance that defines the FNO (Li et al., 2021).
 
 The complex mixing weights can be stored densely or in a low-rank factorised
-form (CP / Tucker / TT) via `geonnax.layers._factorized`, which trades a
+form (CP / Tucker / TT) via `geonnax._src.layers._factorized`, which trades a
 large parameter count for a compact, regularised one (Kossaifi et al., 2023).
 
 `SpectralConv.from_points` / `SpectralConv.to_points` reuse the same weights
@@ -28,7 +28,7 @@ import jax.numpy as jnp
 from functax.transform import nonuniform_irfft, nonuniform_rfft
 from jaxtyping import Array, Complex, Float
 
-from geonnax.layers._factorized import (
+from geonnax._src.layers._factorized import (
     CPTensor,
     DenseTensor,
     Factorization,
@@ -36,7 +36,7 @@ from geonnax.layers._factorized import (
     TuckerTensor,
     init_factorized_tensor,
 )
-from geonnax.layers._utils import _corner_slices
+from geonnax._src.layers._primitives import _corner_slices
 
 
 FactorizedTensor = DenseTensor | CPTensor | TuckerTensor | TTTensor

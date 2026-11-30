@@ -43,17 +43,7 @@ import jax.numpy as jnp
 import jax.random as jr
 from jaxtyping import Array, Float, PRNGKeyArray
 
-
-def _glorot_uniform(
-    key: PRNGKeyArray, in_features: int, out_features: int
-) -> Float[Array, "D_in D_out"]:
-    lim = math.sqrt(6.0 / (in_features + out_features))
-    return jr.uniform(
-        key,
-        (in_features, out_features),
-        minval=-lim,
-        maxval=lim,
-    )
+from geonnax._src._init import glorot_uniform as _glorot_uniform
 
 
 def hetero_noisy_logits(

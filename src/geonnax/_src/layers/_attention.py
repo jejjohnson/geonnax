@@ -13,8 +13,8 @@ import jax
 import jax.numpy as jnp
 from jaxtyping import Array, Float
 
-from geonnax.layers._conv import StandardizedConv
-from geonnax.layers._utils import group_count
+from geonnax._src.layers._conv import StandardizedConv
+from geonnax._src.layers._primitives import group_count
 
 
 def _window_partition(x: Array, window: int) -> tuple[Array, tuple[int, ...]]:

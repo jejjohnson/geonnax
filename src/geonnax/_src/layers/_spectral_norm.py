@@ -116,7 +116,7 @@ class SpectralNormalization(eqx.Module):
 
     Examples:
         >>> import equinox as eqx, jax.numpy as jnp, jax.random as jr
-        >>> from geonnax.spectral_norm import SpectralNormalization
+        >>> from geonnax.layers import SpectralNormalization
         >>> k1, k2 = jr.split(jr.PRNGKey(0))
         >>> layer = eqx.nn.Linear(8, 4, use_bias=False, key=k1)
         >>> sn = SpectralNormalization.init(layer, coeff=0.95, key=k2)
@@ -162,7 +162,7 @@ class SpectralNormalization(eqx.Module):
 
         Examples:
             >>> import equinox as eqx, jax.random as jr
-            >>> from geonnax.spectral_norm import SpectralNormalization
+            >>> from geonnax.layers import SpectralNormalization
             >>> k1, k2 = jr.split(jr.PRNGKey(0))
             >>> sn = SpectralNormalization.init(
             ...     eqx.nn.Linear(6, 3, key=k1), coeff=0.9, key=k2
@@ -230,7 +230,7 @@ class SpectralNormalization(eqx.Module):
 
         Examples:
             >>> import equinox as eqx, jax.numpy as jnp, jax.random as jr
-            >>> from geonnax.spectral_norm import SpectralNormalization
+            >>> from geonnax.layers import SpectralNormalization
             >>> k1, k2 = jr.split(jr.PRNGKey(0))
             >>> sn = SpectralNormalization.init(
             ...     eqx.nn.Linear(5, 5, key=k1), key=k2
@@ -262,7 +262,7 @@ class SpectralNormalization(eqx.Module):
 
         Examples:
             >>> import equinox as eqx, jax.numpy as jnp, jax.random as jr
-            >>> from geonnax.spectral_norm import SpectralNormalization
+            >>> from geonnax.layers import SpectralNormalization
             >>> k1, k2 = jr.split(jr.PRNGKey(0))
             >>> sn = SpectralNormalization.init(
             ...     eqx.nn.Linear(4, 4, use_bias=False, key=k1),
@@ -300,7 +300,7 @@ class SpectralNormalization(eqx.Module):
 
         Examples:
             >>> import equinox as eqx, jax, jax.numpy as jnp, jax.random as jr
-            >>> from geonnax.spectral_norm import SpectralNormalization
+            >>> from geonnax.layers import SpectralNormalization
             >>> k1, k2 = jr.split(jr.PRNGKey(0))
             >>> sn = SpectralNormalization.init(
             ...     eqx.nn.Linear(8, 4, use_bias=False, key=k1), key=k2

@@ -29,32 +29,7 @@ import jax.numpy as jnp
 import jax.random as jr
 from jaxtyping import Array, Float, PRNGKeyArray
 
-
-def _glorot_uniform(
-    key: PRNGKeyArray, in_features: int, out_features: int
-) -> Float[Array, "D_in D_out"]:
-    """Glorot-uniform init for a shared dense kernel."""
-    lim = math.sqrt(6.0 / (in_features + out_features))
-    return jr.uniform(
-        key,
-        (in_features, out_features),
-        minval=-lim,
-        maxval=lim,
-    )
-
-
-def _rs_init(
-    key: PRNGKeyArray,
-    ensemble_size: int,
-    feature_dim: int,
-    init_scale: float,
-) -> Float[Array, "M D"]:
-    """Per-member rank-1-vector init: ``1 + init_scale * N(0, I)``.
-
-    Centered on 1.0 so the rank-1 perturbation is the identity in
-    expectation. ``init_scale`` controls per-member diversity.
-    """
-    return 1.0 + init_scale * jr.normal(key, (ensemble_size, feature_dim))
+from geonnax._src._init import glorot_uniform as _glorot_uniform, rs_init as _rs_init
 
 
 class Rank1ProjInit(NamedTuple):

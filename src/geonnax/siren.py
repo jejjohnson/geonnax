@@ -16,6 +16,8 @@ import jax
 import jax.numpy as jnp
 from jaxtyping import Array, Float
 
+from geonnax._src._checks import require_positive as _require_positive
+
 
 SirenLayerType = Literal["first", "hidden", "last"]
 
@@ -73,13 +75,6 @@ def siren_W_limit(
     raise ValueError(
         f"layer_type must be 'first', 'hidden', or 'last', got {layer_type!r}"
     )
-
-
-def _require_positive(**values: float) -> None:
-    """Raise ``ValueError`` if any keyword value is non-positive."""
-    for name, v in values.items():
-        if v <= 0:
-            raise ValueError(f"{name} must be > 0, got {v}.")
 
 
 def build_siren_specs(

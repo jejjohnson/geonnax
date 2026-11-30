@@ -21,8 +21,8 @@ import jax
 from functax.transform import SphericalHarmonicTransform
 from jaxtyping import Array, Float
 
-from geonnax.layers._spherical_conv import SphericalSpectralConv
-from geonnax.layers._utils import pointwise
+from geonnax._src.layers._primitives import pointwise
+from geonnax._src.layers._spherical_conv import SphericalSpectralConv
 
 
 class SphericalFNOBlock(eqx.Module):

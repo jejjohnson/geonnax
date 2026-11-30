@@ -21,8 +21,8 @@ import equinox as eqx
 import jax
 from jaxtyping import Array, Float
 
-from geonnax.layers._utils import pointwise
-from geonnax.layers._wavelet import Wavelet, WaveletConv
+from geonnax._src.layers._primitives import pointwise
+from geonnax._src.layers._wavelet import Wavelet, WaveletConv
 
 
 class WNOBlock(eqx.Module):
