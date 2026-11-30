@@ -10,19 +10,18 @@ geonnax is a zoo of **deterministic** neural-network building blocks for
 geoscientific machine learning in JAX: plain `equinox.Module` cores (neural
 operators, U-Nets, implicit neural representations, uncertainty-aware heads,
 coordinate encoders), with no probabilistic dependency. The basis functions
-those networks use come from functax. Two GeoML libraries build on it:
+those networks use come from functax. These libraries build on it:
 
 - **pyrox** (`pyrox-nn`, `pyrox-gp`) wraps geonnax cores and swaps their named
   parameter fields for NumPyro sample / param sites (`eqx.tree_at` on `W`,
   `proj`, `generator`, `Omega`, …), re-exports the deterministic cores from
-  `pyrox_nn`, and re-exports `geonnax.basis` from `pyrox_gp._basis`;
-- **kernellib** builds its random-feature maps on `geonnax.randfeat`
-  (`rff_forward`, `orthogonal_blocks`) and uses `geonnax.basis`.
+  `pyrox_nn`;
+- **vardax** uses `geonnax.SIREN` and `NeuralFieldMLP` as neural-field controls.
 
-Both pin geonnax by git tag
+They pin geonnax by git tag
 (`geonnax @ git+https://github.com/jejjohnson/geonnax.git@vX.Y.Z`; it is not
 on PyPI), so **the public names, constructor arguments and parameter field
-names are their API**: a rename or removal needs a deprecation (see "The
+names are their API**: a rename or removal is listed in the PR body (see "The
 public API"). New code composes what is here, and anything genuinely new
 lands where the next person will find and reuse it.
 
@@ -35,11 +34,9 @@ helpers (`geonnax.geo`), `geonnax.layers.dwt` / `idwt` / `Factorization` /
 `geonnax.unet.BlockType`.
 
 The bases, sphere grids and frames, field derivatives and transforms moved to
-functax (jejjohnson/geonnax#153), which geonnax depends on. Their old geonnax
-paths are deprecated aliases until 0.0.13: each module lists them in a
-`_MOVED` table served by `geonnax._deprecation`, and `geonnax._compat` keeps
-the old signature where functax changed it. New maths goes to functax, not
-here.
+functax (jejjohnson/geonnax#153), which geonnax depends on, and geonnax
+keeps no aliases for them (jejjohnson/geonnax#177). New maths goes to functax,
+not here.
 
 | Family | Modules | Owns |
 |---|---|---|
@@ -85,8 +82,7 @@ keep it.
 
 From the GeoML stack, geonnax builds only on **functax**, which holds the
 bases, sphere grids and frames, field derivatives and transforms; import them
-from their functax family module, not through the deprecated `geonnax`
-aliases.
+from their functax family module.
 
 ## Reuse before you write
 
@@ -238,14 +234,10 @@ geonnax's networks consume them.
   block (`tests/test_docstrings.py`, `tests/test_docstrings_render.py`). The
   `>>>` examples are doctests: `make doctest` runs them all (CI does not, so
   run it when you touch a docstring); print shapes or rounded values.
-- **Deprecate, don't break.** pyrox and kernellib pin a tag and import these
-  names, construct with these arguments and swap these fields. To rename or
-  remove one, keep the old spelling working for at least one release with a
-  `DeprecationWarning` that names the replacement (a module-level
-  `__getattr__` for a renamed function or class, a keyword shim for an
-  argument), say so in the PR, and mention that pyrox / kernellib must
-  follow when they bump the tag. The shared helper is
-  `geonnax._deprecation` (a `_MOVED` table and a module `__getattr__`).
+- **Break in one step, and say so.** Consumers (pyrox, vardax, sesmax) pin a
+  tag, so a rename or removal breaks nobody until they bump. There are no
+  deprecation windows: drop the old spelling, list each old and new path in
+  the PR body, and name the consumers that must follow when they bump.
 
 ## What enforces them
 
@@ -263,8 +255,6 @@ geonnax's networks consume them.
 | `tests/test_heads.py` | Mixture-density head; CRF forward / Viterbi against brute-force enumeration |
 | `tests/test_multi_scale_siren.py`, `test_geo_context_encoder.py`, `test_geonnax.py` | `MultiScaleSIREN`; `GeoContextEncoder`; smoke and forward checks for the rest of the public surface |
 | ruff (`RUF022`, …), ty | Sorted `__all__`, lint, types (`src/geonnax`) |
-
-`tests/test_deprecations.py` checks every deprecated path: it warns, names its functax home, and returns the functax result.
 
 ## Recipes
 

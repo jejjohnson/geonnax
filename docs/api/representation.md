@@ -105,4 +105,4 @@ lonlat = jnp.array([[3.0, 40.0], [5.5, 38.2]])
 grad_en = jax.vmap(diffops.surface_grad_enu(ssh, unit="degrees"))(lonlat)  # (2, 2): east, north
 ```
 
-The old `geonnax.diffops` names still resolve until geonnax 0.0.13, with a `DeprecationWarning`; `grad` and `jacobian` are `functax.diffops.gradient` and `jacobian_field` there.
+The old `geonnax.diffops` module was removed in jejjohnson/geonnax#177; `grad` and `jacobian` are `functax.diffops.gradient` and `jacobian_field` in functax.

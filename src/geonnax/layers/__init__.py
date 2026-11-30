@@ -30,15 +30,11 @@ leading channel axis and ``num_spatial_dims`` trailing spatial axes — shape
 - `geonnax.layers._wavelet_attention` — `WaveletAttention`
   (self-attention in the wavelet domain).
 
-`SphericalHarmonicTransform`, `nonuniform_rfft` and `nonuniform_irfft` moved
-to `functax.transform` (jejjohnson/geonnax#153), and so did
-`SphericalWaveletTransform` (jejjohnson/geonnax#158); their names still
-resolve here for one release, with a `DeprecationWarning`.
+The transforms these layers use (`SphericalHarmonicTransform`,
+`SphericalWaveletTransform`, `nonuniform_rfft`, `nonuniform_irfft`) live in
+`functax.transform`.
 """
 
-import functax.transform as _transform
-
-from geonnax._deprecation import Moved, deprecated_dir, deprecated_getattr
 from geonnax.layers._antialias import AntiAliasedActivation, band_limited_resize
 from geonnax.layers._attention import (
     Attention,
@@ -100,24 +96,3 @@ __all__ = [
     "idwt",
     "init_factorized_tensor",
 ]
-
-#: names that moved to functax, served with a DeprecationWarning until removal
-_MOVED: dict[str, Moved] = {
-    "SphericalHarmonicTransform": Moved(
-        "functax.transform.SphericalHarmonicTransform",
-        _transform.SphericalHarmonicTransform,
-    ),
-    "SphericalWaveletTransform": Moved(
-        "functax.transform.SphericalWaveletTransform",
-        _transform.SphericalWaveletTransform,
-    ),
-    "nonuniform_irfft": Moved(
-        "functax.transform.nonuniform_irfft", _transform.nonuniform_irfft
-    ),
-    "nonuniform_rfft": Moved(
-        "functax.transform.nonuniform_rfft", _transform.nonuniform_rfft
-    ),
-}
-
-__getattr__ = deprecated_getattr(__name__, _MOVED)
-__dir__ = deprecated_dir(__all__, _MOVED)

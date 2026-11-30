@@ -11,10 +11,7 @@ Submodules:
 
 - `geonnax.geo` — lon/lat helpers (``deg2rad``, ``lonlat_scale``, …).
 - `geonnax.basis` — the feature-engineering helpers
-  (``interaction_features``, ``standardize``, ``unstandardize``), and the
-  deprecated paths of the bases that moved to `functax.basis`.
-- `geonnax.diffops` — the deprecated paths of the field derivatives that
-  moved to `functax.diffops`.
+  (``interaction_features``, ``standardize``, ``unstandardize``).
 - `geonnax.encoders` — coordinate encoders (``Deg2Rad``, …,
   ``SphericalHarmonicEncoder``) and ``GeoContextEncoder`` for
   lon/lat/time/covariate context vectors.
@@ -45,20 +42,14 @@ Submodules:
   ``orthogonal_blocks``.
 
 The bases, sphere geometry, field derivatives and transforms live in functax,
-which geonnax depends on (jejjohnson/geonnax#153). ``rff_forward``,
-``rff_cosine_forward`` and ``SphericalHarmonicTransform`` still resolve here
-for one release, with a `DeprecationWarning` naming the functax path.
+which geonnax depends on.
 """
-
-import functax.basis.features as _features
-import functax.transform as _transform
 
 from geonnax import (
     basis,
     cno,
     conditioning,
     crf,
-    diffops,
     encoders,
     ensemble,
     fno,
@@ -85,7 +76,6 @@ from geonnax import (
     vssgp,
     wno,
 )
-from geonnax._deprecation import Moved, deprecated_dir, deprecated_getattr
 from geonnax.cno import CNO, CNOBlock, CNOResBlock, ConvolutionalNeuralOperator
 from geonnax.conditioning import (
     AbstractConditioner,
@@ -286,7 +276,6 @@ __all__ = [
     "cno_receptive_radius",
     "conditioning",
     "crf",
-    "diffops",
     "encoders",
     "ensemble",
     "fno",
@@ -320,22 +309,3 @@ __all__ = [
     "vssgp",
     "wno",
 ]
-
-#: names that moved to functax, served with a DeprecationWarning until removal
-_MOVED: dict[str, Moved] = {
-    "SphericalHarmonicTransform": Moved(
-        "functax.transform.SphericalHarmonicTransform",
-        _transform.SphericalHarmonicTransform,
-    ),
-    "SphericalWaveletTransform": Moved(
-        "functax.transform.SphericalWaveletTransform",
-        _transform.SphericalWaveletTransform,
-    ),
-    "rff_cosine_forward": Moved(
-        "functax.basis.features.rff_cosine_forward", _features.rff_cosine_forward
-    ),
-    "rff_forward": Moved("functax.basis.features.rff_forward", _features.rff_forward),
-}
-
-__getattr__ = deprecated_getattr(__name__, _MOVED)
-__dir__ = deprecated_dir(__all__, _MOVED)
