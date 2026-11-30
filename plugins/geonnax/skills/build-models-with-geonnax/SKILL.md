@@ -22,7 +22,7 @@ it up:
    import importlib
    import inspect
 
-   for name in ("geonnax", "geonnax.basis", "geonnax.geo", "geonnax.layers"):
+   for name in ("geonnax", "geonnax.encoders", "geonnax.encoders", "geonnax.layers"):
        module = importlib.import_module(name)
        for attr in getattr(module, "__all__", []):
            obj = getattr(module, attr)
@@ -50,9 +50,9 @@ it up:
 | A field on a tensor-product grid (full-grid physics residuals over `(t, x, y)`) | `geonnax.SeparableINR` (one SIREN or tanh MLP per axis, rank-r sum of products; `on_grid((t, x, y)) -> (K, Nt, Nx, Ny)` costs `Nt + Nx + Ny` network calls; one point `(A,) -> (K,)`) |
 | Derivatives of a field with respect to its coordinates | `functax.diffops` (`gradient`, `jacobian_field`, `divergence`, `curl2d`, `laplacian`; on the unit sphere `surface_grad`, `surface_grad_enu(f, unit=…)` for east/north components, `laplace_beltrami`) — operators returning callables, not losses |
 | Conditioning on a latent or context vector | `geonnax.AffineModulation` (`geonnax.FiLM`), `geonnax.ConcatConditioner`, `geonnax.HyperLinear`, `geonnax.ConditionedINR`, `geonnax.HyperSIREN` |
-| Lon/lat and time encodings | `geonnax.geo` (`deg2rad`, `lonlat_scale`, `cyclic_encode`, `spherical_harmonic_encode`), `functax.geometry.lonlat_to_unit`; modules `geonnax.SphericalHarmonicEncoder`, `geonnax.Cartesian3DEncoder`, `geonnax.CyclicEncoder`, `geonnax.GeoContextEncoder`, `geonnax.SlepianEncoder`; Gaussian Fourier features for coordinate MLPs, `geonnax.GaussianFourierEncoder` (`init(in_features, num_frequencies, sigma, key=…)`, frozen frequencies) |
-| A basis with its eigenvalues or geometry | `geonnax.basis` (`fourier_basis`, `real_spherical_harmonics`, `slepian_cap_basis`, `graph_laplacian_eigpairs`, `divfree_basis`, `rbf_basis`, `spherical_rbf_basis`, `gabor_frame_grid`, `wavelet_basis_1d`, `eof_basis`) |
-| Fourier / seasonal / interaction features | `functax.basis.features.fourier_features`, `functax.basis.features.seasonal_features`, `geonnax.basis.interaction_features`, `functax.basis.features.gaussian_window_features` |
+| Lon/lat and time encodings | `geonnax.encoders` (`lonlat_scale`, `cyclic_encode`, `spherical_harmonic_encode`), `functax.geometry.lonlat_to_unit`; modules `geonnax.SphericalHarmonicEncoder`, `geonnax.Cartesian3DEncoder`, `geonnax.CyclicEncoder`, `geonnax.GeoContextEncoder`, `geonnax.SlepianEncoder`; Gaussian Fourier features for coordinate MLPs, `geonnax.GaussianFourierEncoder` (`init(in_features, num_frequencies, sigma, key=…)`, frozen frequencies) |
+| A basis with its eigenvalues or geometry | the `functax.basis` family modules (`fourier.fourier_basis`, `sphere.real_spherical_harmonics`, `slepian.slepian_cap_basis`, `eigen.graph_laplacian_eigpairs`, `vector.divfree_basis`, `local.rbf_basis`, `local.spherical_rbf_basis`, `local.gabor_frame_grid`, `local.wavelet_basis_1d`, `eigen.eof_basis`) |
+| Fourier / seasonal / interaction features | `functax.basis.features.fourier_features`, `functax.basis.features.seasonal_features`, `geonnax.encoders.interaction_features`, `functax.basis.features.gaussian_window_features` |
 | Random Fourier features | `functax.basis.features.rff_forward`, `functax.basis.features.rff_cosine_forward`, `geonnax.orthogonal_blocks`, `geonnax.OrthogonalRandomFeatures` |
 | Distance-aware uncertainty | `geonnax.SpectralNormalization`, `geonnax.RandomFeatureGaussianProcess` (SNGP head), `geonnax.DeepVSSGPCore` |
 | Ensembles and probabilistic heads | `geonnax.DenseRank1`, `geonnax.LayerNormEnsemble`, `geonnax.MultiHeadAttentionBE`, `geonnax.MCSoftmaxDenseFA`, `geonnax.GaussianRegressionHead` (mean plus clamped log σ for heteroscedastic regression), `geonnax.MixtureOfGaussiansDenseHead`, `geonnax.LinearChainCRF`, `geonnax.NCPContinuousPerturb` |
@@ -80,7 +80,7 @@ kernellib.
   `eqx.nn.inference_mode` to evaluate deterministically.
 - **Units and grids.** Lon/lat arrays are `[lon, lat]`;
   `geonnax.SphericalHarmonicEncoder(input_mode="lonlat")` takes radians
-  (`geonnax.geo.deg2rad` first), and the other encoders say their unit (an
+  (`jax.numpy.deg2rad` first), and the other encoders say their unit (an
   `input_unit` argument or the docstring); `SFNO` /
   `SphericalHarmonicTransform` need `n_lat > l_max` and `n_lon > 2·l_max`;
   an FNO keeps `n_modes` below half of each grid extent.
@@ -98,7 +98,6 @@ import jax.random as jr
 
 import geonnax
 from functax.basis.fourier import fourier_basis
-from geonnax.geo import deg2rad
 
 
 k_fno, k_x, k_orf, k_lin, k_sn, k_gp = jr.split(jr.key(0), 6)
@@ -120,7 +119,7 @@ batch = jax.vmap(fno)(jnp.stack([field(64)] * 4))  # (4, 1, 64, 64)
 # 2. Lon/lat (degrees) → spherical-harmonic features, one point per call
 lonlat = jnp.array([[-120.0, 35.0], [0.0, 0.0], [150.0, -60.0]])  # (N, 2)
 encoder = geonnax.SphericalHarmonicEncoder(l_max=4, input_mode="lonlat")
-sh = jax.vmap(encoder)(deg2rad(lonlat))  # (N, 25), radians in
+sh = jax.vmap(encoder)(jnp.deg2rad(lonlat))  # (N, 25), radians in
 
 # 3. A spectral basis returns Φ and its eigenvalues — the half a prior needs
 x = einx.id("n -> n 1", jnp.linspace(-2.0, 2.0, 2001))  # (N, 1) in [-L, L]
@@ -177,7 +176,7 @@ to the training features).
 | `jax.grad` / Hessian traces of a field, tangent projections on the sphere | `functax.diffops.gradient`, `functax.diffops.laplacian`, `functax.diffops.surface_grad_enu`, `functax.diffops.laplace_beltrami` |
 | The BayesNF network (scaled inputs, gated feature blocks, elu/tanh mix) | `geonnax.NeuralFieldMLP` |
 | Per-axis networks combined by a rank-r product (SPINN) | `geonnax.SeparableINR` |
-| `lon * π / 180`, lon/lat → xyz, `[cos θ, sin θ]` | `geonnax.geo.deg2rad`, `functax.geometry.lonlat_to_unit`, `geonnax.geo.cyclic_encode` |
+| `lon * π / 180`, lon/lat → xyz, `[cos θ, sin θ]` | `jax.numpy.deg2rad`, `functax.geometry.lonlat_to_unit`, `geonnax.encoders.cyclic_encode` |
 | Laplacian eigenfunctions on a box, RBF / Gabor columns, EOFs | `functax.basis.fourier.fourier_basis`, `functax.basis.local.rbf_basis`, `functax.basis.local.gabor_frame_grid`, `functax.basis.eigen.eof_basis` |
 | Power iteration for a Lipschitz layer | `geonnax.SpectralNormalization` |
 | An SNGP output layer with a Laplace covariance | `geonnax.RandomFeatureGaussianProcess` |

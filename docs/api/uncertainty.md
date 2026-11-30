@@ -10,7 +10,9 @@ Random Fourier features approximate a stationary kernel,
 $\phi(x) = \sqrt{2/D}\,\cos(Wx + b)$, with optional orthogonal projections for lower
 variance.
 
-::: geonnax.randfeat
+::: geonnax.encoders.OrthogonalRandomFeatures
+
+::: geonnax.encoders.orthogonal_blocks
 
 ## Gaussian-process basis maps
 

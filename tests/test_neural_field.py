@@ -1,4 +1,4 @@
-"""Tests for geonnax.neural_field — the deterministic BayesNF core."""
+"""Tests for geonnax.fields — the deterministic BayesNF core."""
 
 from __future__ import annotations
 
@@ -12,9 +12,9 @@ import numpy as np
 import pytest
 from functax.basis.features import fourier_features, seasonal_features
 
-import geonnax.neural_field as nf_mod
+import geonnax.fields as nf_mod
 from geonnax import NeuralFieldMLP
-from geonnax.basis import interaction_features
+from geonnax.encoders import interaction_features
 
 
 KEY = jr.PRNGKey(0)

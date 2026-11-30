@@ -12,27 +12,18 @@ def test_version_exposed():
     assert isinstance(geonnax.__version__, str)
 
 
-def test_geo_module_imports():
-    from geonnax import geo
+def test_encoders_module_serves_the_functional_helpers():
+    from geonnax import encoders
 
-    assert hasattr(geo, "deg2rad")
-    assert hasattr(geo, "lonlat_scale")
-    assert hasattr(geo, "cyclic_encode")
-    assert hasattr(geo, "spherical_harmonic_encode")
-
-
-def test_basis_module_imports():
-    from geonnax import basis
-
-    assert hasattr(basis, "interaction_features")
-    assert hasattr(basis, "standardize")
-    assert hasattr(basis, "unstandardize")
-
-
-def test_geo_deg2rad_smoke():
-    out = geonnax.geo.deg2rad(jnp.array([0.0, 90.0, 180.0]))
-    assert out.shape == (3,)
-    assert jnp.allclose(out, jnp.array([0.0, jnp.pi / 2, jnp.pi]), atol=1e-6)
+    for name in (
+        "lonlat_scale",
+        "cyclic_encode",
+        "spherical_harmonic_encode",
+        "interaction_features",
+        "standardize",
+        "unstandardize",
+    ):
+        assert hasattr(encoders, name), name
 
 
 # ---- Tier A: deterministic encoders -----------------------------------------

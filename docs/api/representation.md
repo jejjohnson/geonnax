@@ -9,7 +9,17 @@ Sinusoidal representation networks (Sitzmann et al., 2020) use a sine activation
 $z_{i+1} = \sin(\omega\,(W_i z_i + b_i))$, with a frequency-aware initialisation so deep
 sine networks stay well-conditioned.
 
-::: geonnax.siren
+::: geonnax.fields.SIREN
+
+::: geonnax.fields.SirenDense
+
+::: geonnax.fields.SirenLayerSpec
+
+::: geonnax.fields.SirenLayerType
+
+::: geonnax.fields.build_siren_specs
+
+::: geonnax.fields.siren_W_limit
 
 ## Multi-scale SIREN
 
@@ -23,7 +33,9 @@ low/high separation, multi-band audio, spatiotemporal fields whose axes differ i
 frequency content. Pick an MFN when many scales must be resolved simultaneously at every
 coordinate.
 
-::: geonnax.multi_scale_siren
+::: geonnax.fields.MultiScaleSIREN
+
+::: geonnax.fields.log_spaced_omegas
 
 ## Bayesian Neural Field core
 
@@ -49,10 +61,10 @@ field = geonnax.NeuralFieldMLP.init(
     key=jr.PRNGKey(0),
 )
 x = jnp.array([12.0, 3.5, 40.2])
-y = field(x, enc(geonnax.geo.deg2rad(x[1:])))  # (1,)
+y = field(x, enc(jnp.deg2rad(x[1:])))  # (1,)
 ```
 
-::: geonnax.neural_field
+::: geonnax.fields.NeuralFieldMLP
 
 ## Separable neural fields
 
@@ -70,14 +82,22 @@ t, x, y = jnp.linspace(0, 1, 10), jnp.linspace(-1, 1, 64), jnp.linspace(-1, 1, 6
 u = f.on_grid((t, x, y))  # (1, 10, 64, 64)
 ```
 
-::: geonnax.separable
+::: geonnax.fields.SeparableINR
 
 ## Multiplicative Filter Networks
 
 MFNs (Fathony et al., 2021) build an output by repeatedly multiplying a linear map with
 a Fourier or Gabor filter of the input, giving an analytically tractable basis.
 
-::: geonnax.mfn
+::: geonnax.fields.FourierFilter
+
+::: geonnax.fields.FourierNet
+
+::: geonnax.fields.GaborFilter
+
+::: geonnax.fields.GaborNet
+
+::: geonnax.fields.mfn_forward
 
 ## Derivatives of fields
 

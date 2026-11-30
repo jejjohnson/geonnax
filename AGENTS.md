@@ -27,8 +27,8 @@ lands where the next person will find and reuse it.
 
 It is one package, `src/geonnax/`. The public API is `geonnax.__all__` plus
 the public submodules (each with its own `__all__`); names reachable only
-from a submodule are the feature helpers (`geonnax.basis`), the lon/lat
-helpers (`geonnax.geo`), `geonnax.layers.dwt` / `idwt` / `Factorization` /
+from a submodule are the feature helpers (`geonnax.encoders`), the lon/lat
+helpers (`geonnax.encoders`), `geonnax.layers.dwt` / `idwt` / `Factorization` /
 `Wavelet`,
 `geonnax.mswt.WaveletDownsample` / `WaveletUpsample` and
 `geonnax.unet.BlockType`.
@@ -121,8 +121,8 @@ exists:
 | A spherical harmonic transform on a lat/lon grid | `functax.transform.SphericalHarmonicTransform`, `SphericalSpectralConv`; for wavelets `functax.transform.SphericalWaveletTransform`, `SphericalWaveletConv` |
 | A discrete wavelet transform | `geonnax.layers.dwt` / `idwt`, `WaveletConv`; as matrices `functax.basis.local.wavelet_basis_1d` / `_2d` |
 | Real spherical harmonics, Laplacian eigenfunctions, RBF / Gabor / Slepian columns, EOFs | `functax.basis` (`sphere.real_spherical_harmonics`, `fourier.fourier_basis`, `local.rbf_basis`, `local.gabor_frame_grid`, `slepian.slepian_cap_basis`, `eigen.eof_basis`, …) |
-| Fourier / seasonal / interaction features | `functax.basis.features.fourier_features`, `seasonal_features`, `gaussian_window_features`; `geonnax.basis.interaction_features` |
-| Degrees → radians, lon/lat → unit sphere, cyclic sin/cos | `geonnax.geo` functions and `functax.geometry.lonlat_to_unit`; as modules `geonnax.Deg2Rad`, `Cartesian3DEncoder`, `CyclicEncoder`, `SphericalHarmonicEncoder`, `GeoContextEncoder` |
+| Fourier / seasonal / interaction features | `functax.basis.features.fourier_features`, `seasonal_features`, `gaussian_window_features`; `geonnax.encoders.interaction_features` |
+| Degrees → radians, lon/lat → unit sphere, cyclic sin/cos | `geonnax.encoders` functions and `functax.geometry.lonlat_to_unit`; as modules `geonnax.Deg2Rad`, `Cartesian3DEncoder`, `CyclicEncoder`, `SphericalHarmonicEncoder`, `GeoContextEncoder` |
 | `cos(xW/ℓ)`, `sin(xW/ℓ)` random features, orthogonal frequency blocks | `functax.basis.features.rff_forward`, `rff_cosine_forward`; `geonnax.orthogonal_blocks`, `OrthogonalRandomFeatures` |
 | A SIREN layer or its `U(-a, a)` init | `geonnax.SirenDense`, `SIREN`, `siren_W_limit`, `build_siren_specs` |
 | FiLM / concat / hypernetwork conditioning | `geonnax.AffineModulation` (`FiLM`), `ConcatConditioner`, `HyperLinear`, `ConditionedINR`, `HyperSIREN` |
@@ -218,10 +218,10 @@ geonnax's networks consume them.
 
 - **Export** a new public name from its module's `__all__`, and from
   `src/geonnax/__init__.py` (import and `__all__`) unless it belongs only to
-  a submodule surface (a feature helper lives in `geonnax.basis` only). Ruff's
+  a submodule surface (a feature helper lives in `geonnax.encoders` only). Ruff's
   `RUF022` keeps every `__all__` sorted.
 - **Document** it: pages that render a whole module
-  (`::: geonnax.basis`, `::: geonnax.siren`, … in `docs/api/bases.md`,
+  (`::: geonnax.encoders`, `::: geonnax.fields`, … in `docs/api/bases.md`,
   `encoders.md`, `representation.md`, `uncertainty.md`) pick it up
   automatically; pages that list classes one by one (`layers.md`,
   `operators.md`, `unet.md`) need a `::: geonnax.<module>.<Name>` entry. Then

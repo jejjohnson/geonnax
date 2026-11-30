@@ -59,7 +59,7 @@ class FourierFilter(eqx.Module):
 
         Examples:
             >>> import jax.numpy as jnp, jax.random as jr
-            >>> from geonnax.mfn import FourierFilter
+            >>> from geonnax.fields import FourierFilter
             >>> f = FourierFilter.init(3, 8, key=jr.PRNGKey(0))
             >>> f(jnp.ones(3)).shape  # (3,) -> (8,)
             (8,)
@@ -91,7 +91,7 @@ class FourierFilter(eqx.Module):
 
         Examples:
             >>> import jax.numpy as jnp, jax.random as jr
-            >>> from geonnax.mfn import FourierFilter
+            >>> from geonnax.fields import FourierFilter
             >>> f = FourierFilter.init(2, 6, key=jr.PRNGKey(0))
             >>> f(jnp.zeros(2)).shape  # (2,) -> (6,)
             (6,)
@@ -147,7 +147,7 @@ class GaborFilter(eqx.Module):
 
         Examples:
             >>> import jax.numpy as jnp, jax.random as jr
-            >>> from geonnax.mfn import GaborFilter
+            >>> from geonnax.fields import GaborFilter
             >>> g = GaborFilter.init(2, 6, key=jr.PRNGKey(0))
             >>> g(jnp.zeros(2)).shape  # (2,) -> (6,)
             (6,)
@@ -193,7 +193,7 @@ class GaborFilter(eqx.Module):
 
         Examples:
             >>> import jax.numpy as jnp, jax.random as jr
-            >>> from geonnax.mfn import GaborFilter
+            >>> from geonnax.fields import GaborFilter
             >>> g = GaborFilter.init(3, 4, key=jr.PRNGKey(1))
             >>> g(jnp.ones(3)).shape  # (3,) -> (4,)
             (4,)
@@ -236,7 +236,7 @@ def mfn_forward(
 
     Examples:
         >>> import jax.numpy as jnp, jax.random as jr
-        >>> from geonnax.mfn import FourierNet, mfn_forward
+        >>> from geonnax.fields import FourierNet, mfn_forward
         >>> net = FourierNet.init(2, 4, 3, depth=2, key=jr.PRNGKey(0))
         >>> mfn_forward(jnp.zeros(2), net.filters, net.linears).shape
         (3,)
@@ -305,7 +305,7 @@ class FourierNet(eqx.Module):
 
         Examples:
             >>> import jax.numpy as jnp, jax.random as jr
-            >>> from geonnax.mfn import FourierNet
+            >>> from geonnax.fields import FourierNet
             >>> net = FourierNet.init(2, 16, 1, depth=3, key=jr.PRNGKey(0))
             >>> net(jnp.zeros(2)).shape  # (2,) -> (1,)
             (1,)
@@ -349,7 +349,7 @@ class FourierNet(eqx.Module):
 
         Examples:
             >>> import jax.numpy as jnp, jax.random as jr
-            >>> from geonnax.mfn import FourierNet
+            >>> from geonnax.fields import FourierNet
             >>> net = FourierNet.init(2, 8, 4, depth=2, key=jr.PRNGKey(0))
             >>> net(jnp.ones(2)).shape  # (2,) -> (4,)
             (4,)
@@ -410,7 +410,7 @@ class GaborNet(eqx.Module):
 
         Examples:
             >>> import jax.numpy as jnp, jax.random as jr
-            >>> from geonnax.mfn import GaborNet
+            >>> from geonnax.fields import GaborNet
             >>> net = GaborNet.init(2, 16, 1, depth=3, key=jr.PRNGKey(0))
             >>> net(jnp.zeros(2)).shape  # (2,) -> (1,)
             (1,)
@@ -462,7 +462,7 @@ class GaborNet(eqx.Module):
 
         Examples:
             >>> import jax.numpy as jnp, jax.random as jr
-            >>> from geonnax.mfn import GaborNet
+            >>> from geonnax.fields import GaborNet
             >>> net = GaborNet.init(2, 8, 4, depth=2, key=jr.PRNGKey(0))
             >>> net(jnp.ones(2)).shape  # (2,) -> (4,)
             (4,)

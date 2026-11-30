@@ -17,7 +17,7 @@ import equinox as eqx
 import jax
 from jaxtyping import Array, Float, PRNGKeyArray
 
-from geonnax.siren import SIREN
+from geonnax._src.fields._siren import SIREN
 
 
 def log_spaced_omegas(
@@ -45,7 +45,7 @@ def log_spaced_omegas(
             ``num_scales < 1``.
 
     Examples:
-        >>> from geonnax.multi_scale_siren import log_spaced_omegas
+        >>> from geonnax.fields import log_spaced_omegas
         >>> [round(w, 3) for w in log_spaced_omegas(1.0, 100.0, 5)]
         [1.0, 3.162, 10.0, 31.623, 100.0]
         >>> log_spaced_omegas(30.0, 60.0, 1)  # single band -> the lower edge
@@ -89,7 +89,7 @@ class MultiScaleSIREN(eqx.Module):
     The readout is a plain **sum**, not a learned mixture; compose with an
     `equinox.nn.Linear` downstream if you want a learned per-band weighting.
 
-    Choosing between this and `geonnax.mfn`: an MFN is one deep network whose
+    Choosing between this and `geonnax.fields`: an MFN is one deep network whose
     output is a product of filters — a single path reaching exponentially many
     effective frequencies through depth, which suits signals needing many
     scales resolved at *every* coordinate. `MultiScaleSIREN` is $K$ parallel
@@ -108,7 +108,7 @@ class MultiScaleSIREN(eqx.Module):
 
     Examples:
         >>> import jax.numpy as jnp, jax.random as jr
-        >>> from geonnax.multi_scale_siren import MultiScaleSIREN
+        >>> from geonnax.fields import MultiScaleSIREN
         >>> net = MultiScaleSIREN.init(
         ...     2, 32, 1, depth=4, num_scales=5, key=jr.PRNGKey(0)
         ... )
@@ -169,7 +169,7 @@ class MultiScaleSIREN(eqx.Module):
 
         Examples:
             >>> import jax.random as jr
-            >>> from geonnax.multi_scale_siren import MultiScaleSIREN
+            >>> from geonnax.fields import MultiScaleSIREN
             >>> net = MultiScaleSIREN.init(
             ...     1, 16, 1, depth=3, num_scales=3,
             ...     omega_0_values=(2.0, 10.0, 50.0), key=jr.PRNGKey(0),
@@ -224,7 +224,7 @@ class MultiScaleSIREN(eqx.Module):
 
         Examples:
             >>> import jax, jax.numpy as jnp, jax.random as jr
-            >>> from geonnax.multi_scale_siren import MultiScaleSIREN
+            >>> from geonnax.fields import MultiScaleSIREN
             >>> net = MultiScaleSIREN.init(
             ...     2, 16, 3, depth=3, num_scales=4, key=jr.PRNGKey(0)
             ... )

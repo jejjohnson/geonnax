@@ -47,7 +47,9 @@ rescale inputs to unit range first and tune $\sigma$ on held-out points.
 Slepian functions are optimally concentrated on a spherical cap — a localised
 alternative to global spherical harmonics.
 
-::: geonnax.slepian
+::: geonnax.encoders.HybridSphericalSlepianEncoder
+
+::: geonnax.encoders.SlepianEncoder
 
 ## Geometry helpers
 
@@ -59,4 +61,8 @@ basis (`enu_basis`), east/north ↔ 3-D tangent vectors
 (`local_tangent_plane`) and the rotation taking a centre to the pole
 (`rotation_to_pole`).
 
-::: geonnax.geo
+::: geonnax.encoders.cyclic_encode
+
+::: geonnax.encoders.lonlat_scale
+
+::: geonnax.encoders.spherical_harmonic_encode

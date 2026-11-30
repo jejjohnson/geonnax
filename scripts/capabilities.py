@@ -3,8 +3,8 @@
 ``docs/api/capabilities.md`` lists each public object of ``geonnax`` and of its
 public submodules once, at its public home, grouped by the module that defines
 it, with the first sentence of its docstring. Names reachable only from a
-submodule (the bases in ``geonnax.basis``, the lon/lat helpers in
-``geonnax.geo``, ``geonnax.layers.dwt``, …) are listed under that submodule.
+submodule (the bases in ``geonnax.encoders``, the lon/lat helpers in
+``geonnax.encoders``, ``geonnax.layers.dwt``, …) are listed under that submodule.
 It then lists the shared private helpers contributors reuse. Agents and people
 search it before writing a helper ("Reuse before you write" in ``AGENTS.md``).
 
@@ -43,25 +43,19 @@ INDEX = ROOT / "docs" / "api" / "capabilities.md"
 # so the submodules contribute only what the top level does not re-export.
 PUBLIC_MODULES: list[str] = [
     "geonnax",
-    "geonnax.basis",
-    "geonnax.geo",
+    "geonnax.encoders",
     "geonnax.layers",
     "geonnax.conditioning",
     "geonnax.crf",
-    "geonnax.encoders",
     "geonnax.ensemble",
     "geonnax.fno",
     "geonnax.geofno",
     "geonnax.heteroscedastic",
-    "geonnax.mfn",
+    "geonnax.fields",
     "geonnax.mixture",
     "geonnax.mswt",
-    "geonnax.multi_scale_siren",
     "geonnax.ncp",
-    "geonnax.randfeat",
     "geonnax.sfno",
-    "geonnax.siren",
-    "geonnax.slepian",
     "geonnax.sngp",
     "geonnax.unet",
     "geonnax.vssgp",
@@ -119,13 +113,13 @@ PRIVATE_HELPERS: dict[str, str] = {
     "geonnax._src.layers._spectral_norm._l2_normalize": (
         "`x / max(‖x‖, eps)`, finite gradients at 0 (power iteration)"
     ),
-    "geonnax.geo._validate_lonlat_shape": "require an `(N, 2)` lon/lat array",
-    "geonnax.geo._validate_range": "require `min < max` for a range argument",
-    "geonnax.geo._validate_input_unit": "require `'degrees'` or `'radians'`",
-    "geonnax.geo._promote_to_floating": (
+    "geonnax._src._checks.validate_lonlat_shape": "require an `(N, 2)` lon/lat array",
+    "geonnax._src._checks.validate_range": "require `min < max` for a range argument",
+    "geonnax._src._checks.validate_input_unit": "require `'degrees'` or `'radians'`",
+    "geonnax._src._checks.promote_to_floating": (
         "promote integer arrays to float before affine maps"
     ),
-    "geonnax.encoders._as_scalar": (
+    "geonnax._src.encoders._context._as_scalar": (
         "coerce a scalar argument to a float 0-d array, rejecting batches"
     ),
 }

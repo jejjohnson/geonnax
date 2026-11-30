@@ -24,14 +24,14 @@ description: Review a change or pull request in geonnax against the repo's own r
    constructor argument or parameter field (`W`, `b`, `proj`, `generator`,
    `Omega`, `phi`, `layers`, `W_loc`, `output_linear`, …): is the old
    spelling kept with a `DeprecationWarning`? pyrox (`pyrox_nn`,
-   `pyrox_gp._basis`) and kernellib (`geonnax.randfeat`, `geonnax.basis`)
+   `pyrox_gp._basis`) and kernellib (`geonnax.encoders`, `geonnax.encoders`)
    pin a tag and use them. A silent rename of a field pyrox swaps is
    Critical.
 6. **Contracts** — for each family touched, the rules in `AGENTS.md`'s
    contracts: `init(..., *, key)`, one example per call, static
    configuration, functional state updates, `stop_gradient` on frozen
    leaves, the basis contract (`Φ` plus eigenvalues or geometry, re-exported
-   from `geonnax.basis`), exports and `docs/api` entries, the capability
+   from `geonnax.encoders`), exports and `docs/api` entries, the capability
    index.
 7. **Checklist** — the rest of `CODE_REVIEW.md` (docstrings with runnable
    `Examples:`, tests against references, tier markers), skipping what ruff,

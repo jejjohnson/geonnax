@@ -59,7 +59,7 @@ def siren_W_limit(
         ValueError: If ``layer_type`` is not one of the three valid values.
 
     Examples:
-        >>> from geonnax.siren import siren_W_limit
+        >>> from geonnax._src.fields._siren import siren_W_limit
         >>> siren_W_limit("first", 4, omega=30.0)
         0.25
         >>> # hidden divides by omega, so it is smaller than the last regime
@@ -89,7 +89,7 @@ def build_siren_specs(
     """Produce per-layer specs for a depth-``depth`` SIREN, first + hidden… + last.
 
     Examples:
-        >>> from geonnax.siren import build_siren_specs
+        >>> from geonnax._src.fields._siren import build_siren_specs
         >>> specs = build_siren_specs(2, 16, 1, 4, 30.0, 30.0, 6.0)
         >>> [s.layer_type for s in specs]  # first + 2 hidden + last
         ['first', 'hidden', 'hidden', 'last']
@@ -164,7 +164,7 @@ class SirenDense(eqx.Module):
 
         Examples:
             >>> import jax.numpy as jnp, jax.random as jr
-            >>> from geonnax.siren import SirenDense
+            >>> from geonnax._src.fields._siren import SirenDense
             >>> layer = SirenDense.init(
             ...     3, 8, key=jr.PRNGKey(0), layer_type="first"
             ... )
@@ -206,7 +206,7 @@ class SirenDense(eqx.Module):
 
         Examples:
             >>> import jax.numpy as jnp, jax.random as jr
-            >>> from geonnax.siren import SirenDense
+            >>> from geonnax._src.fields._siren import SirenDense
             >>> layer = SirenDense.init(4, 5, key=jr.PRNGKey(0))
             >>> layer(jnp.ones(4)).shape  # (4,) -> (5,)
             (5,)
@@ -267,7 +267,7 @@ class SIREN(eqx.Module):
 
         Examples:
             >>> import jax.numpy as jnp, jax.random as jr
-            >>> from geonnax.siren import SIREN
+            >>> from geonnax._src.fields._siren import SIREN
             >>> net = SIREN.init(2, 16, 1, depth=4, key=jr.PRNGKey(0))
             >>> net(jnp.zeros(2)).shape  # (2,) -> (1,)
             (1,)
@@ -326,7 +326,7 @@ class SIREN(eqx.Module):
 
         Examples:
             >>> import jax.numpy as jnp, jax.random as jr
-            >>> from geonnax.siren import SIREN
+            >>> from geonnax._src.fields._siren import SIREN
             >>> net = SIREN.init(3, 32, 2, depth=3, key=jr.PRNGKey(0))
             >>> net(jnp.ones(3)).shape  # (3,) -> (2,)
             (2,)

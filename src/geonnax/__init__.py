@@ -9,67 +9,44 @@ sample / param sites.
 
 Submodules:
 
-- `geonnax.geo` — lon/lat helpers (``deg2rad``, ``lonlat_scale``, …).
-- `geonnax.basis` — the feature-engineering helpers
-  (``interaction_features``, ``standardize``, ``unstandardize``).
-- `geonnax.encoders` — coordinate encoders (``Deg2Rad``, …,
-  ``SphericalHarmonicEncoder``) and ``GeoContextEncoder`` for
-  lon/lat/time/covariate context vectors.
-- `geonnax.neural_field` — ``NeuralFieldMLP``, the Bayesian Neural Field
-  architecture (Saad et al., 2024) as a deterministic core.
-- `geonnax.ncp` — ``NCPContinuousPerturb`` input perturbation.
-- `geonnax.separable` — ``SeparableINR``, a rank-r separable neural field
-  evaluated on tensor-product grids (SPINN; Cho et al., 2023).
-- `geonnax.siren` — ``SirenDense``, ``SIREN`` (Sitzmann et al.,
-  2020).
-- `geonnax.multi_scale_siren` — ``MultiScaleSIREN``, parallel
-  frequency-banded SIRENs summed at the readout.
+- `geonnax.fields` — neural fields: ``SIREN``, ``MultiScaleSIREN``, the
+  Fourier and Gabor multiplicative filter networks, ``NeuralFieldMLP`` (the
+  Bayesian Neural Field core) and ``SeparableINR``.
+- `geonnax.encoders` — coordinate, context, random Fourier and Slepian
+  encoders, the lon/lat helpers and the preprocessing helpers.
+- `geonnax.conditioning` — conditioners, ``ConditionedINR`` and
+  ``HyperSIREN``.
 - `geonnax.layers` — the convolution, attention, spectral-mixing and
   normalisation layers, ``SpectralNormalization`` among them.
-- `geonnax.mixture` — ``MixtureOfGaussiansDenseHead`` mixture-density
-  output head.
-- `geonnax.crf` — ``LinearChainCRF`` forward algorithm + Viterbi.
-- `geonnax.slepian` — ``SlepianEncoder``,
-  ``HybridSphericalSlepianEncoder``.
-- `geonnax.geofno` — ``GeoFNO``, a Fourier neural operator on per-sample
-  point clouds, and ``LearnedDeformation``, its learned chart onto the
-  latent torus (Li et al., JMLR 2023).
-- `geonnax.cno` — ``CNO``, the convolutional neural operator (a
-  band-limited, discretisation-invariant U-Net; Raonić et al., NeurIPS 2023).
-- `geonnax.lno` — ``LNO``, the local neural operator: a local core marched
-  in time with a boundary treatment (Li et al., CMAME 2024).
-- `geonnax.randfeat` — ``OrthogonalRandomFeatures`` and
-  ``orthogonal_blocks``.
+- `geonnax.fno`, `geonnax.sfno`, `geonnax.wno`, `geonnax.cno`, `geonnax.lno`,
+  `geonnax.manifold_no`, `geonnax.mswt`, `geonnax.geofno` — the neural
+  operators.
+- `geonnax.unet` — the U-Nets.
+- `geonnax.sngp`, `geonnax.vssgp`, `geonnax.ensemble`,
+  `geonnax.heteroscedastic`, `geonnax.mixture`, `geonnax.ncp`, `geonnax.crf`
+  — the uncertainty heads and cores.
 
 The bases, sphere geometry, field derivatives and transforms live in functax,
 which geonnax depends on.
 """
 
 from geonnax import (
-    basis,
     cno,
     conditioning,
     crf,
     encoders,
     ensemble,
+    fields,
     fno,
-    geo,
     geofno,
     heteroscedastic,
     layers,
     lno,
     manifold_no,
-    mfn,
     mixture,
     mswt,
-    multi_scale_siren,
     ncp,
-    neural_field,
-    randfeat,
-    separable,
     sfno,
-    siren,
-    slepian,
     sngp,
     unet,
     vssgp,
@@ -93,8 +70,12 @@ from geonnax.encoders import (
     Deg2Rad,
     GaussianFourierEncoder,
     GeoContextEncoder,
+    HybridSphericalSlepianEncoder,
     LonLatScale,
+    OrthogonalRandomFeatures,
+    SlepianEncoder,
     SphericalHarmonicEncoder,
+    orthogonal_blocks,
 )
 from geonnax.ensemble import (
     DenseRank1,
@@ -103,6 +84,23 @@ from geonnax.ensemble import (
     Rank1ProjInit,
     apply_rank1_proj,
     init_rank1_proj,
+)
+from geonnax.fields import (
+    SIREN,
+    FourierFilter,
+    FourierNet,
+    GaborFilter,
+    GaborNet,
+    MultiScaleSIREN,
+    NeuralFieldMLP,
+    SeparableINR,
+    SirenDense,
+    SirenLayerSpec,
+    SirenLayerType,
+    build_siren_specs,
+    log_spaced_omegas,
+    mfn_forward,
+    siren_W_limit,
 )
 from geonnax.fno import FNO, DomainPadding, FNOBlock, FourierNeuralOperator
 from geonnax.geofno import GeoFNO, LearnedDeformation
@@ -143,27 +141,10 @@ from geonnax.layers import (
 )
 from geonnax.lno import LNO, LocalNeuralOperator, cno_receptive_radius
 from geonnax.manifold_no import ManifoldNO, ManifoldNOBlock
-from geonnax.mfn import FourierFilter, FourierNet, GaborFilter, GaborNet, mfn_forward
 from geonnax.mixture import MixtureOfGaussiansDenseHead
 from geonnax.mswt import MSWT, MSWTBlock, MultiScaleWaveletTransformer
-from geonnax.multi_scale_siren import MultiScaleSIREN, log_spaced_omegas
 from geonnax.ncp import NCPContinuousPerturb
-from geonnax.neural_field import NeuralFieldMLP
-from geonnax.randfeat import (
-    OrthogonalRandomFeatures,
-    orthogonal_blocks,
-)
-from geonnax.separable import SeparableINR
 from geonnax.sfno import SFNO, SphericalFNOBlock
-from geonnax.siren import (
-    SIREN,
-    SirenDense,
-    SirenLayerSpec,
-    SirenLayerType,
-    build_siren_specs,
-    siren_W_limit,
-)
-from geonnax.slepian import HybridSphericalSlepianEncoder, SlepianEncoder
 from geonnax.sngp import LaplaceRandomFeatureCovariance, RandomFeatureGaussianProcess
 from geonnax.unet import NestedResidualUNet, Stage, UNet, XUNet
 from geonnax.vssgp import DeepVSSGPCore
@@ -269,7 +250,6 @@ __all__ = [
     "__version__",
     "apply_rank1_proj",
     "band_limited_resize",
-    "basis",
     "build_siren_specs",
     "cno",
     "cno_receptive_radius",
@@ -277,8 +257,8 @@ __all__ = [
     "crf",
     "encoders",
     "ensemble",
+    "fields",
     "fno",
-    "geo",
     "geofno",
     "hetero_noisy_logits",
     "heteroscedastic",
@@ -288,20 +268,13 @@ __all__ = [
     "lno",
     "log_spaced_omegas",
     "manifold_no",
-    "mfn",
     "mfn_forward",
     "mixture",
     "mswt",
-    "multi_scale_siren",
     "ncp",
-    "neural_field",
     "orthogonal_blocks",
-    "randfeat",
-    "separable",
     "sfno",
-    "siren",
     "siren_W_limit",
-    "slepian",
     "sngp",
     "unet",
     "vssgp",

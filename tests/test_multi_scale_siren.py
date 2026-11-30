@@ -1,4 +1,4 @@
-"""Tests for `geonnax.multi_scale_siren.MultiScaleSIREN` (issue #10)."""
+"""Tests for `geonnax.fields.MultiScaleSIREN` (issue #10)."""
 
 import itertools
 import statistics
@@ -239,6 +239,6 @@ def test_multi_scale_siren_fits_mixed_frequency_signal_better_than_single_siren(
 def test_multi_scale_siren_module_no_numpyro():
     import pathlib
 
-    from geonnax import multi_scale_siren as mss_mod
+    from geonnax._src.fields import _multiscale_siren as mss_mod
 
     assert "numpyro" not in pathlib.Path(mss_mod.__file__).read_text()

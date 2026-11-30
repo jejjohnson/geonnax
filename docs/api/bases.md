@@ -17,10 +17,14 @@ The names did not change, only their module:
 - `functax.geometry`: the sphere grids (`fibonacci_sphere`, `gauss_legendre_grid`, `latlon_grid`, `healpix_grid`), `icosphere` and `mesh_vertex_areas`.
 - `functax.quad`: `gauss_legendre`, which returns a `Rule` that unpacks to `(nodes, weights)`.
 
-The old `geonnax.basis` paths were removed in jejjohnson/geonnax#177. functax takes an explicit `unit=` with no default where geonnax had one (radians for grid output, degrees for polygon vertices), so a caller who relied on a default gets an error instead of wrong numbers.
+The old `geonnax.encoders` paths were removed in jejjohnson/geonnax#177. functax takes an explicit `unit=` with no default where geonnax had one (radians for grid output, degrees for polygon vertices), so a caller who relied on a default gets an error instead of wrong numbers.
 
 ## What stays in geonnax
 
 The feature-engineering helpers stay here: `interaction_features` (products of selected column pairs) and `standardize` / `unstandardize` (an affine map with a precomputed mean and standard deviation).
 
-::: geonnax.basis
+::: geonnax.encoders.interaction_features
+
+::: geonnax.encoders.standardize
+
+::: geonnax.encoders.unstandardize

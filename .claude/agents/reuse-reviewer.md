@@ -21,7 +21,7 @@ in `AGENTS.md`.
    behaviour, not the name).
 2. For each, search for an existing equivalent:
    - `docs/api/capabilities.md` — every public name in `geonnax` and its
-     submodules (`geonnax.basis`, `geonnax.geo`, `geonnax.layers`, …),
+     submodules (`geonnax.encoders`, `geonnax.encoders`, `geonnax.layers`, …),
      grouped by defining module, then the shared private helpers;
    - the shared private helpers themselves: `geonnax._src.layers._primitives` (`act`,
      `group_count`, `shuffle_patterns`, `shuffle_kwargs`);
@@ -50,9 +50,9 @@ in `AGENTS.md`.
    - a DWT / IDWT, wavelet filter taps → `geonnax.layers.dwt` / `idwt`,
      `_wavelet._filter_bank`, `functax.basis.local.wavelet_basis_1d` / `_2d`;
    - Laplacian eigenfunctions, RBF / Wendland / Gabor columns, Slepian
-     functions, EOFs, Fourier / seasonal features → `geonnax.basis`;
+     functions, EOFs, Fourier / seasonal features → `geonnax.encoders`;
    - degree / radian conversion, lon/lat → unit sphere, cyclic sin/cos,
-     lon/lat rescaling → `geonnax.geo` and the encoder modules;
+     lon/lat rescaling → `geonnax.encoders` and the encoder modules;
    - `cos(xW/ℓ)` / `sin` random features, orthogonal frequency blocks →
      `functax.basis.features.rff_forward` / `rff_cosine_forward`, `geonnax.orthogonal_blocks`;
    - a SIREN `U(-a, a)` init, FiLM / concat / hypernetwork conditioning,

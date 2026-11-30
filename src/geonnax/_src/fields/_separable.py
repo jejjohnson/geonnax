@@ -17,7 +17,7 @@ import jax
 import jax.numpy as jnp
 from jaxtyping import Array, Float, PRNGKeyArray
 
-from geonnax.siren import SIREN
+from geonnax._src.fields._siren import SIREN
 
 
 _AXES = "abcdefghij"
