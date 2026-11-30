@@ -12,8 +12,8 @@ import numpy as np
 import pytest
 from functax.basis.features import fourier_features, seasonal_features
 
-import geonnax.fields as nf_mod
 from geonnax import NeuralFieldMLP
+from geonnax._src.fields import _neural_field as nf_mod
 from geonnax.encoders import interaction_features
 
 

@@ -602,7 +602,8 @@ def test_hyper_siren_single_point():
 def test_conditioning_module_no_numpyro():
     import pathlib
 
-    import geonnax.conditioning as cond_mod
+    from geonnax._src.conditioning import _conditioners, _inr
 
-    src = pathlib.Path(cond_mod.__file__).read_text()
-    assert "numpyro" not in src
+    for mod in (_conditioners, _inr):
+        src = pathlib.Path(mod.__file__).read_text()
+        assert "numpyro" not in src
