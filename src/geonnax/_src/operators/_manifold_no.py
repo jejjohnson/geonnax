@@ -70,7 +70,7 @@ class ManifoldNOBlock(eqx.Module):
         >>> import jax.numpy as jnp, jax.random as jr
         >>> from functax.geometry import icosphere
         >>> from geonnax.layers import BasisTransform
-        >>> from geonnax.manifold_no import ManifoldNOBlock
+        >>> from geonnax.operators import ManifoldNOBlock
         >>> transform = BasisTransform.from_mesh(*icosphere(2), num_basis=9)
         >>> blk = ManifoldNOBlock.init(8, transform.n_modes, key=jr.PRNGKey(0))
         >>> blk(jnp.ones((8, 162)), transform).shape   # width preserved
@@ -109,7 +109,7 @@ class ManifoldNOBlock(eqx.Module):
 
         Examples:
             >>> import jax.random as jr
-            >>> from geonnax.manifold_no import ManifoldNOBlock
+            >>> from geonnax.operators import ManifoldNOBlock
             >>> ManifoldNOBlock.init(4, 9, key=jr.PRNGKey(0)).spectral.weight.shape
             (9, 4, 4)
         """
@@ -178,7 +178,7 @@ class ManifoldNO(eqx.Module):
         >>> import jax, jax.numpy as jnp, jax.random as jr
         >>> from functax.geometry import icosphere
         >>> from geonnax.layers import BasisTransform
-        >>> from geonnax.manifold_no import ManifoldNO
+        >>> from geonnax.operators import ManifoldNO
         >>> transform = BasisTransform.from_mesh(*icosphere(2), num_basis=9)
         >>> op = ManifoldNO.init(3, 1, transform, key=jr.PRNGKey(0),
         ...                      hidden_channels=16, n_layers=3)
@@ -248,7 +248,7 @@ class ManifoldNO(eqx.Module):
         Examples:
             >>> import jax.numpy as jnp, jax.random as jr
             >>> from geonnax.layers import BasisTransform
-            >>> from geonnax.manifold_no import ManifoldNO
+            >>> from geonnax.operators import ManifoldNO
             >>> phi, _ = jnp.linalg.qr(jr.normal(jr.PRNGKey(0), (50, 6)))
             >>> transform = BasisTransform.from_matrix(phi, jnp.ones(50))
             >>> op = ManifoldNO.init(1, 1, transform, key=jr.PRNGKey(1), n_layers=2)
@@ -301,6 +301,3 @@ class ManifoldNO(eqx.Module):
             h = block(h, self.transform)
         h = self.activation(self.proj1(h))
         return self.proj2(h)
-
-
-__all__ = ["ManifoldNO", "ManifoldNOBlock"]

@@ -1,4 +1,4 @@
-"""Tests for `geonnax.geofno`: the learned chart `LearnedDeformation` and `GeoFNO`."""
+"""Tests for the learned chart `LearnedDeformation` and `GeoFNO`."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ import pytest
 from _point_invariance import assert_point_refinement_converges, grid_nodes
 
 import geonnax
-from geonnax.geofno import GeoFNO, LearnedDeformation
+from geonnax.operators import GeoFNO, LearnedDeformation
 
 
 KEY = jr.PRNGKey(0)
@@ -110,7 +110,7 @@ def test_fields_per_kind():
 def test_exported_from_top_level():
     assert geonnax.LearnedDeformation is LearnedDeformation
     assert "LearnedDeformation" in geonnax.__all__
-    assert "geofno" in geonnax.__all__
+    assert "operators" in geonnax.__all__
 
 
 # --- the residuals once trained ---------------------------------------------
@@ -381,7 +381,7 @@ def test_geofno_fields():
 def test_geofno_exported_from_top_level():
     assert geonnax.GeoFNO is GeoFNO
     assert "GeoFNO" in geonnax.__all__
-    assert "GeoFNO" in geonnax.geofno.__all__
+    assert "GeoFNO" in geonnax.operators.__all__
 
 
 def test_geofno_permutation_invariant():

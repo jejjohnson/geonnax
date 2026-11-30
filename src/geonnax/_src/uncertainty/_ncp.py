@@ -54,6 +54,3 @@ class NCPContinuousPerturb(eqx.Module):
         # x̃ = x + σ·ε with ε ~ N(0, I), same shape/dtype as x → (D,).
         eps = jax.random.normal(key, x.shape, dtype=x.dtype)
         return x + self.scale * eps
-
-
-__all__ = ["NCPContinuousPerturb"]

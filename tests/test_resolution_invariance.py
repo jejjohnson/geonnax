@@ -19,10 +19,8 @@ from _resolution_invariance import (
     spectral_resize,
 )
 
-from geonnax.cno import CNO
-from geonnax.fno import FNO
-from geonnax.unet import UNet
-from geonnax.wno import WNO
+from geonnax.backbones import UNet
+from geonnax.operators import CNO, FNO, WNO
 
 
 KEY = jr.PRNGKey(0)

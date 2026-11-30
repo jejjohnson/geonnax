@@ -44,7 +44,7 @@ class DeepVSSGPCore(eqx.Module):
 
     Examples:
         >>> import jax.numpy as jnp, jax.random as jr
-        >>> from geonnax.vssgp import DeepVSSGPCore
+        >>> from geonnax.uncertainty import DeepVSSGPCore
         >>> core = DeepVSSGPCore.init(
         ...     in_features=2,
         ...     hidden_features=4,
@@ -110,7 +110,7 @@ class DeepVSSGPCore(eqx.Module):
 
         Examples:
             >>> import jax.random as jr
-            >>> from geonnax.vssgp import DeepVSSGPCore
+            >>> from geonnax.uncertainty import DeepVSSGPCore
             >>> core = DeepVSSGPCore.init(
             ...     in_features=2,
             ...     hidden_features=4,
@@ -170,7 +170,7 @@ class DeepVSSGPCore(eqx.Module):
 
         Examples:
             >>> import jax.numpy as jnp, jax.random as jr
-            >>> from geonnax.vssgp import DeepVSSGPCore
+            >>> from geonnax.uncertainty import DeepVSSGPCore
             >>> core = DeepVSSGPCore.init(
             ...     in_features=3,
             ...     hidden_features=5,
@@ -192,6 +192,3 @@ class DeepVSSGPCore(eqx.Module):
             # project: (2 * n_features,)·(2 * n_features, d_out_l) -> (d_out_l,)
             z = einx.dot("f, f o -> o", phi, W_proj)
         return z
-
-
-__all__ = ["DeepVSSGPCore"]

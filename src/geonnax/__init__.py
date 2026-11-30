@@ -7,52 +7,39 @@ with no NumPyro dependency. Probabilistic libraries layer on top by
 wrapping a geonnax core and swapping its named parameters for
 sample / param sites.
 
-Submodules:
+Public modules, each a list of names whose code lives in ``geonnax._src``:
 
 - `geonnax.fields` — neural fields: ``SIREN``, ``MultiScaleSIREN``, the
   Fourier and Gabor multiplicative filter networks, ``NeuralFieldMLP`` (the
   Bayesian Neural Field core) and ``SeparableINR``.
+- `geonnax.operators` — neural operators: ``FNO``, ``SFNO``, ``WNO``, ``CNO``,
+  ``LNO``, ``ManifoldNO``, ``MSWT`` and ``GeoFNO`` with its chart
+  ``LearnedDeformation``.
+- `geonnax.backbones` — ``UNet`` (also ``XUNet``), ``Stage`` and
+  ``NestedResidualUNet``.
+- `geonnax.layers` — the convolution, attention, spectral-mixing and
+  normalisation layers, ``SpectralNormalization`` among them.
 - `geonnax.encoders` — coordinate, context, random Fourier and Slepian
   encoders, the lon/lat helpers and the preprocessing helpers.
 - `geonnax.conditioning` — conditioners, ``ConditionedINR`` and
   ``HyperSIREN``.
-- `geonnax.layers` — the convolution, attention, spectral-mixing and
-  normalisation layers, ``SpectralNormalization`` among them.
-- `geonnax.fno`, `geonnax.sfno`, `geonnax.wno`, `geonnax.cno`, `geonnax.lno`,
-  `geonnax.manifold_no`, `geonnax.mswt`, `geonnax.geofno` — the neural
-  operators.
-- `geonnax.unet` — the U-Nets.
-- `geonnax.sngp`, `geonnax.vssgp`, `geonnax.ensemble`,
-  `geonnax.heteroscedastic`, `geonnax.mixture`, `geonnax.ncp`, `geonnax.crf`
-  — the uncertainty heads and cores.
+- `geonnax.uncertainty` — SNGP and VSSGP cores, BatchEnsemble layers,
+  heteroscedastic and mixture-density heads, NCP and a linear-chain CRF.
 
 The bases, sphere geometry, field derivatives and transforms live in functax,
 which geonnax depends on.
 """
 
 from geonnax import (
-    cno,
+    backbones,
     conditioning,
-    crf,
     encoders,
-    ensemble,
     fields,
-    fno,
-    geofno,
-    heteroscedastic,
     layers,
-    lno,
-    manifold_no,
-    mixture,
-    mswt,
-    ncp,
-    sfno,
-    sngp,
-    unet,
-    vssgp,
-    wno,
+    operators,
+    uncertainty,
 )
-from geonnax.cno import CNO, CNOBlock, CNOResBlock, ConvolutionalNeuralOperator
+from geonnax.backbones import NestedResidualUNet, Stage, UNet, XUNet
 from geonnax.conditioning import (
     AbstractConditioner,
     AffineModulation,
@@ -63,7 +50,6 @@ from geonnax.conditioning import (
     HyperLinear,
     HyperSIREN,
 )
-from geonnax.crf import LinearChainCRF
 from geonnax.encoders import (
     Cartesian3DEncoder,
     CyclicEncoder,
@@ -76,14 +62,6 @@ from geonnax.encoders import (
     SlepianEncoder,
     SphericalHarmonicEncoder,
     orthogonal_blocks,
-)
-from geonnax.ensemble import (
-    DenseRank1,
-    LayerNormEnsemble,
-    MultiHeadAttentionBE,
-    Rank1ProjInit,
-    apply_rank1_proj,
-    init_rank1_proj,
 )
 from geonnax.fields import (
     SIREN,
@@ -101,15 +79,6 @@ from geonnax.fields import (
     log_spaced_omegas,
     mfn_forward,
     siren_W_limit,
-)
-from geonnax.fno import FNO, DomainPadding, FNOBlock, FourierNeuralOperator
-from geonnax.geofno import GeoFNO, LearnedDeformation
-from geonnax.heteroscedastic import (
-    GaussianRegressionHead,
-    HeteroscedasticHead,
-    MCSigmoidDenseFA,
-    MCSoftmaxDenseFA,
-    hetero_noisy_logits,
 )
 from geonnax.layers import (
     AntiAliasedActivation,
@@ -139,16 +108,50 @@ from geonnax.layers import (
     band_limited_resize,
     init_factorized_tensor,
 )
-from geonnax.lno import LNO, LocalNeuralOperator, cno_receptive_radius
-from geonnax.manifold_no import ManifoldNO, ManifoldNOBlock
-from geonnax.mixture import MixtureOfGaussiansDenseHead
-from geonnax.mswt import MSWT, MSWTBlock, MultiScaleWaveletTransformer
-from geonnax.ncp import NCPContinuousPerturb
-from geonnax.sfno import SFNO, SphericalFNOBlock
-from geonnax.sngp import LaplaceRandomFeatureCovariance, RandomFeatureGaussianProcess
-from geonnax.unet import NestedResidualUNet, Stage, UNet, XUNet
-from geonnax.vssgp import DeepVSSGPCore
-from geonnax.wno import WNO, WaveletNeuralOperator, WNOBlock
+from geonnax.operators import (
+    CNO,
+    FNO,
+    LNO,
+    MSWT,
+    SFNO,
+    WNO,
+    CNOBlock,
+    CNOResBlock,
+    ConvolutionalNeuralOperator,
+    DomainPadding,
+    FNOBlock,
+    FourierNeuralOperator,
+    GeoFNO,
+    LearnedDeformation,
+    LocalNeuralOperator,
+    ManifoldNO,
+    ManifoldNOBlock,
+    MSWTBlock,
+    MultiScaleWaveletTransformer,
+    SphericalFNOBlock,
+    WaveletNeuralOperator,
+    WNOBlock,
+    cno_receptive_radius,
+)
+from geonnax.uncertainty import (
+    DeepVSSGPCore,
+    DenseRank1,
+    GaussianRegressionHead,
+    HeteroscedasticHead,
+    LaplaceRandomFeatureCovariance,
+    LayerNormEnsemble,
+    LinearChainCRF,
+    MCSigmoidDenseFA,
+    MCSoftmaxDenseFA,
+    MixtureOfGaussiansDenseHead,
+    MultiHeadAttentionBE,
+    NCPContinuousPerturb,
+    RandomFeatureGaussianProcess,
+    Rank1ProjInit,
+    apply_rank1_proj,
+    hetero_noisy_logits,
+    init_rank1_proj,
+)
 
 
 __version__ = "0.0.11"  # x-release-please-version
@@ -249,34 +252,21 @@ __all__ = [
     "XUNet",
     "__version__",
     "apply_rank1_proj",
+    "backbones",
     "band_limited_resize",
     "build_siren_specs",
-    "cno",
     "cno_receptive_radius",
     "conditioning",
-    "crf",
     "encoders",
-    "ensemble",
     "fields",
-    "fno",
-    "geofno",
     "hetero_noisy_logits",
-    "heteroscedastic",
     "init_factorized_tensor",
     "init_rank1_proj",
     "layers",
-    "lno",
     "log_spaced_omegas",
-    "manifold_no",
     "mfn_forward",
-    "mixture",
-    "mswt",
-    "ncp",
+    "operators",
     "orthogonal_blocks",
-    "sfno",
     "siren_W_limit",
-    "sngp",
-    "unet",
-    "vssgp",
-    "wno",
+    "uncertainty",
 ]

@@ -25,10 +25,10 @@ constituent layers live in [Building Blocks](layers.md).
 
 Also exported under the long-form alias `geonnax.XUNet`.
 
-::: geonnax.unet.UNet
+::: geonnax.backbones.UNet
 
 ## Nested residual stages
 
-::: geonnax.unet.NestedResidualUNet
+::: geonnax.backbones.NestedResidualUNet
 
-::: geonnax.unet.Stage
+::: geonnax.backbones.Stage

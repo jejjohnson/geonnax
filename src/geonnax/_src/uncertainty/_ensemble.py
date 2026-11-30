@@ -525,13 +525,3 @@ class MultiHeadAttentionBE(eqx.Module):
 
         # Output projection: input already has the M axis.
         return apply_rank1_proj(attn, self.o_proj, M, self.bias, has_ensemble=True)
-
-
-__all__ = [
-    "DenseRank1",
-    "LayerNormEnsemble",
-    "MultiHeadAttentionBE",
-    "Rank1ProjInit",
-    "apply_rank1_proj",
-    "init_rank1_proj",
-]

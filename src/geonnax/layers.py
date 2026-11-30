@@ -1,6 +1,6 @@
 """Reusable convolutional neural-network building blocks (pure ``equinox.Module``).
 
-These primitives back `geonnax.unet` but are deliberately standalone so
+These primitives back `geonnax.backbones` but are deliberately standalone so
 other models can reuse them. Every layer operates on a *single* example with a
 leading channel axis and ``num_spatial_dims`` trailing spatial axes — shape
 ``(C, *spatial)`` — and is meant to be ``jax.vmap``-ed over a batch. With

@@ -44,7 +44,7 @@ class DomainPadding(eqx.Module):
 
     Examples:
         >>> import jax.numpy as jnp
-        >>> from geonnax.fno import DomainPadding
+        >>> from geonnax.operators import DomainPadding
         >>> dp = DomainPadding(padding=0.25, num_spatial_dims=2)
         >>> padded = dp.pad(jnp.ones((3, 8, 8)))   # 8 -> 8 + round(0.25*8)
         >>> padded.shape
@@ -84,7 +84,7 @@ class FNOBlock(eqx.Module):
 
     Examples:
         >>> import jax.numpy as jnp, jax.random as jr
-        >>> from geonnax.fno import FNOBlock
+        >>> from geonnax._src.operators._fno import FNOBlock
         >>> blk = FNOBlock.init(8, (6, 6), key=jr.PRNGKey(0))
         >>> blk(jnp.ones((8, 32, 32))).shape   # width preserved
         (8, 32, 32)
@@ -154,7 +154,7 @@ class FNO(eqx.Module):
         resolutions with the *same* parameters:
 
         >>> import jax, jax.numpy as jnp, jax.random as jr
-        >>> from geonnax.fno import FNO
+        >>> from geonnax.operators import FNO
         >>> op = FNO.init(3, 1, (8, 8), key=jr.PRNGKey(0),
         ...               hidden_channels=16, n_layers=3)
         >>> op(jnp.ones((3, 32, 32))).shape
@@ -287,11 +287,3 @@ class FNO(eqx.Module):
 
 FourierNeuralOperator = FNO
 """Verbose alias for `FNO`."""
-
-
-__all__ = [
-    "FNO",
-    "DomainPadding",
-    "FNOBlock",
-    "FourierNeuralOperator",
-]

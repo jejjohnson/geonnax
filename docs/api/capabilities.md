@@ -13,6 +13,20 @@ almost here, extend it where it lives. Regenerate with
 
 ## `geonnax`
 
+### `NestedResidualUNet`, a residual U-Net used as one stage block. (`geonnax._src.backbones._nested_unet`)
+
+| Name | Kind | What it does |
+|---|---|---|
+| `NestedResidualUNet` | class | A small residual U-Net used as one stage block (Qin et al., 2020, "U²-Net"). |
+
+### Modern, dimension-flexible U-Net cores (pure ``equinox.Module``). (`geonnax._src.backbones._unet`)
+
+| Name | Kind | What it does |
+|---|---|---|
+| `Stage` | class | One encoder/decoder stage: a leaf block, then an optional nested U-Net. |
+| `UNet` | class | Dimension-flexible U-Net with modern blocks, attention, and nested stages. |
+| `XUNet` | class | Alias of `UNet`. |
+
 ### Unified conditioning primitives for ``geonnax``. (`geonnax._src.conditioning._conditioners`)
 
 | Name | Kind | What it does |
@@ -193,7 +207,7 @@ almost here, extend it where it lives. Regenerate with
 |---|---|---|
 | `WaveletAttention` | class | Self-attention performed inside the wavelet domain (Wang et al., 2026). |
 
-### Convolutional Neural Operator (CNO; Raonić et al., NeurIPS 2023) and its blocks. (`geonnax.cno`)
+### Convolutional Neural Operator (CNO; Raonić et al., NeurIPS 2023) and its blocks. (`geonnax._src.operators._cno`)
 
 | Name | Kind | What it does |
 |---|---|---|
@@ -202,13 +216,72 @@ almost here, extend it where it lives. Regenerate with
 | `CNOResBlock` | class | The CNO residual (R) block, $v \mapsto v + K_2\,\Sigma\,K_1 v$. |
 | `ConvolutionalNeuralOperator` | class | Alias of `CNO`. |
 
-### Linear-chain conditional random field — forward algorithm and Viterbi. (`geonnax.crf`)
+### `LearnedDeformation`, the learned chart of Geo-FNO onto the latent torus. (`geonnax._src.operators._deformation`)
+
+| Name | Kind | What it does |
+|---|---|---|
+| `LearnedDeformation` | class | A learned chart from the physical domain onto the latent torus (Geo-FNO). |
+
+### Fourier Neural Operator (Li et al., 2021) and its building blocks. (`geonnax._src.operators._fno`)
+
+| Name | Kind | What it does |
+|---|---|---|
+| `DomainPadding` | class | Zero-pad spatial axes by a fraction of their size, then crop back. |
+| `FNO` | class | Fourier Neural Operator: lifting → Fourier blocks → projection. |
+| `FNOBlock` | class | One Fourier layer: spectral conv + pointwise skip, then an activation. |
+| `FourierNeuralOperator` | class | Alias of `FNO`. |
+
+### Geo-FNO (Li et al., JMLR 2023): neural operators on point clouds via a learned chart. (`geonnax._src.operators._geofno`)
+
+| Name | Kind | What it does |
+|---|---|---|
+| `GeoFNO` | class | Geo-FNO: a Fourier neural operator on per-sample point clouds. |
+
+### Local Neural Operator (LNO; Li et al., CMAME 2024): a local core marched in time. (`geonnax._src.operators._lno`)
+
+| Name | Kind | What it does |
+|---|---|---|
+| `LNO` | class | Local Neural Operator: pad → local core → crop, marched with `jax.lax.scan`. |
+| `LocalNeuralOperator` | class | Alias of `LNO`. |
+| `cno_receptive_radius` | function | Effective receptive radius, in grid points, of a `CNO` run on its input grid. |
+
+### Manifold Neural Operator: an FNO in a fixed domain's own spectral basis. (`geonnax._src.operators._manifold_no`)
+
+| Name | Kind | What it does |
+|---|---|---|
+| `ManifoldNO` | class | Manifold Neural Operator: lifting → basis blocks → projection. |
+| `ManifoldNOBlock` | class | One manifold-operator layer: basis spectral conv + pointwise skip. |
+
+### Multi-Scale Wavelet Transformer (Wang et al., 2026) — a wavelet-attention operator. (`geonnax._src.operators._mswt`)
+
+| Name | Kind | What it does |
+|---|---|---|
+| `MSWT` | class | Multi-Scale Wavelet Transformer operator (Wang et al., 2026). |
+| `MSWTBlock` | class | Pre-norm wavelet-attention block: an attention residual, then an FFN residual. |
+| `MultiScaleWaveletTransformer` | class | Alias of `MSWT`. |
+
+### Spherical Fourier Neural Operator (Bonev et al., 2023). (`geonnax._src.operators._sfno`)
+
+| Name | Kind | What it does |
+|---|---|---|
+| `SFNO` | class | Spherical Fourier Neural Operator: lift → spherical blocks → project. |
+| `SphericalFNOBlock` | class | One spherical Fourier layer: spherical spectral conv + pointwise skip. |
+
+### Wavelet Neural Operator (Tripura & Chakraborty, 2023) and its blocks. (`geonnax._src.operators._wno`)
+
+| Name | Kind | What it does |
+|---|---|---|
+| `WNO` | class | Wavelet Neural Operator: lifting → wavelet blocks → projection. |
+| `WNOBlock` | class | One wavelet layer: wavelet conv + pointwise skip, then an activation. |
+| `WaveletNeuralOperator` | class | Alias of `WNO`. |
+
+### Linear-chain conditional random field — forward algorithm and Viterbi. (`geonnax._src.uncertainty._crf`)
 
 | Name | Kind | What it does |
 |---|---|---|
 | `LinearChainCRF` | class | Deterministic linear-chain CRF — forward algorithm plus Viterbi decoding. |
 
-### Ensemble-style layers for ``geonnax``. (`geonnax.ensemble`)
+### Ensemble-style layers for ``geonnax``. (`geonnax._src.uncertainty._ensemble`)
 
 | Name | Kind | What it does |
 |---|---|---|
@@ -219,23 +292,7 @@ almost here, extend it where it lives. Regenerate with
 | `apply_rank1_proj` | function | Apply ``y_i = ((x ⊙ s_i) @ W) ⊙ r_i + b_i`` per ensemble member. |
 | `init_rank1_proj` | function | Glorot-init shared kernel + per-member rank-1 vectors + zero bias. |
 
-### Fourier Neural Operator (Li et al., 2021) and its building blocks. (`geonnax.fno`)
-
-| Name | Kind | What it does |
-|---|---|---|
-| `DomainPadding` | class | Zero-pad spatial axes by a fraction of their size, then crop back. |
-| `FNO` | class | Fourier Neural Operator: lifting → Fourier blocks → projection. |
-| `FNOBlock` | class | One Fourier layer: spectral conv + pointwise skip, then an activation. |
-| `FourierNeuralOperator` | class | Alias of `FNO`. |
-
-### Geo-FNO (Li et al., JMLR 2023): neural operators on point clouds via a learned chart. (`geonnax.geofno`)
-
-| Name | Kind | What it does |
-|---|---|---|
-| `GeoFNO` | class | Geo-FNO: a Fourier neural operator on per-sample point clouds. |
-| `LearnedDeformation` | class | A learned chart from the physical domain onto the latent torus (Geo-FNO). |
-
-### Heteroscedastic output layers (Collier et al., 2021). (`geonnax.heteroscedastic`)
+### Heteroscedastic output layers (Collier et al., 2021). (`geonnax._src.uncertainty._heteroscedastic`)
 
 | Name | Kind | What it does |
 |---|---|---|
@@ -245,77 +302,67 @@ almost here, extend it where it lives. Regenerate with
 | `MCSoftmaxDenseFA` | class | Heteroscedastic multi-class output layer (FA noise + softmax). |
 | `hetero_noisy_logits` | function | Sample ``num_mc_samples`` heteroscedastic logits for one example. |
 
-### Local Neural Operator (LNO; Li et al., CMAME 2024): a local core marched in time. (`geonnax.lno`)
-
-| Name | Kind | What it does |
-|---|---|---|
-| `LNO` | class | Local Neural Operator: pad → local core → crop, marched with `jax.lax.scan`. |
-| `LocalNeuralOperator` | class | Alias of `LNO`. |
-| `cno_receptive_radius` | function | Effective receptive radius, in grid points, of a `CNO` run on its input grid. |
-
-### Manifold Neural Operator: an FNO in a fixed domain's own spectral basis. (`geonnax.manifold_no`)
-
-| Name | Kind | What it does |
-|---|---|---|
-| `ManifoldNO` | class | Manifold Neural Operator: lifting → basis blocks → projection. |
-| `ManifoldNOBlock` | class | One manifold-operator layer: basis spectral conv + pointwise skip. |
-
-### Mixture-density-network output head (Bishop, 1994). (`geonnax.mixture`)
+### Mixture-density-network output head (Bishop, 1994). (`geonnax._src.uncertainty._mixture`)
 
 | Name | Kind | What it does |
 |---|---|---|
 | `MixtureOfGaussiansDenseHead` | class | Deterministic mixture-density-network output head. |
 
-### Multi-Scale Wavelet Transformer (Wang et al., 2026) — a wavelet-attention operator. (`geonnax.mswt`)
-
-| Name | Kind | What it does |
-|---|---|---|
-| `MSWT` | class | Multi-Scale Wavelet Transformer operator (Wang et al., 2026). |
-| `MSWTBlock` | class | Pre-norm wavelet-attention block: an attention residual, then an FFN residual. |
-| `MultiScaleWaveletTransformer` | class | Alias of `MSWT`. |
-
-### Noise Contrastive Prior building blocks (deterministic parts). (`geonnax.ncp`)
+### Noise Contrastive Prior building blocks (deterministic parts). (`geonnax._src.uncertainty._ncp`)
 
 | Name | Kind | What it does |
 |---|---|---|
 | `NCPContinuousPerturb` | class | Input perturbation for the Noise Contrastive Prior pattern. |
 
-### Spherical Fourier Neural Operator (Bonev et al., 2023). (`geonnax.sfno`)
-
-| Name | Kind | What it does |
-|---|---|---|
-| `SFNO` | class | Spherical Fourier Neural Operator: lift → spherical blocks → project. |
-| `SphericalFNOBlock` | class | One spherical Fourier layer: spherical spectral conv + pointwise skip. |
-
-### Spectral-Normalized Gaussian Process (SNGP) output layer. (`geonnax.sngp`)
+### Spectral-Normalized Gaussian Process (SNGP) output layer. (`geonnax._src.uncertainty._sngp`)
 
 | Name | Kind | What it does |
 |---|---|---|
 | `LaplaceRandomFeatureCovariance` | class | Laplace-approximation precision for an SNGP output head. |
 | `RandomFeatureGaussianProcess` | class | SNGP output layer (Liu et al., 2020) — deterministic core. |
 
-### Modern, dimension-flexible U-Net cores (pure ``equinox.Module``). (`geonnax.unet`)
-
-| Name | Kind | What it does |
-|---|---|---|
-| `NestedResidualUNet` | class | A small residual U-Net used as one stage block (Qin et al., 2020, "U²-Net"). |
-| `Stage` | class | One encoder/decoder stage: a leaf block, then an optional nested U-Net. |
-| `UNet` | class | Dimension-flexible U-Net with modern blocks, attention, and nested stages. |
-| `XUNet` | class | Alias of `UNet`. |
-
-### Deterministic core for Deep Variational SSGP (Cutajar et al. 2017). (`geonnax.vssgp`)
+### Deterministic core for Deep Variational SSGP (Cutajar et al. 2017). (`geonnax._src.uncertainty._vssgp`)
 
 | Name | Kind | What it does |
 |---|---|---|
 | `DeepVSSGPCore` | class | Deterministic deep RFF spectral core. |
 
-### Wavelet Neural Operator (Tripura & Chakraborty, 2023) and its blocks. (`geonnax.wno`)
+## `geonnax.operators`
+
+### `LearnedDeformation`, the learned chart of Geo-FNO onto the latent torus. (`geonnax._src.operators._deformation`)
 
 | Name | Kind | What it does |
 |---|---|---|
-| `WNO` | class | Wavelet Neural Operator: lifting → wavelet blocks → projection. |
-| `WNOBlock` | class | One wavelet layer: wavelet conv + pointwise skip, then an activation. |
-| `WaveletNeuralOperator` | class | Alias of `WNO`. |
+| `DeformationKind` | type | `typing.Literal['identity', 'mlp', 'fourier']` |
+
+### Multi-Scale Wavelet Transformer (Wang et al., 2026) — a wavelet-attention operator. (`geonnax._src.operators._mswt`)
+
+| Name | Kind | What it does |
+|---|---|---|
+| `WaveletDownsample` | class | Halve resolution by a single-level DWT, carrying all sub-bands forward. |
+| `WaveletUpsample` | class | Double resolution with a single-level inverse DWT (mirror of the downsampler). |
+
+## `geonnax.backbones`
+
+| Name | Kind | What it does |
+|---|---|---|
+| `BlockType` | type | `typing.Literal['resnet', 'convnext']` |
+
+## `geonnax.layers`
+
+### Low-rank tensor factorizations for spectral-operator weights. (`geonnax._src.layers._factorized`)
+
+| Name | Kind | What it does |
+|---|---|---|
+| `Factorization` | type | `typing.Literal['dense', 'cp', 'tucker', 'tt']` |
+
+### Discrete wavelet transform layers (the core of the Wavelet Neural Operator). (`geonnax._src.layers._wavelet`)
+
+| Name | Kind | What it does |
+|---|---|---|
+| `Wavelet` | type | `typing.Literal['haar', 'db1', 'db2', 'db3', 'db4', 'db5', 'sym4', 'sym5', 'sym6', 'coif1', 'coif2']` |
+| `dwt` | function | Multi-level separable DWT over ``axes``. |
+| `idwt` | function | Invert `dwt` (exact for orthonormal wavelets). |
 
 ## `geonnax.encoders`
 
@@ -335,41 +382,6 @@ almost here, extend it where it lives. Regenerate with
 | `standardize` | function | Affine standardize: ``(x - mu) / std``. |
 | `unstandardize` | function | Inverse of `standardize`: ``z * std + mu``. |
 
-## `geonnax.layers`
-
-### Low-rank tensor factorizations for spectral-operator weights. (`geonnax._src.layers._factorized`)
-
-| Name | Kind | What it does |
-|---|---|---|
-| `Factorization` | type | `typing.Literal['dense', 'cp', 'tucker', 'tt']` |
-
-### Discrete wavelet transform layers (the core of the Wavelet Neural Operator). (`geonnax._src.layers._wavelet`)
-
-| Name | Kind | What it does |
-|---|---|---|
-| `Wavelet` | type | `typing.Literal['haar', 'db1', 'db2', 'db3', 'db4', 'db5', 'sym4', 'sym5', 'sym6', 'coif1', 'coif2']` |
-| `dwt` | function | Multi-level separable DWT over ``axes``. |
-| `idwt` | function | Invert `dwt` (exact for orthonormal wavelets). |
-
-## `geonnax.geofno`
-
-| Name | Kind | What it does |
-|---|---|---|
-| `DeformationKind` | type | `typing.Literal['identity', 'mlp', 'fourier']` |
-
-## `geonnax.mswt`
-
-| Name | Kind | What it does |
-|---|---|---|
-| `WaveletDownsample` | class | Halve resolution by a single-level DWT, carrying all sub-bands forward. |
-| `WaveletUpsample` | class | Double resolution with a single-level inverse DWT (mirror of the downsampler). |
-
-## `geonnax.unet`
-
-| Name | Kind | What it does |
-|---|---|---|
-| `BlockType` | type | `typing.Literal['resnet', 'convnext']` |
-
 ## Shared private helpers
 
 Not public API: downstream code must not import these. Inside geonnax,
@@ -382,7 +394,6 @@ reuse them instead of writing another copy.
 | `geonnax._src.layers._primitives.shuffle_patterns` | einx patterns for the factor-2 space-to-depth / depth-to-space shuffle in any number of spatial dims |
 | `geonnax._src.layers._primitives.shuffle_kwargs` | patch sizes for `shuffle_patterns` |
 | `geonnax._src.layers._blocks._dropout_layer` | an `eqx.nn.Dropout`, or `None` when the rate is 0 |
-| `geonnax.unet._split_keys` | split an optional key into n subkeys, or n `None`s (dropout threading) |
 | `geonnax._src.layers._factorized._resolve_rank` | a fractional or absolute rank resolved against the full size |
 | `geonnax._src.layers._primitives._corner_slices` | the corner slices of the retained Fourier modes along each axis |
 | `geonnax._src.layers._primitives._corner_freqs` | the integer wavenumbers of each rfft corner block, in `_corner_slices` order |

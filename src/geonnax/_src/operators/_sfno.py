@@ -39,7 +39,7 @@ class SphericalFNOBlock(eqx.Module):
     Examples:
         >>> import jax.numpy as jnp, jax.random as jr
         >>> from functax.transform import SphericalHarmonicTransform
-        >>> from geonnax.sfno import SphericalFNOBlock
+        >>> from geonnax.operators import SphericalFNOBlock
         >>> sht = SphericalHarmonicTransform.init(12, 24, 8)
         >>> blk = SphericalFNOBlock.init(4, 8, key=jr.PRNGKey(0))
         >>> blk(jnp.ones((4, 12, 24)), sht).shape
@@ -100,7 +100,7 @@ class SFNO(eqx.Module):
         Map a 3-channel field on a 16×32 lat/lon grid to 1 channel:
 
         >>> import jax, jax.numpy as jnp, jax.random as jr
-        >>> from geonnax.sfno import SFNO
+        >>> from geonnax.operators import SFNO
         >>> op = SFNO.init(3, 1, key=jr.PRNGKey(0), n_lat=16, n_lon=32,
         ...                l_max=10, hidden_channels=16, n_layers=3)
         >>> op(jnp.ones((3, 16, 32))).shape
@@ -195,6 +195,3 @@ class SFNO(eqx.Module):
         x = self.activation(self.proj1(x))
         x = self.proj2(x)
         return x
-
-
-__all__ = ["SFNO", "SphericalFNOBlock"]

@@ -24,8 +24,9 @@ import equinox as eqx
 import jax
 from jaxtyping import Array, Float
 
+from geonnax._src.layers._antialias import AntiAliasedActivation, band_limited_resize
+from geonnax._src.layers._conv import StandardizedConv
 from geonnax._src.layers._primitives import pointwise
-from geonnax.layers import AntiAliasedActivation, StandardizedConv, band_limited_resize
 
 
 Resample = Literal["same", "down", "up"]
@@ -91,7 +92,7 @@ class CNOBlock(eqx.Module):
 
     Examples:
         >>> import jax.numpy as jnp, jax.random as jr
-        >>> from geonnax.cno import CNOBlock
+        >>> from geonnax._src.operators._cno import CNOBlock
         >>> down = CNOBlock.init(4, 8, 2, key=jr.PRNGKey(0), resample="down")
         >>> down(jnp.ones((4, 32, 32))).shape        # D block: halves the grid
         (8, 16, 16)
@@ -202,7 +203,7 @@ class CNOResBlock(eqx.Module):
 
     Examples:
         >>> import jax.numpy as jnp, jax.random as jr
-        >>> from geonnax.cno import CNOResBlock
+        >>> from geonnax._src.operators._cno import CNOResBlock
         >>> blk = CNOResBlock.init(8, 1, key=jr.PRNGKey(0))
         >>> blk(jnp.ones((8, 64))).shape
         (8, 64)
@@ -361,7 +362,7 @@ class CNO(eqx.Module):
         resolutions with the *same* parameters, and on a batch:
 
         >>> import jax, jax.numpy as jnp, jax.random as jr
-        >>> from geonnax.cno import CNO
+        >>> from geonnax._src.operators._cno import CNO
         >>> op = CNO.init(3, 1, 2, key=jr.PRNGKey(0), hidden_channels=8,
         ...               depth=2, n_res_blocks=1, resolution=32)
         >>> op(jnp.ones((3, 32, 32))).shape
@@ -574,6 +575,3 @@ def _check_divisible(grid: tuple[int, ...], depth: int, what: str) -> None:
 
 ConvolutionalNeuralOperator = CNO
 """Verbose alias for `CNO`."""
-
-
-__all__ = ["CNO", "CNOBlock", "CNOResBlock", "ConvolutionalNeuralOperator"]

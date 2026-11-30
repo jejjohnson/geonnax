@@ -47,7 +47,7 @@ class MixtureOfGaussiansDenseHead(eqx.Module):
 
     Examples:
         >>> import jax.numpy as jnp, jax.random as jr
-        >>> from geonnax.mixture import MixtureOfGaussiansDenseHead
+        >>> from geonnax.uncertainty import MixtureOfGaussiansDenseHead
         >>> head = MixtureOfGaussiansDenseHead.init(64, 5, 1, key=jr.PRNGKey(0))
         >>> pi, mu, log_sigma = head(jnp.ones(64))
         >>> pi.shape, mu.shape, log_sigma.shape
@@ -89,7 +89,7 @@ class MixtureOfGaussiansDenseHead(eqx.Module):
 
         Examples:
             >>> import jax.random as jr
-            >>> from geonnax.mixture import MixtureOfGaussiansDenseHead
+            >>> from geonnax.uncertainty import MixtureOfGaussiansDenseHead
             >>> head = MixtureOfGaussiansDenseHead.init(8, 3, 2, key=jr.PRNGKey(0))
             >>> len(head.mu_projs), len(head.log_sigma_projs)
             (3, 3)
@@ -137,7 +137,7 @@ class MixtureOfGaussiansDenseHead(eqx.Module):
 
         Examples:
             >>> import jax, jax.numpy as jnp, jax.random as jr
-            >>> from geonnax.mixture import MixtureOfGaussiansDenseHead
+            >>> from geonnax.uncertainty import MixtureOfGaussiansDenseHead
             >>> head = MixtureOfGaussiansDenseHead.init(4, 3, 2, key=jr.PRNGKey(0))
             >>> pi, mu, log_sigma = head(jnp.ones(4))
             >>> pi.shape, mu.shape, log_sigma.shape
@@ -151,6 +151,3 @@ class MixtureOfGaussiansDenseHead(eqx.Module):
         mu = jnp.stack([proj(x) for proj in self.mu_projs])
         log_sigma = jnp.stack([proj(x) for proj in self.log_sigma_projs])
         return pi, mu, log_sigma
-
-
-__all__ = ["MixtureOfGaussiansDenseHead"]

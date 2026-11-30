@@ -1,4 +1,4 @@
-"""Tests for `geonnax.lno`: the LNO time-marching harness and its receptive field."""
+"""Tests for the LNO time-marching harness and its receptive field."""
 
 import equinox as eqx
 import jax
@@ -7,9 +7,8 @@ import jax.random as jr
 import numpy as np
 import pytest
 
-from geonnax.cno import CNO
-from geonnax.lno import LNO, LocalNeuralOperator, cno_receptive_radius
-from geonnax.unet import UNet
+from geonnax.backbones import UNet
+from geonnax.operators import CNO, LNO, LocalNeuralOperator, cno_receptive_radius
 
 
 KEY = jr.PRNGKey(0)

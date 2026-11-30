@@ -14,8 +14,7 @@ import geonnax
 from geonnax._src.layers._factorized import init_factorized_tensor
 from geonnax._src.layers._spectral import SpectralConv
 from geonnax._src.layers._spherical_conv import SphericalSpectralConv
-from geonnax.fno import FNO, DomainPadding, FNOBlock, FourierNeuralOperator
-from geonnax.sfno import SFNO
+from geonnax.operators import FNO, SFNO, DomainPadding, FNOBlock, FourierNeuralOperator
 
 
 KEY = jr.PRNGKey(0)
@@ -424,8 +423,7 @@ def test_public_exports_present():
         "DenseTensor",
     ]:
         assert hasattr(geonnax, name), name
-    assert hasattr(geonnax, "fno")
-    assert hasattr(geonnax, "sfno")
+    assert hasattr(geonnax, "operators")
 
 
 def test_fno_curvilinear_grid_with_coordinate_channels():
