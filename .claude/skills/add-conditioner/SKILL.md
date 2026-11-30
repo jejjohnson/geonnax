@@ -1,12 +1,12 @@
 ---
 name: add-conditioner
-description: Add a conditioning layer to geonnax — an AbstractConditioner subclass c(h, z) -> y (concatenation, feature-wise modulation, hypernetwork style) built by init(num_features=, cond_dim=, key=) so ConditionedINR can place it after every layer of an inner network, or a new conditioned-INR constructor like HyperSIREN — with docs, index and tests. Use when asked to add FiLM-like modulation, a hypernetwork, a conditional INR or latent / context conditioning in src/geonnax/conditioning.py.
+description: Add a conditioning layer to geonnax — an AbstractConditioner subclass c(h, z) -> y (concatenation, feature-wise modulation, hypernetwork style) built by init(num_features=, cond_dim=, key=) so ConditionedINR can place it after every layer of an inner network, or a new conditioned-INR constructor like HyperSIREN — with docs, index and tests. Use when asked to add FiLM-like modulation, a hypernetwork, a conditional INR or latent / context conditioning in src/geonnax/_src/conditioning/.
 ---
 
 # Add a conditioner
 
 Read "1. Modules" in `AGENTS.md` and the module docstring of
-`src/geonnax/conditioning.py` first; this is the step-by-step. pyrox-nn
+`src/geonnax/_src/conditioning/` first; this is the step-by-step. pyrox-nn
 wraps the conditioners by swapping `proj.weight` / `proj.bias` and
 `generator.weight` / `generator.bias`, so field names are its API.
 
@@ -21,7 +21,7 @@ wraps the conditioners by swapping `proj.weight` / `proj.bias` and
   (and `_GAMMA_ACTIVATIONS`), not a new class. Context *encoders* (lon/lat,
   time, covariates) are the `add-encoder` skill.
 
-## 2. Write it (`src/geonnax/conditioning.py`)
+## 2. Write it (`src/geonnax/_src/conditioning/`)
 
 - `class Name(AbstractConditioner)`: inherits the static `num_features`
   (`h.shape[-1]`) and `cond_dim` (`z.shape[-1]`); add its parameters as
@@ -65,7 +65,7 @@ wraps the conditioners by swapping `proj.weight` / `proj.bias` and
 
 ```bash
 uv run pytest -o addopts= tests/test_geonnax.py -k "conditioner or conditioning or conditioned or modulation or hyper or film"
-uv run pytest -o addopts= --doctest-modules src/geonnax/conditioning.py
+uv run pytest -o addopts= --doctest-modules src/geonnax/_src/conditioning/
 uv run pytest -o addopts= tests/test_capabilities.py tests/test_docstrings.py tests/test_docstrings_render.py
 ```
 

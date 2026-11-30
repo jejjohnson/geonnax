@@ -1,7 +1,7 @@
 # Building Blocks
 
 `geonnax.layers` collects the reusable convolutional and attention primitives that back
-the [U-Net](unet.md) and the [operators](operators.md). They are deliberately
+the [U-Net](backbones.md) and the [operators](operators.md). They are deliberately
 standalone — compose them into your own models. Each acts on a single `(C, *spatial)`
 example; `jax.vmap` over a batch.
 

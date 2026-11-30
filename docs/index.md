@@ -60,12 +60,11 @@ phi: Float[Array, "N K"] = jax.vmap(gnx.SlepianEncoder(cap))(lonlat)  # (N, 2) �
 
 - **[Operators](https://jejjohnson.github.io/geonnax/reference/operators/)** — Fourier (`FNO`) and Spherical (`SFNO`) neural
   operators with dense/CP/Tucker/TT spectral weights.
-- **[U-Net](https://jejjohnson.github.io/geonnax/reference/unet/)** — dimension-flexible U-Net with nested residual stages.
+- **[Backbones](https://jejjohnson.github.io/geonnax/reference/backbones/)** — dimension-flexible U-Net with nested residual stages.
 - **[Building Blocks](https://jejjohnson.github.io/geonnax/reference/layers/)** — reusable conv/attention/spectral primitives.
-- **[Representation Networks](https://jejjohnson.github.io/geonnax/reference/representation/)** — SIREN, multiplicative filter
-  networks.
-- **[Encoders & Geometry](https://jejjohnson.github.io/geonnax/reference/encoders/)**, **[Uncertainty & Bayesian](https://jejjohnson.github.io/geonnax/reference/uncertainty/)**,
-  and **[Spectral Bases](https://jejjohnson.github.io/geonnax/reference/bases/)**.
+- **[Fields](https://jejjohnson.github.io/geonnax/reference/fields/)** — SIREN, multiplicative filter networks and other neural fields.
+- **[Encoders & Geometry](https://jejjohnson.github.io/geonnax/reference/encoders/)**, **[Uncertainty & Bayesian](https://jejjohnson.github.io/geonnax/reference/uncertainty/)**
+  and **[Conditioning](https://jejjohnson.github.io/geonnax/reference/conditioning/)**.
 
 ## Links
 

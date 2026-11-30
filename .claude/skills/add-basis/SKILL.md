@@ -21,7 +21,7 @@ Open an issue or branch in jejjohnson/functax and follow its `AGENTS.md` and its
 
 - Bump the functax pin in `pyproject.toml` (`functax[jax] @ git+https://github.com/jejjohnson/functax.git@vX.Y.Z`) to the release that contains it, and run `uv lock`.
 - Import it from its functax family module (`from functax.basis.sphere import real_spherical_harmonics`), never through `geonnax.encoders`, whose moved names are deprecated aliases.
-- The feature-engineering helpers that stay in geonnax (`interaction_features`, `standardize`, `unstandardize`) live in `src/geonnax/basis.py`. A new helper of that kind, one that is not an expansion, may go there.
+- The feature-engineering helpers that stay in geonnax (`interaction_features`, `standardize`, `unstandardize`) live in `src/geonnax/_src/encoders/_preprocessing.py`. A new helper of that kind, one that is not an expansion, may go there.
 
 ## 4. Verify
 

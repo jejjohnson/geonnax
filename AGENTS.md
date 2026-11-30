@@ -25,36 +25,26 @@ names are their API**: a rename or removal is listed in the PR body (see "The
 public API"). New code composes what is here, and anything genuinely new
 lands where the next person will find and reuse it.
 
-It is one package, `src/geonnax/`. The public API is `geonnax.__all__` plus
-the public submodules (each with its own `__all__`); names reachable only
-from a submodule are the feature helpers (`geonnax.encoders`), the lon/lat
-helpers (`geonnax.encoders`), `geonnax.layers.dwt` / `idwt` / `Factorization` /
-`Wavelet`,
-`geonnax.operators.WaveletDownsample` / `WaveletUpsample` and
-`geonnax.backbones.BlockType`.
+It is one package, `src/geonnax/`, laid out like functax and geophysix: the code lives in the private `geonnax._src`, one folder per family and one file per model or concept, and seven public modules only import and list its names (jejjohnson/geonnax#176).
+The public API is `geonnax.__all__` plus those seven modules' `__all__`; a few names are reachable only from their module (the lon/lat and preprocessing helpers in `geonnax.encoders`, `geonnax.layers.dwt` / `idwt` / `Factorization` / `Wavelet`, `geonnax.operators.WaveletDownsample` / `WaveletUpsample` / `DeformationKind` and `geonnax.backbones.BlockType`).
 
-The bases, sphere grids and frames, field derivatives and transforms moved to
-functax (jejjohnson/geonnax#153), which geonnax depends on, and geonnax
-keeps no aliases for them (jejjohnson/geonnax#177). New maths goes to functax,
-not here.
+The bases, sphere grids and frames, field derivatives and transforms moved to functax (jejjohnson/geonnax#153), which geonnax depends on, and geonnax keeps no aliases for them (jejjohnson/geonnax#177).
+New maths goes to functax, not here.
 
-| Family | Modules | Owns |
+| Public module | Code in `_src/` | Owns |
 |---|---|---|
-| Feature helpers | `basis.py` | `interaction_features`, `standardize` / `unstandardize`; the bases themselves are in `functax.basis` |
-| Geography | `geo.py`, `encoders.py`, `slepian.py` | lon/lat helpers (`deg2rad`, `lonlat_scale`, `cyclic_encode`, `spherical_harmonic_encode`; lon/lat → unit sphere is `functax.geometry.lonlat_to_unit`); parameter-free encoder modules, plus `GaussianFourierEncoder` (a frozen random frequency matrix drawn in `init`); `GeoContextEncoder`; Slepian encoders |
-| Building blocks | `layers/` | `StandardizedConv`, `Downsample` / `Upsample`, `band_limited_resize` / `AntiAliasedActivation`, `Block`, `ResnetBlock`, `ConvNeXtBlock`, `SqueezeExcitation`, `GlobalResponseNorm`, attention (`Attention`, `LinearAttention`, `WindowedAttention`, `WaveletAttention`), `SpectralConv` + factorized weights (`DenseTensor`, `CPTensor`, `TuckerTensor`, `TTTensor`), the spherical spectral conv, the spherical wavelet conv, `dwt` / `idwt`, `WaveletConv` |
-| Neural operators | `fno.py`, `sfno.py`, `wno.py`, `mswt.py`, `manifold_no.py`, `cno.py`, `lno.py` | `FNO`, `SFNO`, `WNO`, `MSWT`, `ManifoldNO`, `CNO` and their blocks; `LNO`, a local core marched in time |
-| U-Net | `unet.py` | `UNet` (alias `XUNet`), `Stage`, `NestedResidualUNet` |
-| Implicit neural representations | `siren.py`, `multi_scale_siren.py`, `mfn.py`, `neural_field.py`, `separable.py`, `conditioning.py` | `SIREN`, `SirenDense`, the SIREN init rules, `MultiScaleSIREN`, `FourierNet` / `GaborNet`, `NeuralFieldMLP` (the BayesNF network), `SeparableINR` (rank-r per-axis networks, `on_grid`), conditioners (`ConcatConditioner`, `AffineModulation` = `FiLM`, `HyperLinear`), `ConditionedINR`, `HyperSIREN` |
-| Uncertainty-aware cores | `randfeat.py`, `sngp.py`, `vssgp.py`, `spectral_norm.py`, `ensemble.py`, `heteroscedastic.py`, `mixture.py`, `crf.py`, `ncp.py` | Random Fourier features, the SNGP head and its Laplace covariance, the deep VSSGP core, spectral normalisation, BatchEnsemble layers, heteroscedastic classification heads and the Gaussian regression head (`GaussianRegressionHead`), mixture-density head, linear-chain CRF, NCP input perturbation — each the deterministic half of a probabilistic layer pyrox builds |
+| `geonnax.fields` | `fields/` (`_siren`, `_multiscale_siren`, `_mfn`, `_neural_field`, `_separable`) | `SIREN`, `SirenDense`, the SIREN init rules, `MultiScaleSIREN`, `FourierNet` / `GaborNet`, `NeuralFieldMLP` (the BayesNF network), `SeparableINR` |
+| `geonnax.operators` | `operators/` (`_fno`, `_sfno`, `_wno`, `_cno`, `_lno`, `_manifold_no`, `_mswt`, `_deformation`, `_geofno`) | `FNO`, `SFNO`, `WNO`, `CNO`, `LNO`, `ManifoldNO`, `MSWT` and their blocks; `GeoFNO` and its chart `LearnedDeformation` |
+| `geonnax.backbones` | `backbones/` (`_unet`, `_nested_unet`) | `UNet` (alias `XUNet`), `Stage`, `NestedResidualUNet` |
+| `geonnax.layers` | `layers/` (one file per family, `_primitives` for the shared building helpers) | `StandardizedConv`, `Downsample` / `Upsample`, `band_limited_resize` / `AntiAliasedActivation`, the blocks, `GlobalResponseNorm`, `SpectralNormalization`, attention (`Attention`, `LinearAttention`, `WindowedAttention`, `WaveletAttention`), `SpectralConv` + factorized weights, the basis, spherical and wavelet convolutions, `dwt` / `idwt` |
+| `geonnax.encoders` | `encoders/` (`_coordinates`, `_context`, `_fourier`, `_slepian`, `_preprocessing`) | lon/lat helpers (`lonlat_scale`, `cyclic_encode`, `spherical_harmonic_encode`) and their modules, `GeoContextEncoder`, `GaussianFourierEncoder`, `OrthogonalRandomFeatures`, the Slepian encoders, `interaction_features`, `standardize` / `unstandardize` |
+| `geonnax.conditioning` | `conditioning/` (`_conditioners`, `_inr`) | `ConcatConditioner`, `AffineModulation` = `FiLM`, `HyperLinear`, `ConditionedINR`, `HyperSIREN` |
+| `geonnax.uncertainty` | `uncertainty/` (`_sngp`, `_vssgp`, `_ensemble`, `_heteroscedastic`, `_mixture`, `_crf`, `_ncp`) | the SNGP head and its Laplace covariance, the deep VSSGP core, BatchEnsemble layers, heteroscedastic heads and `GaussianRegressionHead`, the mixture-density head, a linear-chain CRF, NCP — each the deterministic half of a probabilistic layer pyrox builds |
 
-Imports point one way: the maths comes from functax; `layers` imports only
-itself and functax; `geo` imports functax; the model modules import
-`layers` / `geo` / functax, and only these model-to-model edges exist:
-`conditioning`, `multi_scale_siren` and `separable` → `siren`, `vssgp` → `randfeat`,
-`slepian` → `encoders` / `geo`, `geofno` → `fno`, `lno` → `cno`,
-`neural_field` → `basis` (`interaction_features`). No test enforces this;
-keep it.
+Shared helpers live once, at rank 0: argument checks and dtype coercion in `_src/_checks.py`, initialisers and key splitting in `_src/_init.py`.
+Imports inside `_src` point down by rank: `_checks` / `_init` (0), `layers` (1), `fields` and `encoders` (2), `conditioning` (3), `operators` and `backbones` (4), `uncertainty` (5).
+A `_src` file never imports a public module.
+`tests/test_layout.py` enforces both, and that the package root holds only the seven public modules, each made of imports and `__all__`.
 
 ### Boundaries
 
@@ -187,7 +177,7 @@ rely on them. Break one and the code runs on your example, then fails under
 
 The bases and their contract (an evaluation `Φ ∈ ℝ^{N×M}` plus the half a
 prior needs: eigenvalues, a spectrum or per-atom geometry) belong to functax
-now; see `functax.basis` and [`docs/api/bases.md`](docs/api/bases.md).
+now; see `functax.basis` and the last section of [`docs/api/encoders.md`](docs/api/encoders.md).
 geonnax's networks consume them.
 
 ### 3. Numerics and initialisation
@@ -199,13 +189,13 @@ geonnax's networks consume them.
   docstring.
 - **Dtypes follow the input.** Build constants with the input's dtype
   (`jnp.zeros(n, dtype=x.dtype)`); integer coordinates are promoted with
-  `geo._promote_to_floating`. The suite runs in JAX's default float32 (no
+  `geonnax._src._checks.promote_to_floating`. The suite runs in JAX's default float32 (no
   `conftest.py` enables x64), so tolerances there are float32 tolerances.
 - **Traceability.** Validate configuration in `init` (concrete Python
   values); a forward pass may not branch in Python on array values. Shapes
   depend only on static fields and input shapes.
 - **Stable formulas.** Floor norms before dividing (`_l2_normalize`,
-  `_SIGMA_FLOOR` in `spectral_norm`), symmetrise and jitter before a
+  `_SIGMA_FLOOR` in `_src/layers/_spectral_norm.py`), symmetrise and jitter before a
   Cholesky (`LaplaceRandomFeatureCovariance._chol`), work in log space for
   CRF recursions, and guard `sqrt` / `arccos` / `log` at their singular
   points with a double `where`.
@@ -216,16 +206,15 @@ geonnax's networks consume them.
 
 ### The public API
 
-- **Export** a new public name from its module's `__all__`, and from
-  `src/geonnax/__init__.py` (import and `__all__`) unless it belongs only to
-  a submodule surface (a feature helper lives in `geonnax.encoders` only). Ruff's
-  `RUF022` keeps every `__all__` sorted.
-- **Document** it: pages that render a whole module
-  (`::: geonnax.encoders`, `::: geonnax.fields`, … in `docs/api/bases.md`,
-  `encoders.md`, `representation.md`, `uncertainty.md`) pick it up
-  automatically; pages that list classes one by one (`layers.md`,
-  `operators.md`, `unet.md`) need a `::: geonnax.<module>.<Name>` entry. Then
-  run `make capabilities`.
+- **Export** a new public name from the public module of its family
+  (`src/geonnax/<module>.py`, import and `__all__`) and, unless it belongs
+  only to that module's surface (a feature helper lives in `geonnax.encoders`
+  only), from `src/geonnax/__init__.py`. The code goes in a private file under
+  `src/geonnax/_src/<module>/`. Ruff's `RUF022` keeps every `__all__` sorted.
+- **Document** it with a `::: geonnax.<module>.<Name>` entry on the module's
+  page (`docs/api/fields.md`, `operators.md`, `backbones.md`, `layers.md`,
+  `encoders.md`, `conditioning.md`, `uncertainty.md`), then run
+  `make capabilities`.
 - **Docstrings**: Google style; the model or formula in MathJax (`$…$`,
   `$$…$$`) or Unicode, never Sphinx / RST markup (`:math:`, `.. math::`,
   `:class:` roles, `::` literal blocks); shapes in the jaxtyping
@@ -248,12 +237,14 @@ geonnax's networks consume them.
 | `tests/test_geonnax.py::test_no_numpyro_import_in_package`, `test_*_module_no_numpyro` | No numpyro anywhere in geonnax |
 | `tests/test_docstrings.py`, `tests/test_docstrings_render.py` | No Sphinx / RST markup in source; `Examples:` (plural) with a `>>>` or fenced body |
 | `make doctest` (`--doctest-modules src/geonnax`; not run in CI) | Every docstring example runs |
-| `tests/test_spectral.py` | Factorized tensors, `SpectralConv` (shapes, 1–3-D, resolution invariance), `FNO`, the SHT round trip, `SFNO` |
-| `tests/test_wavelet.py`, `test_wavelet_attention.py`, `test_mswt.py`, `test_spherical_wavelet.py` | `dwt` / `idwt` exact reconstruction, `WaveletConv`, `WNO`, wavelet attention, `MSWT`, the spherical wavelet conv |
-| `tests/test_unet.py`, `test_unet_dropout.py` | U-Net shapes, batching, gradients; dropout key threading and `inference_mode` |
-| `tests/test_spectral_norm.py` | Power-iteration state, the realised Lipschitz constant, the all-zero weight |
-| `tests/test_heads.py` | Mixture-density head; CRF forward / Viterbi against brute-force enumeration |
-| `tests/test_multi_scale_siren.py`, `test_geo_context_encoder.py`, `test_geonnax.py` | `MultiScaleSIREN`; `GeoContextEncoder`; smoke and forward checks for the rest of the public surface |
+| `tests/test_layout.py` | The package root holds only the seven public modules, each made of imports and `__all__`; `_src` imports point down by rank and never at a public module; each top-level name has one public home |
+| `tests/<module>/test_<file>.py` | One folder per `_src` folder, one test file per private file: a change to `_src/operators/_cno.py` runs `tests/operators/test_cno.py` |
+| `tests/layers/test_spectral.py` | Factorized tensors, `SpectralConv` (shapes, 1–3-D, resolution invariance), `FNO`, the SHT round trip, `SFNO` |
+| `tests/layers/test_wavelet.py`, `test_wavelet_attention.py`, `test_spherical_wavelet.py`, `tests/operators/test_mswt.py` | `dwt` / `idwt` exact reconstruction, `WaveletConv`, `WNO`, wavelet attention, `MSWT`, the spherical wavelet conv |
+| `tests/backbones/test_unet.py`, `test_unet_dropout.py` | U-Net shapes, batching, gradients; dropout key threading and `inference_mode` |
+| `tests/layers/test_spectral_norm.py` | Power-iteration state, the realised Lipschitz constant, the all-zero weight |
+| `tests/uncertainty/test_heads.py` | Mixture-density head; CRF forward / Viterbi against brute-force enumeration |
+| `tests/fields/test_multiscale_siren.py`, `tests/encoders/test_context.py`, `tests/test_geonnax.py` | `MultiScaleSIREN`; `GeoContextEncoder`; smoke and forward checks for the rest of the public surface |
 | ruff (`RUF022`, …), ty | Sorted `__all__`, lint, types (`src/geonnax`) |
 
 ## Recipes
@@ -267,7 +258,7 @@ agent can read and follow them):
 | Add a building block to `geonnax.layers` (conv, block, norm, attention, spectral / spherical / wavelet transform) | `add-layer` |
 | Add a model (neural operator, U-Net variant, implicit neural representation) | `add-model` |
 | Add a basis or feature transform (it goes to functax; the recipe routes it there) | `add-basis` |
-| Add a coordinate encoder or lon/lat helper (`geo`, `encoders`, `slepian`) | `add-encoder` |
+| Add a coordinate encoder or lon/lat helper (`encoders`) | `add-encoder` |
 | Add the deterministic core of an uncertainty-aware layer (random features, GP heads, spectral norm, ensembles, output heads) | `add-uncertainty-core` |
 | Add a conditioner or a conditioned INR (`conditioning`) | `add-conditioner` |
 | Add or update an example notebook | `add-notebook` |
@@ -305,7 +296,7 @@ make precommit            # pre-commit run --all-files
 ```
 
 Run one test with
-`uv run pytest tests/test_spectral.py::test_spectral_conv_shapes -v -o addopts=`
+`uv run pytest tests/layers/test_spectral.py::test_spectral_conv_shapes -v -o addopts=`
 (`addopts` turns coverage on; `-o addopts=` drops it for a partial run).
 Without `-m`, pytest selects every tier, slow and integration included.
 
@@ -327,7 +318,7 @@ gate: `fail_under = 0`). **No workflow runs the slow and integration tiers or
 the doctests**, so run them locally for what you touched:
 
 ```bash
-uv run pytest -m "slow or integration" -n auto -o addopts= tests/test_<area>.py
+uv run pytest -m "slow or integration" -n auto -o addopts= tests/<module>/test_<file>.py
 make doctest
 ```
 
