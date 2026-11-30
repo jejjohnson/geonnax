@@ -8,7 +8,7 @@ import pytest
 
 import geonnax
 from geonnax._src.layers._wavelet import _filter_bank, dwt, idwt
-from geonnax.wno import WNO, WaveletNeuralOperator, WNOBlock
+from geonnax.operators import WNO, WaveletNeuralOperator, WNOBlock
 
 
 KEY = jr.PRNGKey(0)
@@ -161,4 +161,4 @@ def test_wno_alias_and_exports():
     assert geonnax.WNO is WNO
     for name in ["WNO", "WNOBlock", "WaveletNeuralOperator", "WaveletConv"]:
         assert hasattr(geonnax, name), name
-    assert hasattr(geonnax, "wno")
+    assert hasattr(geonnax, "operators")

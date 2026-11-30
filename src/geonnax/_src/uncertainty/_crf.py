@@ -49,7 +49,7 @@ class LinearChainCRF(eqx.Module):
 
     Examples:
         >>> import jax.numpy as jnp, jax.random as jr
-        >>> from geonnax.crf import LinearChainCRF
+        >>> from geonnax.uncertainty import LinearChainCRF
         >>> crf = LinearChainCRF.init(num_labels=4, key=jr.PRNGKey(0))
         >>> unary = jr.normal(jr.PRNGKey(1), (6, 4))
         >>> path = crf.viterbi(unary)
@@ -87,7 +87,7 @@ class LinearChainCRF(eqx.Module):
 
         Examples:
             >>> import jax.random as jr
-            >>> from geonnax.crf import LinearChainCRF
+            >>> from geonnax.uncertainty import LinearChainCRF
             >>> crf = LinearChainCRF.init(num_labels=10, key=jr.PRNGKey(0))
             >>> crf.pairwise.shape
             (10, 10)
@@ -123,7 +123,7 @@ class LinearChainCRF(eqx.Module):
 
         Examples:
             >>> import jax, jax.numpy as jnp, jax.random as jr
-            >>> from geonnax.crf import LinearChainCRF
+            >>> from geonnax.uncertainty import LinearChainCRF
             >>> crf = LinearChainCRF.init(num_labels=3, key=jr.PRNGKey(0))
             >>> # A single step has no transitions: log Z = logsumexp of the unary.
             >>> unary = jnp.array([[0.0, 1.0, 2.0]])
@@ -160,7 +160,7 @@ class LinearChainCRF(eqx.Module):
 
         Examples:
             >>> import jax.numpy as jnp, jax.random as jr
-            >>> from geonnax.crf import LinearChainCRF
+            >>> from geonnax.uncertainty import LinearChainCRF
             >>> crf = LinearChainCRF.init(num_labels=3, key=jr.PRNGKey(0))
             >>> unary = jr.normal(jr.PRNGKey(1), (4, 3))
             >>> # Log-probabilities over all sequences sum to 1.
@@ -185,7 +185,7 @@ class LinearChainCRF(eqx.Module):
 
         Examples:
             >>> import jax.numpy as jnp, jax.random as jr
-            >>> from geonnax.crf import LinearChainCRF
+            >>> from geonnax.uncertainty import LinearChainCRF
             >>> # With zero transitions the MAP path is the per-step argmax.
             >>> crf = LinearChainCRF.init(num_labels=3, key=jr.PRNGKey(0), scale=0.0)
             >>> unary = jnp.array([[0.0, 2.0, 1.0], [3.0, 0.0, 1.0]])
@@ -212,6 +212,3 @@ class LinearChainCRF(eqx.Module):
         # Walk the pointers back from step T-1; `prevs` holds labels 0 … T-2.
         _, prevs = jax.lax.scan(backtrace, last, backptrs, reverse=True)
         return jnp.concatenate([prevs, last[None]])
-
-
-__all__ = ["LinearChainCRF"]

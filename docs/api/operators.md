@@ -21,11 +21,11 @@ operator lives on the sphere — the right geometry for global lon/lat fields.
 
 Also exported under the long-form alias `geonnax.FourierNeuralOperator`.
 
-::: geonnax.fno.FNO
+::: geonnax.operators.FNO
 
-::: geonnax.fno.FNOBlock
+::: geonnax.operators.FNOBlock
 
-::: geonnax.fno.DomainPadding
+::: geonnax.operators.DomainPadding
 
 ## Spectral convolution
 
@@ -37,7 +37,7 @@ The spectral weight tensor dominates an FNO's parameter count. Low-rank
 factorizations (CP, Tucker, Tensor-Train) shrink it by 10–100× at comparable
 accuracy and act as a regulariser — this is the Tensorized FNO (Kossaifi et al., 2023).
 Select one through the `factorization=` argument of [`SpectralConv`](#geonnax.layers.SpectralConv)
-or [`FNO`](#geonnax.fno.FNO).
+or [`FNO`](#geonnax.operators.FNO).
 
 ::: geonnax.layers.init_factorized_tensor
 
@@ -51,9 +51,9 @@ or [`FNO`](#geonnax.fno.FNO).
 
 ## Spherical FNO
 
-::: geonnax.sfno.SFNO
+::: geonnax.operators.SFNO
 
-::: geonnax.sfno.SphericalFNOBlock
+::: geonnax.operators.SphericalFNOBlock
 
 ::: geonnax.layers.SphericalSpectralConv
 
@@ -79,9 +79,9 @@ Build the transform from a mesh's cotangent Laplace–Beltrami eigenvectors
 the operator does not transfer to another geometry; output at query points other
 than the input points is a planned follow-up.
 
-::: geonnax.manifold_no.ManifoldNO
+::: geonnax.operators.ManifoldNO
 
-::: geonnax.manifold_no.ManifoldNOBlock
+::: geonnax.operators.ManifoldNOBlock
 
 ## Convolutional Neural Operator
 
@@ -106,11 +106,11 @@ partner for it.
 
 Also exported under the long-form alias `geonnax.ConvolutionalNeuralOperator`.
 
-::: geonnax.cno.CNO
+::: geonnax.operators.CNO
 
-::: geonnax.cno.CNOBlock
+::: geonnax.operators.CNOBlock
 
-::: geonnax.cno.CNOResBlock
+::: geonnax.operators.CNOResBlock
 
 ## Local Neural Operator
 
@@ -124,7 +124,7 @@ $$u_{t+\Delta t} = \mathrm{crop}_p\big(N(\mathrm{pad}_{p}(u_t))\big),$$
 
 and `rollout` iterates it with `jax.lax.scan`. Because the core is local and
 shift-equivariant, one trained LNO runs on domains of any size. The default
-core is a shallow [`CNO`](#geonnax.cno.CNO) on its input grid, whose
+core is a shallow [`CNO`](#geonnax.operators.CNO) on its input grid, whose
 *effective* receptive radius `cno_receptive_radius` counts the convolution
 stencils on its deepest path, $r = h[(5 + 2n)2^L - 3]$ for stencil
 half-width $h$, depth $L$ and $n$ residual blocks; the Fourier resampling adds
@@ -135,9 +135,9 @@ $r$ exceeds it.
 
 Also exported under the long-form alias `geonnax.LocalNeuralOperator`.
 
-::: geonnax.lno.LNO
+::: geonnax.operators.LNO
 
-::: geonnax.lno.cno_receptive_radius
+::: geonnax.operators.cno_receptive_radius
 
 ## Wavelet Neural Operator
 
@@ -150,9 +150,9 @@ divisible by `2 ** level`.
 
 Also exported under the long-form alias `geonnax.WaveletNeuralOperator`.
 
-::: geonnax.wno.WNO
+::: geonnax.operators.WNO
 
-::: geonnax.wno.WNOBlock
+::: geonnax.operators.WNOBlock
 
 ::: geonnax.layers.WaveletConv
 
@@ -187,9 +187,9 @@ for large grids, Swin-style `WindowedAttention` (``O(N · window^d)``).
 `MSWT` is also exported under the long-form alias
 `geonnax.MultiScaleWaveletTransformer`.
 
-::: geonnax.mswt.MSWT
+::: geonnax.operators.MSWT
 
-::: geonnax.mswt.MSWTBlock
+::: geonnax.operators.MSWTBlock
 
 ::: geonnax.layers.WaveletAttention
 
@@ -218,6 +218,6 @@ contribute exact zeros. `jacobian_weights=True` reweights the quadrature by
 $|\det \nabla\varphi|$ (off by default, pending
 [#85](https://github.com/jejjohnson/geonnax/issues/85)).
 
-::: geonnax.geofno.GeoFNO
+::: geonnax.operators.GeoFNO
 
-::: geonnax.geofno.LearnedDeformation
+::: geonnax.operators.LearnedDeformation

@@ -23,7 +23,7 @@ import jax
 import jax.numpy as jnp
 from jaxtyping import Array, Float
 
-from geonnax.cno import CNO
+from geonnax._src.operators._cno import CNO
 
 
 Boundary = Literal["periodic", "reflect", "zero"]
@@ -87,7 +87,7 @@ def cno_receptive_radius(depth: int, n_res_blocks: int, kernel_size: int) -> int
             is not a positive odd integer.
 
     Examples:
-        >>> from geonnax.lno import cno_receptive_radius
+        >>> from geonnax.operators import cno_receptive_radius
         >>> cno_receptive_radius(depth=1, n_res_blocks=1, kernel_size=3)
         11
         >>> cno_receptive_radius(depth=3, n_res_blocks=2, kernel_size=3)  # CNO defaults
@@ -169,7 +169,7 @@ class LNO(eqx.Module):
         parameters on a domain of another size:
 
         >>> import jax, jax.numpy as jnp, jax.random as jr
-        >>> from geonnax.lno import LNO
+        >>> from geonnax.operators import LNO
         >>> lno = LNO.init(2, 1, key=jr.PRNGKey(0), hidden_channels=4,
         ...                depth=1, n_res_blocks=1)
         >>> lno.receptive_radius, lno.halo
@@ -322,8 +322,8 @@ class LNO(eqx.Module):
 
         Examples:
             >>> import jax.numpy as jnp, jax.random as jr
-            >>> from geonnax.lno import LNO
-            >>> from geonnax.unet import UNet
+            >>> from geonnax.operators import LNO
+            >>> from geonnax.backbones import UNet
             >>> unet = UNet.init(8, key=jr.PRNGKey(0), channels=1,
             ...                  num_spatial_dims=2, dim_mults=(1, 2))
             >>> lno = LNO.from_core(unet, 2, halo=4, boundary="reflect",
@@ -413,6 +413,3 @@ class LNO(eqx.Module):
 
 LocalNeuralOperator = LNO
 """Verbose alias for `LNO`."""
-
-
-__all__ = ["LNO", "LocalNeuralOperator", "cno_receptive_radius"]

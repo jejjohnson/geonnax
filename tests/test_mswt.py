@@ -8,13 +8,13 @@ import pytest
 
 import geonnax
 from geonnax._src.layers._wavelet import _flatten, dwt
-from geonnax.mswt import (
+from geonnax._src.operators._mswt import _level1_layout
+from geonnax.operators import (
     MSWT,
     MSWTBlock,
     MultiScaleWaveletTransformer,
     WaveletDownsample,
     WaveletUpsample,
-    _level1_layout,
 )
 
 
@@ -125,4 +125,4 @@ def test_mswt_alias_and_exports():
     assert geonnax.MSWT is MSWT
     for name in ["MSWT", "MSWTBlock", "MultiScaleWaveletTransformer"]:
         assert hasattr(geonnax, name), name
-    assert hasattr(geonnax, "mswt")
+    assert hasattr(geonnax, "operators")

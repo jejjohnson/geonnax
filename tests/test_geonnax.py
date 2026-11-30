@@ -264,7 +264,7 @@ def test_hetero_noisy_logits_shape():
 def test_heteroscedastic_module_no_numpyro():
     import pathlib
 
-    import geonnax.heteroscedastic as het
+    from geonnax._src.uncertainty import _heteroscedastic as het
 
     src = pathlib.Path(het.__file__).read_text()
     assert "numpyro" not in src
@@ -320,7 +320,7 @@ def test_random_feature_gaussian_process_update_precision():
 def test_sngp_module_no_numpyro():
     import pathlib
 
-    import geonnax.sngp as sngp_mod
+    from geonnax._src.uncertainty import _sngp as sngp_mod
 
     src = pathlib.Path(sngp_mod.__file__).read_text()
     assert "numpyro" not in src
@@ -373,7 +373,7 @@ def test_deep_vssgp_core_depth_one():
 def test_vssgp_module_no_numpyro():
     import pathlib
 
-    import geonnax.vssgp as vssgp_mod
+    from geonnax._src.uncertainty import _vssgp as vssgp_mod
 
     src = pathlib.Path(vssgp_mod.__file__).read_text()
     assert "numpyro" not in src
@@ -472,7 +472,7 @@ def test_jit_round_trip_dense_rank1():
 
 
 def test_ensemble_module_no_numpyro():
-    import geonnax.ensemble as ensemble_mod
+    from geonnax._src.uncertainty import _ensemble as ensemble_mod
 
     with open(ensemble_mod.__file__) as f:
         src = f.read()

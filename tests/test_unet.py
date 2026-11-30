@@ -7,6 +7,7 @@ import jax.random as jr
 import pytest
 
 import geonnax
+from geonnax.backbones import NestedResidualUNet, Stage, UNet, XUNet
 from geonnax.layers import (
     Attention,
     Block,
@@ -19,7 +20,6 @@ from geonnax.layers import (
     StandardizedConv,
     Upsample,
 )
-from geonnax.unet import NestedResidualUNet, Stage, UNet, XUNet
 
 
 KEY = jr.PRNGKey(0)
@@ -207,4 +207,4 @@ def test_xunet_alias_and_public_exports():
         Stage,
     )
     assert hasattr(geonnax, "layers")
-    assert hasattr(geonnax, "unet")
+    assert hasattr(geonnax, "backbones")

@@ -181,7 +181,7 @@ Width, depth and training are the same for all three, so the gap is spectral bia
 
 ![The true field on a 1 degree grid next to a ReLU MLP, a SIREN, and spherical harmonics feeding a SIREN, each trained on the 2 degree grid](../assets/readme/represent.png)
 
-## Stage 3: head, or a map from one day of tracks and its spread (geonnax.sngp)
+## Stage 3: head, or a map from one day of tracks and its spread (geonnax.uncertainty)
 
 **TL;DR.** Map the field from the tracked cells alone, and attach a spread that says where the map is guessing.
 

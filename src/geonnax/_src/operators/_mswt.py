@@ -32,7 +32,7 @@ from jaxtyping import Array, Float
 from geonnax._src.layers._conv import StandardizedConv
 from geonnax._src.layers._primitives import group_count
 from geonnax._src.layers._wavelet import Wavelet, _flatten, _unflatten, dwt, idwt
-from geonnax.layers import WaveletAttention
+from geonnax._src.layers._wavelet_attention import WaveletAttention
 
 
 def _level1_layout(num_spatial_dims: int) -> list[list[tuple[str, ...]]]:
@@ -178,7 +178,7 @@ class MSWT(eqx.Module):
 
     Examples:
         >>> import jax, jax.numpy as jnp, jax.random as jr
-        >>> from geonnax.mswt import MSWT
+        >>> from geonnax.operators import MSWT
         >>> op = MSWT.init(3, 1, num_spatial_dims=2, key=jr.PRNGKey(0),
         ...                hidden_channels=16, depth=2, n_blocks=1)
         >>> op(jnp.ones((3, 32, 32))).shape
@@ -354,12 +354,3 @@ class MSWT(eqx.Module):
 
 MultiScaleWaveletTransformer = MSWT
 """Verbose alias for `MSWT`."""
-
-
-__all__ = [
-    "MSWT",
-    "MSWTBlock",
-    "MultiScaleWaveletTransformer",
-    "WaveletDownsample",
-    "WaveletUpsample",
-]

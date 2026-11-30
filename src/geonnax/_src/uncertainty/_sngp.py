@@ -78,7 +78,7 @@ class LaplaceRandomFeatureCovariance(eqx.Module):
 
     Examples:
         >>> import jax.numpy as jnp
-        >>> from geonnax.sngp import LaplaceRandomFeatureCovariance
+        >>> from geonnax.uncertainty import LaplaceRandomFeatureCovariance
         >>> cov = LaplaceRandomFeatureCovariance.init(4, ridge=1.0)
         >>> cov.precision.shape
         (4, 4)
@@ -101,7 +101,7 @@ class LaplaceRandomFeatureCovariance(eqx.Module):
         r"""Construct a fresh covariance container with ``ridge * I`` precision.
 
         Examples:
-            >>> from geonnax.sngp import LaplaceRandomFeatureCovariance
+            >>> from geonnax.uncertainty import LaplaceRandomFeatureCovariance
             >>> cov = LaplaceRandomFeatureCovariance.init(4, momentum=0.9)
             >>> cov.precision.shape
             (4, 4)
@@ -125,7 +125,7 @@ class LaplaceRandomFeatureCovariance(eqx.Module):
 
         Examples:
             >>> import jax.numpy as jnp
-            >>> from geonnax.sngp import LaplaceRandomFeatureCovariance
+            >>> from geonnax.uncertainty import LaplaceRandomFeatureCovariance
             >>> cov = LaplaceRandomFeatureCovariance.init(4)
             >>> new = cov.update(jnp.ones((8, 4)))
             >>> new is cov
@@ -151,7 +151,7 @@ class LaplaceRandomFeatureCovariance(eqx.Module):
         $\hat\Sigma = (\hat\Lambda + \lambda I)^{-1}$, shape ``(D, D)``.
 
         Examples:
-            >>> from geonnax.sngp import LaplaceRandomFeatureCovariance
+            >>> from geonnax.uncertainty import LaplaceRandomFeatureCovariance
             >>> cov = LaplaceRandomFeatureCovariance.init(4)
             >>> cov.covariance().shape
             (4, 4)
@@ -175,7 +175,7 @@ class LaplaceRandomFeatureCovariance(eqx.Module):
 
         Examples:
             >>> import jax.numpy as jnp
-            >>> from geonnax.sngp import LaplaceRandomFeatureCovariance
+            >>> from geonnax.uncertainty import LaplaceRandomFeatureCovariance
             >>> cov = LaplaceRandomFeatureCovariance.init(4)
             >>> cov.variance_at(jnp.eye(4)).shape
             (4,)
@@ -259,7 +259,7 @@ class RandomFeatureGaussianProcess(eqx.Module):
 
     Examples:
         >>> import jax.numpy as jnp, jax.random as jr
-        >>> from geonnax.sngp import RandomFeatureGaussianProcess
+        >>> from geonnax.uncertainty import RandomFeatureGaussianProcess
         >>> layer = RandomFeatureGaussianProcess.init(
         ...     in_features=3, num_features=16, out_features=2, key=jr.PRNGKey(0)
         ... )
@@ -302,7 +302,7 @@ class RandomFeatureGaussianProcess(eqx.Module):
 
         Examples:
             >>> import jax.random as jr
-            >>> from geonnax.sngp import RandomFeatureGaussianProcess
+            >>> from geonnax.uncertainty import RandomFeatureGaussianProcess
             >>> layer = RandomFeatureGaussianProcess.init(
             ...     in_features=3, num_features=16, out_features=2, key=jr.PRNGKey(0)
             ... )
@@ -346,7 +346,7 @@ class RandomFeatureGaussianProcess(eqx.Module):
 
         Examples:
             >>> import jax.numpy as jnp, jax.random as jr
-            >>> from geonnax.sngp import RandomFeatureGaussianProcess
+            >>> from geonnax.uncertainty import RandomFeatureGaussianProcess
             >>> layer = RandomFeatureGaussianProcess.init(
             ...     in_features=3, num_features=16, out_features=2, key=jr.PRNGKey(0)
             ... )
@@ -373,7 +373,7 @@ class RandomFeatureGaussianProcess(eqx.Module):
 
         Examples:
             >>> import jax.numpy as jnp, jax.random as jr
-            >>> from geonnax.sngp import RandomFeatureGaussianProcess
+            >>> from geonnax.uncertainty import RandomFeatureGaussianProcess
             >>> layer = RandomFeatureGaussianProcess.init(
             ...     in_features=3, num_features=16, out_features=2, key=jr.PRNGKey(0)
             ... )
@@ -400,7 +400,7 @@ class RandomFeatureGaussianProcess(eqx.Module):
 
         Examples:
             >>> import jax, jax.numpy as jnp, jax.random as jr
-            >>> from geonnax.sngp import RandomFeatureGaussianProcess
+            >>> from geonnax.uncertainty import RandomFeatureGaussianProcess
             >>> layer = RandomFeatureGaussianProcess.init(
             ...     in_features=3, num_features=8, out_features=1, key=jr.PRNGKey(0)
             ... )
@@ -411,9 +411,3 @@ class RandomFeatureGaussianProcess(eqx.Module):
         """
         new_cov = self.covariance.update(features)
         return eqx.tree_at(lambda layer: layer.covariance, self, new_cov)
-
-
-__all__ = [
-    "LaplaceRandomFeatureCovariance",
-    "RandomFeatureGaussianProcess",
-]

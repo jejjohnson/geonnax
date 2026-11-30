@@ -19,9 +19,11 @@ variance.
 Spectral-normalised GP (SNGP) and variational sparse-spectrum GP (VSSGP) cores that turn
 a network's last layer into a GP via a random-feature basis and a Laplace covariance.
 
-::: geonnax.sngp
+::: geonnax.uncertainty.LaplaceRandomFeatureCovariance
 
-::: geonnax.vssgp
+::: geonnax.uncertainty.RandomFeatureGaussianProcess
+
+::: geonnax.uncertainty.DeepVSSGPCore
 
 ## Lipschitz-bounded layers
 
@@ -40,7 +42,17 @@ feature extractor distance-preserving enough for that head to be meaningful.
 Rank-1 / BatchEnsemble layers that train an efficient ensemble by sharing weights and
 learning per-member rank-1 perturbations.
 
-::: geonnax.ensemble
+::: geonnax.uncertainty.DenseRank1
+
+::: geonnax.uncertainty.LayerNormEnsemble
+
+::: geonnax.uncertainty.MultiHeadAttentionBE
+
+::: geonnax.uncertainty.Rank1ProjInit
+
+::: geonnax.uncertainty.apply_rank1_proj
+
+::: geonnax.uncertainty.init_rank1_proj
 
 ## Heteroscedastic heads
 
@@ -49,7 +61,15 @@ sigmoid/softmax approximations for classification, and `GaussianRegressionHead`,
 which returns a mean and a clamped log standard deviation $(\mu(h), \log\sigma(h))$
 for regression and starts homoscedastic at $\sigma_\mathrm{init}$.
 
-::: geonnax.heteroscedastic
+::: geonnax.uncertainty.GaussianRegressionHead
+
+::: geonnax.uncertainty.HeteroscedasticHead
+
+::: geonnax.uncertainty.MCSigmoidDenseFA
+
+::: geonnax.uncertainty.MCSoftmaxDenseFA
+
+::: geonnax.uncertainty.hetero_noisy_logits
 
 ## Mixture-density & structured-prediction heads
 
@@ -59,13 +79,13 @@ top of any backbone. The linear-chain CRF supplies the forward algorithm and Vit
 decoding for sequence tagging. Both return parameters or decoded values rather than
 distribution objects, so downstream libraries can attach priors.
 
-::: geonnax.mixture
+::: geonnax.uncertainty.MixtureOfGaussiansDenseHead
 
-::: geonnax.crf
+::: geonnax.uncertainty.LinearChainCRF
 
 ## Input perturbation
 
-::: geonnax.ncp
+::: geonnax.uncertainty.NCPContinuousPerturb
 
 ## Conditioning & hypernetworks
 

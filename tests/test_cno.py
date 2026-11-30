@@ -1,4 +1,4 @@
-"""Tests for `geonnax.cno`: the CNO blocks and the operator."""
+"""Tests for `geonnax.operators`: the CNO blocks and the operator."""
 
 import equinox as eqx
 import jax
@@ -6,8 +6,8 @@ import jax.numpy as jnp
 import jax.random as jr
 import pytest
 
-from geonnax.cno import CNO, CNOBlock, CNOResBlock, ConvolutionalNeuralOperator
 from geonnax.layers import band_limited_resize
+from geonnax.operators import CNO, CNOBlock, CNOResBlock, ConvolutionalNeuralOperator
 
 
 KEY = jr.PRNGKey(0)

@@ -4,7 +4,7 @@ r"""Spectral normalisation — $c$-Lipschitz linear layers via power iteration.
 ``.weight`` matrix and rescales that matrix to a fixed spectral norm, so the
 wrapped map is (approximately) $c$-Lipschitz (Miyato et al., 2018). This is
 the wrapper half of the SNGP / DUE recipe:
-`geonnax.sngp.RandomFeatureGaussianProcess` supplies the distance-aware
+`geonnax.uncertainty.RandomFeatureGaussianProcess` supplies the distance-aware
 output head, and spectral normalisation of the upstream dense layers is what
 makes the feature extractor distance-preserving enough for that head to mean
 anything.

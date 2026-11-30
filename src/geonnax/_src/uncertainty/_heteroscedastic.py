@@ -72,7 +72,7 @@ def hetero_noisy_logits(
     Examples:
         >>> import jax.numpy as jnp
         >>> import jax.random as jr
-        >>> from geonnax.heteroscedastic import MCSoftmaxDenseFA
+        >>> from geonnax.uncertainty import MCSoftmaxDenseFA
         >>> layer = MCSoftmaxDenseFA.init(
         ...     in_features=4, num_classes=3, rank=2, key=jr.PRNGKey(0),
         ...     num_mc_samples=7,
@@ -510,12 +510,3 @@ class GaussianRegressionHead(eqx.Module):
         raw = einx.dot("d, d k -> k", h, self.W_log_scale) + self.b_log_scale
         log_sigma = jnp.clip(raw, self.log_sigma_min, self.log_sigma_max)
         return mu, log_sigma
-
-
-__all__ = [
-    "GaussianRegressionHead",
-    "HeteroscedasticHead",
-    "MCSigmoidDenseFA",
-    "MCSoftmaxDenseFA",
-    "hetero_noisy_logits",
-]

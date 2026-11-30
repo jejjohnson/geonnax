@@ -235,7 +235,7 @@ def test_head_modules_do_not_import_numpyro():
     import pathlib
     import re
 
-    from geonnax import crf as crf_mod, mixture as mixture_mod
+    from geonnax._src.uncertainty import _crf as crf_mod, _mixture as mixture_mod
 
     numpyro_import = re.compile(r"^\s*(?:import numpyro|from numpyro)", re.MULTILINE)
     for module in (crf_mod, mixture_mod):

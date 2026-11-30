@@ -13,7 +13,7 @@ from functax.basis.slepian import slepian_region_basis
 from functax.geometry import gauss_legendre_grid, icosphere
 
 from geonnax.layers import BasisTransform
-from geonnax.manifold_no import ManifoldNO, ManifoldNOBlock
+from geonnax.operators import ManifoldNO, ManifoldNOBlock
 
 
 KEY = jr.PRNGKey(0)

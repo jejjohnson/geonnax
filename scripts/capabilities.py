@@ -43,23 +43,13 @@ INDEX = ROOT / "docs" / "api" / "capabilities.md"
 # so the submodules contribute only what the top level does not re-export.
 PUBLIC_MODULES: list[str] = [
     "geonnax",
-    "geonnax.encoders",
-    "geonnax.layers",
-    "geonnax.conditioning",
-    "geonnax.crf",
-    "geonnax.ensemble",
-    "geonnax.fno",
-    "geonnax.geofno",
-    "geonnax.heteroscedastic",
     "geonnax.fields",
-    "geonnax.mixture",
-    "geonnax.mswt",
-    "geonnax.ncp",
-    "geonnax.sfno",
-    "geonnax.sngp",
-    "geonnax.unet",
-    "geonnax.vssgp",
-    "geonnax.wno",
+    "geonnax.operators",
+    "geonnax.backbones",
+    "geonnax.layers",
+    "geonnax.encoders",
+    "geonnax.conditioning",
+    "geonnax.uncertainty",
 ]
 
 # Names two homes may bind to different objects, and why. None today.
@@ -84,9 +74,6 @@ PRIVATE_HELPERS: dict[str, str] = {
     ),
     "geonnax._src.layers._blocks._dropout_layer": (
         "an `eqx.nn.Dropout`, or `None` when the rate is 0"
-    ),
-    "geonnax.unet._split_keys": (
-        "split an optional key into n subkeys, or n `None`s (dropout threading)"
     ),
     "geonnax._src.layers._factorized._resolve_rank": (
         "a fractional or absolute rank resolved against the full size"

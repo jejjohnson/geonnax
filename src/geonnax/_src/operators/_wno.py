@@ -40,7 +40,7 @@ class WNOBlock(eqx.Module):
 
     Examples:
         >>> import jax.numpy as jnp, jax.random as jr
-        >>> from geonnax.wno import WNOBlock
+        >>> from geonnax.operators import WNOBlock
         >>> blk = WNOBlock.init(8, 2, key=jr.PRNGKey(0), wavelet="db4", level=2)
         >>> blk(jnp.ones((8, 32, 32))).shape
         (8, 32, 32)
@@ -105,7 +105,7 @@ class WNO(eqx.Module):
         divisible by ``2 ** level``):
 
         >>> import jax, jax.numpy as jnp, jax.random as jr
-        >>> from geonnax.wno import WNO
+        >>> from geonnax.operators import WNO
         >>> op = WNO.init(3, 1, num_spatial_dims=2, key=jr.PRNGKey(0),
         ...               hidden_channels=16, n_layers=3, wavelet="db4", level=2)
         >>> op(jnp.ones((3, 64, 64))).shape
@@ -208,6 +208,3 @@ class WNO(eqx.Module):
 
 WaveletNeuralOperator = WNO
 """Verbose alias for `WNO`."""
-
-
-__all__ = ["WNO", "WNOBlock", "WaveletNeuralOperator"]

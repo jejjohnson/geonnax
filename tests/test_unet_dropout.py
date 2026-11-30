@@ -7,8 +7,8 @@ import jax.random as jr
 import pytest
 
 from geonnax import UNet
+from geonnax.backbones import NestedResidualUNet
 from geonnax.layers import ConvNeXtBlock, ResnetBlock
-from geonnax.unet import NestedResidualUNet
 
 
 KEY = jr.PRNGKey(0)
