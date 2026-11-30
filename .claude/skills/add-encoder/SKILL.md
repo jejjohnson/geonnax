@@ -1,18 +1,17 @@
 ---
 name: add-encoder
-description: Add a coordinate encoder or geographic helper to geonnax — a pure lon/lat function in geonnax.geo on (N, 2) arrays plus its parameter-free single-example eqx.Module wrapper in geonnax.encoders (or a Slepian / spherical encoder in geonnax.slepian), with lon-then-lat ordering, explicit units, validation, docs, index and tests. Use when asked to add, port or implement a positional / coordinate / lon-lat / time / context encoding.
+description: Add a coordinate encoder or geographic helper to geonnax — a pure lon/lat function in geonnax.encoders on (N, 2) arrays plus its parameter-free single-example eqx.Module wrapper in geonnax.encoders (or a Slepian / spherical encoder in geonnax.encoders), with lon-then-lat ordering, explicit units, validation, docs, index and tests. Use when asked to add, port or implement a positional / coordinate / lon-lat / time / context encoding.
 ---
 
 # Add a coordinate encoder
 
 Read "1. Modules" in `AGENTS.md` first; this is the step-by-step. pyrox-nn
-re-exports the encoders and `geonnax.geo` helpers, so their names and
+re-exports the encoders and `geonnax.encoders` helpers, so their names and
 argument conventions are its API.
 
 ## 1. Make sure it does not exist yet
 
-- Search `docs/api/capabilities.md` (`geonnax.geo`, `geonnax.encoders`,
-  `geonnax.slepian`): `deg2rad`, `lonlat_scale`,
+- Search `docs/api/capabilities.md` (`geonnax.encoders`): `lonlat_scale`,
   `cyclic_encode`, `spherical_harmonic_encode`; the modules `Deg2Rad`,
   `LonLatScale`, `Cartesian3DEncoder`, `CyclicEncoder`,
   `SphericalHarmonicEncoder`, `GeoContextEncoder` (lon/lat + day of year +
@@ -57,8 +56,8 @@ argument conventions are its API.
 - `__all__` of `geo.py` (functions; they stay submodule-only) and of
   `encoders.py`; re-export the module class from `src/geonnax/__init__.py`
   (import and `__all__`).
-- `docs/api/encoders.md` renders `::: geonnax.encoders`, `::: geonnax.slepian`
-  and `::: geonnax.geo` whole; add a sentence to the matching section.
+- `docs/api/encoders.md` renders `::: geonnax.encoders`, `::: geonnax.encoders`
+  and `::: geonnax.encoders` whole; add a sentence to the matching section.
 - `make capabilities`.
 
 ## 5. Tests

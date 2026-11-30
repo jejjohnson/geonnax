@@ -24,8 +24,8 @@ import jax.numpy as jnp
 from functax.basis.features import fourier_features, seasonal_features
 from jaxtyping import Array, Float, PRNGKeyArray
 
-from geonnax.basis import interaction_features
-from geonnax.geo import _promote_to_floating
+from geonnax._src._checks import promote_to_floating as _promote_to_floating
+from geonnax._src.encoders._preprocessing import interaction_features
 
 
 # softplus(_UNIT_GAIN) == 1, so a fresh model applies unit gains everywhere.

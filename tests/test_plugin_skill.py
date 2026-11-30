@@ -3,8 +3,8 @@
 ``plugins/geonnax/skills/build-models-with-geonnax/SKILL.md`` is what agents
 in downstream projects read before building networks on geonnax, so a stale
 name or a broken example there teaches them the wrong API. These tests run
-its worked example and check that every ``geonnax.X`` / ``geonnax.basis.X`` /
-``geonnax.geo.X`` / ``geonnax.layers.X`` it and the plugin's reviewer name is
+its worked example and check that every ``geonnax.X`` / ``geonnax.encoders.X`` /
+``geonnax.encoders.X`` / ``geonnax.layers.X`` it and the plugin's reviewer name is
 a current public name.
 """
 
@@ -25,7 +25,7 @@ if not SKILL.is_file():
     # A built distribution ships tests/ without the repository root.
     pytest.skip("the plugin is not present", allow_module_level=True)
 
-# Longest module first, so ``geonnax.basis.X`` is not read as ``geonnax.basis``.
+# Longest module first, so ``geonnax.encoders.X`` is not read as ``geonnax.encoders``.
 _NAME = re.compile(
     r"(?<![\w./])(geonnax\.basis|geonnax\.geo|geonnax\.layers|geonnax)"
     r"\.([A-Za-z_]\w*)"

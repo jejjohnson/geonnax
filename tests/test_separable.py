@@ -1,4 +1,4 @@
-"""Tests for geonnax.separable.SeparableINR."""
+"""Tests for geonnax.fields.SeparableINR."""
 
 from __future__ import annotations
 

@@ -103,7 +103,7 @@ Every issue carries exactly one `type:*`, one or more `area:*`, at most one `lay
 
 | Work type | Labels |
 |---|---|
-| L0 primitive (a basis in `geonnax.basis`, a `geonnax.geo` helper, a random-feature helper, an init rule) | `type:feature`, `area:code`, `layer:0-primitives`, `wave:N`, `priority:p1` |
+| L0 primitive (a basis in `geonnax.encoders`, a `geonnax.encoders` helper, a random-feature helper, an init rule) | `type:feature`, `area:code`, `layer:0-primitives`, `wave:N`, `priority:p1` |
 | L1 component (a `geonnax.layers` block or transform, an encoder, a conditioner, a factorized weight form) | `type:feature`, `area:code`, `layer:1-components`, `wave:N` |
 | L2 model / public API (a neural operator, a U-Net variant, an INR, an uncertainty-aware head) | `type:feature`, `area:code`, `layer:2-models`, `wave:N` |
 | Test coverage | `type:feature`, `area:testing`, `wave:N` |

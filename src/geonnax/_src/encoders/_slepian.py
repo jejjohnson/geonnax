@@ -16,8 +16,8 @@ from functax.basis.slepian import SlepianCapBasis, slepian_cap_basis
 from functax.geometry import lonlat_to_unit
 from jaxtyping import Array, Float
 
-from geonnax.encoders import SphericalHarmonicEncoder
-from geonnax.geo import _promote_to_floating
+from geonnax._src._checks import promote_to_floating as _promote_to_floating
+from geonnax._src.encoders._coordinates import SphericalHarmonicEncoder
 
 
 def _unit_xyz(
@@ -44,7 +44,7 @@ class SlepianEncoder(eqx.Module):
 
     Examples:
         >>> import jax.numpy as jnp
-        >>> from geonnax.slepian import SlepianEncoder
+        >>> from geonnax.encoders import SlepianEncoder
         >>> enc = SlepianEncoder.from_cap(
         ...     l_max=3,
         ...     cap_radius_deg=20.0,
@@ -83,7 +83,7 @@ class SlepianEncoder(eqx.Module):
         """Construct an encoder from cap geometry specified in degrees.
 
         Examples:
-            >>> from geonnax.slepian import SlepianEncoder
+            >>> from geonnax.encoders import SlepianEncoder
             >>> enc = SlepianEncoder.from_cap(
             ...     l_max=3,
             ...     cap_radius_deg=20.0,
@@ -113,7 +113,7 @@ class SlepianEncoder(eqx.Module):
         """Number of output features (retained Slepian modes).
 
         Examples:
-            >>> from geonnax.slepian import SlepianEncoder
+            >>> from geonnax.encoders import SlepianEncoder
             >>> enc = SlepianEncoder.from_cap(
             ...     l_max=3,
             ...     cap_radius_deg=20.0,
@@ -134,7 +134,7 @@ class SlepianEncoder(eqx.Module):
 
         Examples:
             >>> import jax.numpy as jnp
-            >>> from geonnax.slepian import SlepianEncoder
+            >>> from geonnax.encoders import SlepianEncoder
             >>> enc = SlepianEncoder.from_cap(
             ...     l_max=3,
             ...     cap_radius_deg=20.0,
@@ -162,7 +162,7 @@ class HybridSphericalSlepianEncoder(eqx.Module):
 
     Examples:
         >>> import jax.numpy as jnp
-        >>> from geonnax.slepian import HybridSphericalSlepianEncoder
+        >>> from geonnax.encoders import HybridSphericalSlepianEncoder
         >>> enc = HybridSphericalSlepianEncoder.from_cap(
         ...     sh_l_max=1,
         ...     slepian_l_max=3,
@@ -193,7 +193,7 @@ class HybridSphericalSlepianEncoder(eqx.Module):
         """Construct the hybrid encoder used by Slepian positional encodings.
 
         Examples:
-            >>> from geonnax.slepian import HybridSphericalSlepianEncoder
+            >>> from geonnax.encoders import HybridSphericalSlepianEncoder
             >>> enc = HybridSphericalSlepianEncoder.from_cap(
             ...     sh_l_max=1,
             ...     slepian_l_max=3,
@@ -223,7 +223,7 @@ class HybridSphericalSlepianEncoder(eqx.Module):
         """Number of concatenated output features (SH modes + Slepian modes).
 
         Examples:
-            >>> from geonnax.slepian import HybridSphericalSlepianEncoder
+            >>> from geonnax.encoders import HybridSphericalSlepianEncoder
             >>> enc = HybridSphericalSlepianEncoder.from_cap(
             ...     sh_l_max=1,
             ...     slepian_l_max=3,
@@ -245,7 +245,7 @@ class HybridSphericalSlepianEncoder(eqx.Module):
 
         Examples:
             >>> import jax.numpy as jnp
-            >>> from geonnax.slepian import HybridSphericalSlepianEncoder
+            >>> from geonnax.encoders import HybridSphericalSlepianEncoder
             >>> enc = HybridSphericalSlepianEncoder.from_cap(
             ...     sh_l_max=1,
             ...     slepian_l_max=3,
@@ -259,9 +259,3 @@ class HybridSphericalSlepianEncoder(eqx.Module):
         """
         # (num_sh,) ++ (num_slepian,) -> (num_sh + num_slepian,)
         return jnp.concatenate([self.sh_encoder(x), self.slepian_encoder(x)], axis=-1)
-
-
-__all__ = [
-    "HybridSphericalSlepianEncoder",
-    "SlepianEncoder",
-]

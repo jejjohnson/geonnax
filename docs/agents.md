@@ -58,7 +58,7 @@ coordinate encoders, bases, random features and uncertainty-aware cores).
 Before writing a layer, a network, an encoder, a basis or random features,
 search the capability index
 (https://jejjohnson.github.io/geonnax/reference/capabilities/) or
-`geonnax.__all__` / `geonnax.basis.__all__`, and compose what exists:
+`geonnax.__all__` / `geonnax.encoders.__all__`, and compose what exists:
 
 - Build models with `Model.init(..., key=k)` from freshly split keys; they
   act on one example (`(D,)` or channel-first `(C, *spatial)`): batch with

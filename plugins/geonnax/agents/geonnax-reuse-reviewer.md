@@ -21,7 +21,7 @@ can import:
 ```bash
 python - <<'PY'
 import importlib, inspect
-for name in ("geonnax", "geonnax.basis", "geonnax.geo", "geonnax.layers"):
+for name in ("geonnax", "geonnax.encoders", "geonnax.encoders", "geonnax.layers"):
     try:
         module = importlib.import_module(name)
     except ImportError:
@@ -62,11 +62,11 @@ grouped by module.
      `geonnax.HyperLinear`, `geonnax.ConditionedINR`, `geonnax.HyperSIREN`;
    - degree / radian conversion, lon/lat → xyz, `[cos θ, sin θ]` encodings,
      lon/lat rescaling, a lat/lon/day-of-year context vector →
-     `geonnax.geo` functions, `geonnax.SphericalHarmonicEncoder`,
+     `geonnax.encoders` functions, `geonnax.SphericalHarmonicEncoder`,
      `geonnax.CyclicEncoder`, `geonnax.GeoContextEncoder`;
    - Laplacian eigenfunctions on a box, RBF / Wendland / Gabor columns,
      Slepian functions, EOFs (an SVD of anomalies), Fourier / seasonal time
-     features → `geonnax.basis`;
+     features → `geonnax.encoders`;
    - `cos(xW/ℓ)` / `sin(xW/ℓ)` random features, orthogonal random features →
      `functax.basis.features.rff_forward`, `functax.basis.features.rff_cosine_forward`,
      `geonnax.OrthogonalRandomFeatures`;

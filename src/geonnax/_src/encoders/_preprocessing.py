@@ -1,13 +1,4 @@
-"""Feature engineering helpers.
-
-The bases live in `functax.basis`. The feature-engineering helpers stay in
-geonnax:
-
-* `interaction_features` — element-wise products on selected pairs of input
-  columns.
-* `standardize` / `unstandardize` — affine transform with a precomputed mean
-  and std.
-"""
+"""Feature preprocessing: pairwise interactions and affine standardisation."""
 
 from __future__ import annotations
 
@@ -35,7 +26,7 @@ def interaction_features(
 
     Examples:
         >>> import jax.numpy as jnp
-        >>> from geonnax.basis import interaction_features
+        >>> from geonnax.encoders import interaction_features
         >>> x = jnp.arange(6.0).reshape(2, 3)  # (N=2, D=3)
         >>> pairs = jnp.array([[0, 1], [0, 2]])  # (K=2, 2)
         >>> interaction_features(x, pairs).shape
@@ -61,7 +52,7 @@ def standardize(
 
     Examples:
         >>> import jax.numpy as jnp
-        >>> from geonnax.basis import standardize
+        >>> from geonnax.encoders import standardize
         >>> x = jnp.array([1.0, 3.0, 5.0])
         >>> bool(jnp.allclose(standardize(x, 3.0, 2.0), jnp.array([-1, 0, 1])))
         True
@@ -78,7 +69,7 @@ def unstandardize(
 
     Examples:
         >>> import jax.numpy as jnp
-        >>> from geonnax.basis import standardize, unstandardize
+        >>> from geonnax.encoders import standardize, unstandardize
         >>> x = jnp.array([1.0, 3.0, 5.0])
         >>> # unstandardize undoes standardize for the same (mu, std).
         >>> z = standardize(x, 3.0, 2.0)
@@ -86,6 +77,3 @@ def unstandardize(
         True
     """
     return z * std + mu
-
-
-__all__ = ["interaction_features", "standardize", "unstandardize"]

@@ -15,7 +15,7 @@ read it first. This is the checklist.
   `docs/notebooks/` and the `Examples` section of the `toc` in
   `docs/myst.yml` so you extend rather than duplicate.
 - Use the public API the way a user would (`import geonnax`,
-  `from geonnax.basis import ...`); no private names. A training loop may use
+  `from geonnax.encoders import ...`); no private names. A training loop may use
   plain `jax.grad` + `eqx.apply_updates`; optax is not a dependency of any
   group, so don't import it unless you add it to the `docs` group (discuss
   first).

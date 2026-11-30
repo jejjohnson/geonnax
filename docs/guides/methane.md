@@ -62,7 +62,7 @@ mask: Bool[Array, " N"] = (theta < jnp.deg2rad(4.0)) & jr.bernoulli(k_cloud, 0.7
 y: Float[Array, " O"] = (x + 6.0 * jr.normal(k_noise, x.shape))[mask]  # (N,) → (O,)
 ```
 
-## Stage 1: encode, or what a feature map can express (geonnax.encoders, geonnax.slepian)
+## Stage 1: encode, or what a feature map can express (geonnax.encoders, geonnax.encoders)
 
 **TL;DR.** An encoder fixes the finest scale a coordinate network can resolve. Spherical harmonics cover the globe; Slepian functions spend the same band limit on one region.
 
@@ -112,7 +112,7 @@ Inside the cap, K = 60 Slepian functions fit the anomaly to 0.18 ppb, as well as
 
 ![The true XCH4 field next to its least-squares fits with spherical harmonics up to degree 8, 16 and 28, and a Slepian fit inside a 20 degree cap over South Asia](../assets/readme/encode.png)
 
-## Stage 2: represent, or a field you can query anywhere (geonnax.siren)
+## Stage 2: represent, or a field you can query anywhere (geonnax.fields)
 
 **TL;DR.** Fit three coordinate networks of the same size to the gridded field, then score them between the grid cells they were trained on. The encoder decides who wins.
 
