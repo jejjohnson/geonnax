@@ -1,10 +1,9 @@
 """Random Fourier feature primitives.
 
 ``orthogonal_blocks``, which draws orthogonal frequency blocks, and the lone
-fully-deterministic feature map (`OrthogonalRandomFeatures`). The feature maps
-``rff_forward`` and ``rff_cosine_forward`` moved to `functax.basis.features`
-(jejjohnson/geonnax#153); their names still resolve here for one release,
-with a `DeprecationWarning`. The Bayesian feature-map family
+fully-deterministic feature map (`OrthogonalRandomFeatures`). The feature
+maps ``rff_forward`` and ``rff_cosine_forward`` live in
+`functax.basis.features`. The Bayesian feature-map family
 (``RBF/Matern/Laplace {Fourier,Cosine}Features`` etc.) lives in the
 consuming library as thin sample-wrappers built on top of these
 helpers.
@@ -17,8 +16,6 @@ import functax.basis.features as _features
 import jax
 import jax.numpy as jnp
 from jaxtyping import Array, Float
-
-from geonnax._deprecation import Moved, deprecated_dir, deprecated_getattr
 
 
 def orthogonal_blocks(
@@ -150,15 +147,4 @@ class OrthogonalRandomFeatures(eqx.Module):
         return _features.rff_forward(self.W, self.lengthscale, self.n_features, x)
 
 
-#: names that moved to functax, served with a DeprecationWarning until removal
-_MOVED: dict[str, Moved] = {
-    "rff_cosine_forward": Moved(
-        "functax.basis.features.rff_cosine_forward", _features.rff_cosine_forward
-    ),
-    "rff_forward": Moved("functax.basis.features.rff_forward", _features.rff_forward),
-}
-
 __all__ = ["OrthogonalRandomFeatures", "orthogonal_blocks"]
-
-__getattr__ = deprecated_getattr(__name__, _MOVED)
-__dir__ = deprecated_dir(__all__, _MOVED)

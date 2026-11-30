@@ -2,9 +2,7 @@
 
 `SphericalWaveletConv` analyses a field into needlet scales with
 `functax.transform.SphericalWaveletTransform`, mixes channels with one matrix
-per scale and synthesises the result. The transform itself moved to functax
-(jejjohnson/geonnax#158); its old geonnax paths resolve for one release, with a
-`DeprecationWarning`.
+per scale and synthesises the result.
 """
 
 from __future__ import annotations

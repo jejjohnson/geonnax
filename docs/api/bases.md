@@ -17,9 +17,7 @@ The names did not change, only their module:
 - `functax.geometry`: the sphere grids (`fibonacci_sphere`, `gauss_legendre_grid`, `latlon_grid`, `healpix_grid`), `icosphere` and `mesh_vertex_areas`.
 - `functax.quad`: `gauss_legendre`, which returns a `Rule` that unpacks to `(nodes, weights)`.
 
-## Deprecated paths
-
-Every moved name still resolves from `geonnax.basis` until geonnax 0.0.13, and emits a `DeprecationWarning` naming its functax path. The sphere grids and `spherical_polygon_mask` keep geonnax's defaults there (radians for grid output, degrees for polygon vertices). functax takes an explicit `unit=` with no default, so a caller who relied on a default gets an error instead of wrong numbers.
+The old `geonnax.basis` paths were removed in jejjohnson/geonnax#177. functax takes an explicit `unit=` with no default where geonnax had one (radians for grid output, degrees for polygon vertices), so a caller who relied on a default gets an error instead of wrong numbers.
 
 ## What stays in geonnax
 
