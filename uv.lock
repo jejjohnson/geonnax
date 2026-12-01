@@ -6,9 +6,6 @@ resolution-markers = [
     "python_full_version < '3.13'",
 ]
 
-[manifest]
-overrides = [{ name = "functax", extras = ["jax"], git = "https://github.com/jejjohnson/functax.git?rev=v0.0.10" }]
-
 [[package]]
 name = "absl-py"
 version = "2.5.1"
@@ -507,8 +504,8 @@ wheels = [
 
 [[package]]
 name = "functax"
-version = "0.0.10"
-source = { git = "https://github.com/jejjohnson/functax.git?rev=v0.0.10#625e4f045d3971255f3a21ac458d58314e093ad8" }
+version = "0.0.15"
+source = { git = "https://github.com/jejjohnson/functax.git?rev=v0.0.15#b1086f4ad4596669b9be4bb4335976c43511bfa7" }
 dependencies = [
     { name = "numpy" },
 ]
@@ -524,8 +521,8 @@ jax = [
 
 [[package]]
 name = "gauss-flows-maps"
-version = "0.2.0"
-source = { git = "https://github.com/jejjohnson/gauss_flows.git?subdirectory=packages%2Fgauss-flows-maps&rev=09ee4d55497243b19e9dd6c85a111c036fafcf81#09ee4d55497243b19e9dd6c85a111c036fafcf81" }
+version = "0.2.1"
+source = { git = "https://github.com/jejjohnson/gauss_flows.git?subdirectory=packages%2Fgauss-flows-maps&rev=gauss-flows-maps-v0.2.1#d6d97e68f75caa150e6b3022c6ba7835a1c02fbc" }
 dependencies = [
     { name = "einops" },
     { name = "einx" },
@@ -584,8 +581,8 @@ requires-dist = [
     { name = "einops", specifier = ">=0.8.2" },
     { name = "einx", specifier = ">=0.4.3" },
     { name = "equinox", specifier = ">=0.13.8" },
-    { name = "functax", extras = ["jax"], git = "https://github.com/jejjohnson/functax.git?rev=v0.0.10" },
-    { name = "gauss-flows-maps", git = "https://github.com/jejjohnson/gauss_flows.git?subdirectory=packages%2Fgauss-flows-maps&rev=09ee4d55497243b19e9dd6c85a111c036fafcf81" },
+    { name = "functax", extras = ["jax"], git = "https://github.com/jejjohnson/functax.git?rev=v0.0.15" },
+    { name = "gauss-flows-maps", git = "https://github.com/jejjohnson/gauss_flows.git?subdirectory=packages%2Fgauss-flows-maps&rev=gauss-flows-maps-v0.2.1" },
     { name = "jax", specifier = ">=0.10" },
     { name = "jaxtyping", specifier = ">=0.2" },
 ]
