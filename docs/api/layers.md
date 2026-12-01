@@ -37,6 +37,18 @@ aliasing rather than eliminate it.
 
 ::: geonnax.layers.SqueezeExcitation
 
+## Recurrent cells
+
+Convolutional LSTM and GRU cells evolve a hidden field `(C_h, *spatial)` with "same"-padded convolutions in place of the dense products, so the update is local and translation-equivariant. With a `1×1` kernel each grid point is an independent dense cell. `scan_cell` runs a cell over a leading time axis with `jax.lax.scan`.
+
+::: geonnax.layers.ConvLSTMCell
+
+::: geonnax.layers.ConvLSTMState
+
+::: geonnax.layers.ConvGRUCell
+
+::: geonnax.layers.scan_cell
+
 ## Normalisation
 
 ::: geonnax.layers.GlobalResponseNorm

@@ -12,6 +12,8 @@ The layers, by family:
   `band_limited_resize`, `AntiAliasedActivation`;
 - blocks and normalisation: `Block`, `ResnetBlock`, `ConvNeXtBlock`,
   `SqueezeExcitation`, `GlobalResponseNorm`, `SpectralNormalization`;
+- recurrent cells: `ConvLSTMCell` with `ConvLSTMState`, `ConvGRUCell` and
+  `scan_cell`;
 - attention: `Attention`, `LinearAttention`, `WindowedAttention`,
   `WaveletAttention`;
 - spectral mixing: `SpectralConv`, `BasisTransform`, `BasisSpectralConv`,
@@ -50,6 +52,12 @@ from geonnax._src.layers._factorized import (
     init_factorized_tensor,
 )
 from geonnax._src.layers._norm import GlobalResponseNorm
+from geonnax._src.layers._recurrent import (
+    ConvGRUCell,
+    ConvLSTMCell,
+    ConvLSTMState,
+    scan_cell,
+)
 from geonnax._src.layers._spectral import SpectralConv
 from geonnax._src.layers._spectral_norm import SpectralNormalization
 from geonnax._src.layers._spherical_conv import SphericalSpectralConv
@@ -65,6 +73,9 @@ __all__ = [
     "BasisTransform",
     "Block",
     "CPTensor",
+    "ConvGRUCell",
+    "ConvLSTMCell",
+    "ConvLSTMState",
     "ConvNeXtBlock",
     "DenseTensor",
     "Downsample",
@@ -89,4 +100,5 @@ __all__ = [
     "dwt",
     "idwt",
     "init_factorized_tensor",
+    "scan_cell",
 ]

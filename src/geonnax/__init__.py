@@ -86,6 +86,9 @@ from geonnax.layers import (
     BasisSpectralConv,
     BasisTransform,
     Block,
+    ConvGRUCell,
+    ConvLSTMCell,
+    ConvLSTMState,
     ConvNeXtBlock,
     CPTensor,
     DenseTensor,
@@ -107,6 +110,7 @@ from geonnax.layers import (
     WindowedAttention,
     band_limited_resize,
     init_factorized_tensor,
+    scan_cell,
 )
 from geonnax.operators import (
     CNO,
@@ -177,6 +181,9 @@ __all__ = [
     "Cartesian3DEncoder",
     "ConcatConditioner",
     "ConditionedINR",
+    "ConvGRUCell",
+    "ConvLSTMCell",
+    "ConvLSTMState",
     "ConvNeXtBlock",
     "ConvolutionalNeuralOperator",
     "CyclicEncoder",
@@ -267,6 +274,7 @@ __all__ = [
     "mfn_forward",
     "operators",
     "orthogonal_blocks",
+    "scan_cell",
     "siren_W_limit",
     "uncertainty",
 ]
