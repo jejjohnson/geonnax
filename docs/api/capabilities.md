@@ -121,46 +121,46 @@ almost here, extend it where it lives. Regenerate with
 | Name | Kind | What it does |
 |---|---|---|
 | `AntiAliasedActivation` | class | A pointwise nonlinearity between band-limited function spaces. |
-| `band_limited_resize` | function | Resample a periodic field onto a new grid by Fourier truncation / zero-padding. |
+| `band_limited_resize` | function | Resample a periodic field onto a new grid by Fourier truncation or padding. |
 
 ### Self-attention layers over flattened spatial grids. (`geonnax._src.layers._attention`)
 
 | Name | Kind | What it does |
 |---|---|---|
 | `Attention` | class | Pre-norm multi-head self-attention with cosine (QK-normalised) similarity. |
-| `LinearAttention` | class | Pre-norm linear attention — ``O(n)`` in the number of spatial positions. |
+| `LinearAttention` | class | Pre-norm linear attention, linear in the number of spatial positions. |
 | `WindowedAttention` | class | Swin-style windowed multi-head self-attention with cosine similarity. |
 
-### Basis spectral convolution: an FNO-style layer in any precomputed basis. (`geonnax._src.layers._basis_conv`)
+### Spectral convolution in a precomputed basis, generalising spherical harmonics. (`geonnax._src.layers._basis_conv`)
 
 | Name | Kind | What it does |
 |---|---|---|
 | `BasisSpectralConv` | class | Spectral convolution in a precomputed basis: per-mode channel mixing. |
-| `BasisTransform` | class | Frozen analysis / synthesis pair for a precomputed basis. |
+| `BasisTransform` | class | Frozen analysis and synthesis pair for a precomputed basis. |
 
 ### Residual and ConvNeXt convolutional blocks with channel re-calibration. (`geonnax._src.layers._blocks`)
 
 | Name | Kind | What it does |
 |---|---|---|
-| `Block` | class | Conv → GroupNorm → SiLU, the residual-block primitive. |
-| `ConvNeXtBlock` | class | ConvNeXt-V2 block: depthwise conv → norm → MLP with GRN (Woo et al., 2023). |
+| `Block` | class | Conv, GroupNorm, SiLU: the residual-block primitive. |
+| `ConvNeXtBlock` | class | ConvNeXt-V2 block: depthwise conv, norm, MLP with GRN (Woo et al., 2023). |
 | `ResnetBlock` | class | Two `Block`s with squeeze-excitation and a residual skip. |
 | `SqueezeExcitation` | class | Squeeze-and-Excitation channel gating (Hu et al., 2018). |
 
-### Convolution primitives: weight-standardized conv and resampling. (`geonnax._src.layers._conv`)
+### Weight-standardised convolution and factor-2 pixel-shuffle resampling layers. (`geonnax._src.layers._conv`)
 
 | Name | Kind | What it does |
 |---|---|---|
-| `Downsample` | class | Memory-efficient factor-2 downsample: space-to-depth, then ``1x1`` conv. |
-| `StandardizedConv` | class | Convolution with optional on-the-fly weight standardization. |
-| `Upsample` | class | Factor-2 upsample via pixel-shuffle: ``1x1`` conv, then depth-to-space. |
+| `Downsample` | class | Factor-2 downsample by space-to-depth, then a `1×1` convolution. |
+| `StandardizedConv` | class | Convolution with optional on-the-fly weight standardisation. |
+| `Upsample` | class | Factor-2 upsample by pixel shuffle: a `1×1` convolution, then depth-to-space. |
 
 ### Low-rank tensor factorizations for spectral-operator weights. (`geonnax._src.layers._factorized`)
 
 | Name | Kind | What it does |
 |---|---|---|
 | `CPTensor` | class | Canonical-Polyadic (CP / PARAFAC) factorization. |
-| `DenseTensor` | class | A full, un-factorised tensor. |
+| `DenseTensor` | class | A full, un-factorised tensor `T`. |
 | `TTTensor` | class | Tensor-Train (Matrix-Product) factorization. |
 | `TuckerTensor` | class | Tucker factorization: a small core contracted with per-mode factor matrices. |
 | `init_factorized_tensor` | function | Construct a factorized tensor of the requested kind. |
@@ -171,37 +171,37 @@ almost here, extend it where it lives. Regenerate with
 |---|---|---|
 | `GlobalResponseNorm` | class | Global Response Normalization (Woo et al., 2023, "ConvNeXt-V2"). |
 
-### Fourier spectral convolution (the core Fourier Neural Operator layer). (`geonnax._src.layers._spectral`)
+### Fourier spectral convolution, the core layer of the Fourier Neural Operator. (`geonnax._src.layers._spectral`)
 
 | Name | Kind | What it does |
 |---|---|---|
-| `SpectralConv` | class | Fourier spectral convolution over ``num_spatial_dims = len(n_modes)`` axes. |
+| `SpectralConv` | class | Fourier spectral convolution over `num_spatial_dims = len(n_modes)` axes. |
 
-### Spectral normalisation — $c$-Lipschitz linear layers via power iteration. (`geonnax._src.layers._spectral_norm`)
-
-| Name | Kind | What it does |
-|---|---|---|
-| `SpectralNormalization` | class | Wrap an Equinox linear layer to be $c$-Lipschitz via power iteration. |
-
-### Spherical spectral convolution: channel mixing per spherical-harmonic degree. (`geonnax._src.layers._spherical_conv`)
+### Spectral normalisation of a linear layer by power iteration. (`geonnax._src.layers._spectral_norm`)
 
 | Name | Kind | What it does |
 |---|---|---|
-| `SphericalSpectralConv` | class | Spherical spectral convolution: per-degree channel mixing in SH space. |
+| `SpectralNormalization` | class | Wrap a linear layer so that it is approximately `c`-Lipschitz. |
+
+### Spherical spectral convolution, the channel mixing of the spherical FNO. (`geonnax._src.layers._spherical_conv`)
+
+| Name | Kind | What it does |
+|---|---|---|
+| `SphericalSpectralConv` | class | Mix channels with one matrix per spherical-harmonic degree. |
 
 ### Per-scale channel mixing in the spherical-wavelet domain. (`geonnax._src.layers._spherical_wavelet`)
 
 | Name | Kind | What it does |
 |---|---|---|
-| `SphericalWaveletConv` | class | Per-scale channel mixing in the spherical-wavelet domain. |
+| `SphericalWaveletConv` | class | Mix channels with one matrix per needlet scale. |
 
-### Discrete wavelet transform layers (the core of the Wavelet Neural Operator). (`geonnax._src.layers._wavelet`)
+### Discrete wavelet transform layers, the core of the Wavelet Neural Operator. (`geonnax._src.layers._wavelet`)
 
 | Name | Kind | What it does |
 |---|---|---|
-| `WaveletConv` | class | Wavelet-domain channel mixing — the wavelet analogue of ``SpectralConv``. |
+| `WaveletConv` | class | Wavelet-domain channel mixing, the wavelet analogue of `SpectralConv`. |
 
-### Wavelet-domain self-attention — the MSWT core (Wang et al., 2026). (`geonnax._src.layers._wavelet_attention`)
+### Wavelet-domain self-attention, the MSWT core (Wang et al., 2026). (`geonnax._src.layers._wavelet_attention`)
 
 | Name | Kind | What it does |
 |---|---|---|
@@ -356,13 +356,13 @@ almost here, extend it where it lives. Regenerate with
 |---|---|---|
 | `Factorization` | type | `typing.Literal['dense', 'cp', 'tucker', 'tt']` |
 
-### Discrete wavelet transform layers (the core of the Wavelet Neural Operator). (`geonnax._src.layers._wavelet`)
+### Discrete wavelet transform layers, the core of the Wavelet Neural Operator. (`geonnax._src.layers._wavelet`)
 
 | Name | Kind | What it does |
 |---|---|---|
 | `Wavelet` | type | `typing.Literal['haar', 'db1', 'db2', 'db3', 'db4', 'db5', 'sym4', 'sym5', 'sym6', 'coif1', 'coif2']` |
-| `dwt` | function | Multi-level separable DWT over ``axes``. |
-| `idwt` | function | Invert `dwt` (exact for orthonormal wavelets). |
+| `dwt` | function | Multi-level separable DWT over `axes`. |
+| `idwt` | function | Invert `dwt`, exactly for orthonormal wavelets. |
 
 ## `geonnax.encoders`
 

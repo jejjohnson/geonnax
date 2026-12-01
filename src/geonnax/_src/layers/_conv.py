@@ -1,9 +1,4 @@
-"""Convolution primitives: weight-standardized conv and resampling.
-
-These layers operate on a single example with a leading channel axis and
-``num_spatial_dims`` trailing spatial axes — shape ``(C, *spatial)`` — and are
-meant to be ``jax.vmap``-ed over a batch.
-"""
+"""Weight-standardised convolution and factor-2 pixel-shuffle resampling layers."""
 
 from __future__ import annotations
 
@@ -17,18 +12,23 @@ from geonnax._src.layers._primitives import shuffle_kwargs, shuffle_patterns
 
 
 class StandardizedConv(eqx.Module):
-    """Convolution with optional on-the-fly weight standardization.
+    """Convolution with optional on-the-fly weight standardisation.
 
-    Wraps `equinox.nn.Conv`. When ``standardize`` is set, each output
-    filter's weights are mean/variance-normalised at call time (Qiao et al.,
-    2019, "Weight Standardization"), which — paired with GroupNorm — stabilises
-    training at the small effective batch sizes common in scientific
-    workloads.
+    Wraps `equinox.nn.Conv`. When `standardize` is set, each output filter's
+    weights are standardised at call time to zero mean and unit variance (Qiao et
+    al., 2019, "Weight Standardization"). Paired with GroupNorm, this stabilises
+    training at the small effective batch sizes common in scientific workloads.
 
-    Attributes:
+    For a kernel `W`, the standardised kernel is
+
+        Ŵ = (W − μ_W) / √(σ²_W + ε),
+
+    with `μ_W` and `σ²_W` taken per output filter over its fan-in and kernel axes.
+
+    Args:
         conv: The underlying Equinox convolution.
-        standardize: Whether to standardize weights before convolving.
-        eps: Numerical floor added to the per-filter variance.
+        standardize: Whether to standardise the weights before convolving.
+        eps: Numerical floor `ε` added to the per-filter variance.
 
     Examples:
         >>> import jax.numpy as jnp, jax.random as jr
@@ -37,6 +37,19 @@ class StandardizedConv(eqx.Module):
         ...     2, 3, 8, 3, key=jr.PRNGKey(0), padding=1, standardize=True)
         >>> conv(jnp.ones((3, 16, 16))).shape
         (8, 16, 16)
+
+        A one-dimensional convolution with the same weight standardisation:
+
+        >>> conv_1d = StandardizedConv.init(
+        ...     1, 3, 8, 3, key=jr.PRNGKey(0), padding=1, standardize=True)
+        >>> conv_1d(jnp.ones((3, 16))).shape
+        (8, 16)
+
+        Composition with `vmap` over a batch of fields:
+
+        >>> import jax
+        >>> jax.vmap(conv)(jnp.ones((4, 3, 16, 16))).shape
+        (4, 8, 16, 16)
     """
 
     conv: eqx.nn.Conv
@@ -59,7 +72,24 @@ class StandardizedConv(eqx.Module):
         standardize: bool = False,
         eps: float = 1e-5,
     ) -> StandardizedConv:
-        """Construct a (optionally weight-standardized) convolution."""
+        """Construct a convolution, optionally with weight standardisation.
+
+        Args:
+            num_spatial_dims: Number of spatial axes the convolution acts on.
+            in_channels: Input channels `C_in`.
+            out_channels: Output channels `C_out`.
+            kernel_size: Side of the square kernel.
+            key: PRNG key for the weights.
+            stride: Convolution stride.
+            padding: Zero padding on each side.
+            groups: Number of channel groups.
+            use_bias: Whether to add a learned bias.
+            standardize: Whether to standardise the weights before convolving.
+            eps: Numerical floor `ε` added to the per-filter variance.
+
+        Returns:
+            A `StandardizedConv` layer.
+        """
         conv = eqx.nn.Conv(
             num_spatial_dims=num_spatial_dims,
             in_channels=in_channels,
@@ -76,27 +106,40 @@ class StandardizedConv(eqx.Module):
     def __call__(
         self, x: Float[Array, "C_in *spatial"]
     ) -> Float[Array, "C_out *out_spatial"]:
+        """Convolve one `(C_in, *spatial)` example.
+
+        Args:
+            x: Field `x ∈ ℝ^(C_in×*spatial)`.
+
+        Returns:
+            The convolved field, with the output spatial shape of `conv`.
+        """
         if not self.standardize:
             return self.conv(x)
         w = self.conv.weight
+        # the kernel rank follows num_spatial_dims, so einx cannot name its axes
         axes = tuple(range(1, w.ndim))
+        # μ_W and σ²_W, per output filter
         mean = jnp.mean(w, axis=axes, keepdims=True)
         var = jnp.var(w, axis=axes, keepdims=True)
+        # Ŵ = (W − μ_W) / √(σ²_W + ε)
         w = (w - mean) * jax.lax.rsqrt(var + self.eps)
         conv = eqx.tree_at(lambda c: c.weight, self.conv, w)
         return conv(x)
 
 
 class Downsample(eqx.Module):
-    """Memory-efficient factor-2 downsample: space-to-depth, then ``1x1`` conv.
+    """Factor-2 downsample by space-to-depth, then a `1×1` convolution.
 
-    Folding the spatial patches into channels (rather than using a strided
-    convolution) keeps all information available to the channel mix and avoids
-    aliasing. Each spatial extent must be even.
+    Folding the spatial patches into channels, rather than using a strided
+    convolution, keeps all information available to the channel mix and avoids
+    aliasing. Each spatial extent must be even. With `S` the space-to-depth fold,
+    the layer computes `y = W S(x)`, where `S(x)` has `2^d` times the channels at
+    half the resolution.
 
-    Attributes:
-        conv: ``1x1`` conv mapping ``in * 2**d -> out`` channels.
-        num_spatial_dims: Number of trailing spatial axes.
+    Args:
+        conv: `1×1` convolution mapping `in · 2^d → out` channels.
+        num_spatial_dims: Number of trailing spatial axes, `d`.
 
     Examples:
         >>> import jax.numpy as jnp, jax.random as jr
@@ -104,6 +147,18 @@ class Downsample(eqx.Module):
         >>> down = Downsample.init(4, 8, 2, key=jr.PRNGKey(0))
         >>> down(jnp.ones((4, 16, 16))).shape   # halves spatial, sets channels
         (8, 8, 8)
+
+        A one-dimensional field halves its single spatial axis:
+
+        >>> down_1d = Downsample.init(4, 8, 1, key=jr.PRNGKey(0))
+        >>> down_1d(jnp.ones((4, 16))).shape
+        (8, 8)
+
+        Composition with `vmap` over a batch:
+
+        >>> import jax
+        >>> jax.vmap(down)(jnp.ones((2, 4, 16, 16))).shape
+        (2, 8, 8, 8)
     """
 
     conv: StandardizedConv
@@ -119,7 +174,18 @@ class Downsample(eqx.Module):
         key: Array,
         weight_standardize: bool = False,
     ) -> Downsample:
-        """Construct a downsample block."""
+        """Construct a downsample block.
+
+        Args:
+            in_channels: Input channels `C_in`.
+            out_channels: Output channels `C_out`.
+            num_spatial_dims: Number of trailing spatial axes `d`.
+            key: PRNG key for the `1×1` convolution.
+            weight_standardize: Whether to standardise the convolution weights.
+
+        Returns:
+            A `Downsample` mapping `C_in` to `C_out` channels at half resolution.
+        """
         folded = in_channels * (2**num_spatial_dims)
         conv = StandardizedConv.init(
             num_spatial_dims,
@@ -132,23 +198,34 @@ class Downsample(eqx.Module):
         return cls(conv=conv, num_spatial_dims=num_spatial_dims)
 
     def __call__(self, x: Float[Array, "C_in *spatial"]) -> Float[Array, "C_out *half"]:
+        """Fold each 2-by-2 patch into channels, then mix them.
+
+        Args:
+            x: Field `x ∈ ℝ^(C_in×*spatial)`, with even spatial extents.
+
+        Returns:
+            The field `y ∈ ℝ^(C_out×*half)`, with each spatial extent halved.
+        """
         down, _ = shuffle_patterns(self.num_spatial_dims)
         # einx's keyword-only `backend` precedes **parameters, so unpacking a
         # dict of axis sizes trips ty's argument-type check; the keys are axes.
         sizes = shuffle_kwargs(self.num_spatial_dims)
+        # S(x), space-to-depth
         x = einx.id(down, x, **sizes)  # ty: ignore[invalid-argument-type]
+        # y = W S(x)
         return self.conv(x)
 
 
 class Upsample(eqx.Module):
-    """Factor-2 upsample via pixel-shuffle: ``1x1`` conv, then depth-to-space.
+    """Factor-2 upsample by pixel shuffle: a `1×1` convolution, then depth-to-space.
 
-    The sub-pixel convolution (Shi et al., 2016) avoids the checkerboard
-    artefacts of transposed convolutions.
+    The sub-pixel convolution (Shi et al., 2016) avoids the checkerboard artefacts
+    of transposed convolutions. With `D` the depth-to-space shuffle, the layer
+    computes `y = D(W x)`.
 
-    Attributes:
-        conv: ``1x1`` conv mapping ``in -> out * 2**d`` channels.
-        num_spatial_dims: Number of trailing spatial axes.
+    Args:
+        conv: `1×1` convolution mapping `in → out · 2^d` channels.
+        num_spatial_dims: Number of trailing spatial axes, `d`.
 
     Examples:
         >>> import jax.numpy as jnp, jax.random as jr
@@ -156,6 +233,18 @@ class Upsample(eqx.Module):
         >>> up = Upsample.init(8, 4, 2, key=jr.PRNGKey(0))
         >>> up(jnp.ones((8, 8, 8))).shape   # doubles spatial, sets channels
         (4, 16, 16)
+
+        A one-dimensional field doubles its single spatial axis:
+
+        >>> up_1d = Upsample.init(8, 4, 1, key=jr.PRNGKey(0))
+        >>> up_1d(jnp.ones((8, 8))).shape
+        (4, 16)
+
+        Composition with `vmap` over a batch:
+
+        >>> import jax
+        >>> jax.vmap(up)(jnp.ones((2, 8, 8, 8))).shape
+        (2, 4, 16, 16)
     """
 
     conv: StandardizedConv
@@ -171,7 +260,18 @@ class Upsample(eqx.Module):
         key: Array,
         weight_standardize: bool = False,
     ) -> Upsample:
-        """Construct an upsample block."""
+        """Construct an upsample block.
+
+        Args:
+            in_channels: Input channels `C_in`.
+            out_channels: Output channels `C_out`.
+            num_spatial_dims: Number of trailing spatial axes `d`.
+            key: PRNG key for the `1×1` convolution.
+            weight_standardize: Whether to standardise the convolution weights.
+
+        Returns:
+            An `Upsample` mapping `C_in` to `C_out` channels at double resolution.
+        """
         expanded = out_channels * (2**num_spatial_dims)
         conv = StandardizedConv.init(
             num_spatial_dims,
@@ -186,9 +286,19 @@ class Upsample(eqx.Module):
     def __call__(
         self, x: Float[Array, "C_in *spatial"]
     ) -> Float[Array, "C_out *double"]:
+        """Expand channels, then shuffle them into the spatial axes.
+
+        Args:
+            x: Field `x ∈ ℝ^(C_in×*spatial)`.
+
+        Returns:
+            The field `y ∈ ℝ^(C_out×*double)`, with each spatial extent doubled.
+        """
         _, up = shuffle_patterns(self.num_spatial_dims)
+        # y = W x
         x = self.conv(x)
         sizes = shuffle_kwargs(self.num_spatial_dims)
+        # y = D(y), depth-to-space
         return einx.id(up, x, **sizes)  # ty: ignore[invalid-argument-type]
 
 

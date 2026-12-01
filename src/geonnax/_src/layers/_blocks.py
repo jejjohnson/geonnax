@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+import einx
 import equinox as eqx
 import jax
-import jax.numpy as jnp
 from jaxtyping import Array, Float
 
 from geonnax._src.layers._conv import StandardizedConv
@@ -13,13 +13,9 @@ from geonnax._src.layers._primitives import act, group_count
 
 
 def _dropout_layer(rate: float) -> eqx.nn.Dropout | None:
-    """Build a dropout layer for ``rate``, or ``None`` when disabled.
-
-    Raises:
-        ValueError: If ``rate`` is outside ``[0, 1)`` (a negative rate would
-            otherwise silently disable dropout and hide a config/sign typo).
-    """
+    """Build a dropout layer for `rate` in `[0, 1)`, or `None` when it is zero."""
     if not 0.0 <= rate < 1.0:
+        # a negative rate would silently disable dropout and hide a sign typo
         raise ValueError(f"dropout rate must be in [0, 1), got {rate}.")
     return eqx.nn.Dropout(rate) if rate > 0.0 else None
 
@@ -29,10 +25,13 @@ class SqueezeExcitation(eqx.Module):
 
     Globally average-pools each channel, passes the descriptor through a
     bottleneck MLP, and multiplies the channels by the resulting sigmoid gate.
+    For a field `x ∈ ℝ^(C×*spatial)` with spatial means `z = mean(x)`:
 
-    Attributes:
-        fc1: Squeeze projection ``C -> C // reduction``.
-        fc2: Excitation projection ``C // reduction -> C``.
+        s = σ(W₂ act(W₁ z)),    y = s ⊙ x
+
+    Args:
+        fc1: Squeeze projection `C → C // reduction`.
+        fc2: Excitation projection `C // reduction → C`.
         num_spatial_dims: Number of trailing spatial axes.
 
     Examples:
@@ -41,6 +40,18 @@ class SqueezeExcitation(eqx.Module):
         >>> se = SqueezeExcitation.init(8, 2, key=jr.PRNGKey(0))
         >>> se(jnp.ones((8, 5, 5))).shape   # re-weights channels, shape kept
         (8, 5, 5)
+
+        A one-dimensional field keeps its shape as well:
+
+        >>> se_1d = SqueezeExcitation.init(8, 1, key=jr.PRNGKey(0))
+        >>> se_1d(jnp.ones((8, 5))).shape
+        (8, 5)
+
+        Composition with `vmap` over a batch of fields:
+
+        >>> import jax
+        >>> jax.vmap(se)(jnp.ones((2, 8, 5, 5))).shape
+        (2, 8, 5, 5)
     """
 
     fc1: eqx.nn.Linear
@@ -56,7 +67,17 @@ class SqueezeExcitation(eqx.Module):
         key: Array,
         reduction: int = 4,
     ) -> SqueezeExcitation:
-        """Construct an SE block with a ``channels // reduction`` bottleneck."""
+        """Construct an SE block with a `channels // reduction` bottleneck.
+
+        Args:
+            channels: Number of channels `C`.
+            num_spatial_dims: Number of trailing spatial axes.
+            key: PRNG key for the two projections.
+            reduction: Bottleneck factor, so the hidden width is `C // reduction`.
+
+        Returns:
+            A `SqueezeExcitation` block.
+        """
         hidden = max(1, channels // reduction)
         k1, k2 = jax.random.split(key)
         fc1 = eqx.nn.Linear(channels, hidden, key=k1)
@@ -64,18 +85,31 @@ class SqueezeExcitation(eqx.Module):
         return cls(fc1=fc1, fc2=fc2, num_spatial_dims=num_spatial_dims)
 
     def __call__(self, x: Float[Array, "C *spatial"]) -> Float[Array, "C *spatial"]:
-        axes = tuple(range(1, self.num_spatial_dims + 1))
-        s = jnp.mean(x, axis=axes)
-        s = act(self.fc1(s))
-        s = jax.nn.sigmoid(self.fc2(s))
-        return x * s.reshape(s.shape + (1,) * self.num_spatial_dims)
+        """Re-weight each channel of `x` by its learned sigmoid gate.
+
+        Args:
+            x: Field `x ∈ ℝ^(C×*spatial)`.
+
+        Returns:
+            The re-weighted field `y`, of the same shape as `x`.
+        """
+        # z = mean over the spatial axes
+        z = einx.mean("c ... -> c", x)
+        # h = act(W₁ z)
+        h = act(self.fc1(z))
+        # s = σ(W₂ h)
+        s = jax.nn.sigmoid(self.fc2(h))
+        # y = s ⊙ x
+        return einx.multiply("c ..., c -> c ...", x, s)
 
 
 class Block(eqx.Module):
-    """Conv → GroupNorm → SiLU, the residual-block primitive.
+    """Conv, GroupNorm, SiLU: the residual-block primitive.
 
-    Attributes:
-        conv: Same-padding convolution (default ``kernel_size=3``).
+    The block computes `y = act(GN(conv(x)))`.
+
+    Args:
+        conv: Same-padding convolution, with `kernel_size=3` by default.
         norm: GroupNorm over the output channels.
 
     Examples:
@@ -84,6 +118,18 @@ class Block(eqx.Module):
         >>> blk = Block.init(3, 6, 2, key=jr.PRNGKey(0))   # 3 -> 6 channels
         >>> blk(jnp.ones((3, 8, 8))).shape
         (6, 8, 8)
+
+        A one-dimensional field:
+
+        >>> blk_1d = Block.init(3, 6, 1, key=jr.PRNGKey(0))
+        >>> blk_1d(jnp.ones((3, 8))).shape
+        (6, 8)
+
+        Composition with `vmap` over a batch:
+
+        >>> import jax
+        >>> jax.vmap(blk)(jnp.ones((4, 3, 8, 8))).shape
+        (4, 6, 8, 8)
     """
 
     conv: StandardizedConv
@@ -101,7 +147,20 @@ class Block(eqx.Module):
         groups: int = 8,
         weight_standardize: bool = False,
     ) -> Block:
-        """Construct a conv/norm/act block."""
+        """Construct a conv, norm and activation block.
+
+        Args:
+            in_channels: Input channels `C_in`.
+            out_channels: Output channels `C_out`.
+            num_spatial_dims: Number of trailing spatial axes.
+            key: PRNG key for the convolution.
+            kernel_size: Side of the square kernel; the padding keeps the grid.
+            groups: Requested GroupNorm group count, reduced to divide `C_out`.
+            weight_standardize: Whether to standardise the convolution weights.
+
+        Returns:
+            A `Block` mapping `C_in` to `C_out` channels.
+        """
         conv = StandardizedConv.init(
             num_spatial_dims,
             in_channels,
@@ -119,18 +178,32 @@ class Block(eqx.Module):
     def __call__(
         self, x: Float[Array, "C_in *spatial"]
     ) -> Float[Array, "C_out *spatial"]:
+        """Apply the convolution, the normalisation and the activation.
+
+        Args:
+            x: Field `x ∈ ℝ^(C_in×*spatial)`.
+
+        Returns:
+            The field `y ∈ ℝ^(C_out×*spatial)`.
+        """
+        # y = act(GN(conv(x)))
         return act(self.norm(self.conv(x)))
 
 
 class ResnetBlock(eqx.Module):
-    r"""Two `Block`s with squeeze-excitation and a residual skip.
+    """Two `Block`s with squeeze-excitation and a residual skip.
 
-    Attributes:
-        block1: First conv/norm/act block (``in -> out``).
-        block2: Second conv/norm/act block (``out -> out``).
+    The branch is `h = SE(block₂(block₁(x)))`, with dropout on `h` when it is set,
+    and the block returns `y = h + res`. The residual is `res = x`, or `res = W_r x`
+    as a `1×1` projection when the channel count changes.
+
+    Args:
+        block1: First conv, norm and activation block (`in → out`).
+        block2: Second conv, norm and activation block (`out → out`).
         se: Optional squeeze-excitation gate on the output.
-        res_conv: ``1x1`` projection of the residual when channels change,
-            otherwise ``None`` (identity).
+        res_conv: `1×1` projection of the residual when channels change, otherwise
+            `None` for the identity.
+        dropout: Optional dropout on the residual branch.
 
     Examples:
         >>> import jax.numpy as jnp, jax.random as jr
@@ -138,6 +211,21 @@ class ResnetBlock(eqx.Module):
         >>> blk = ResnetBlock.init(3, 6, 2, key=jr.PRNGKey(0))
         >>> blk(jnp.ones((3, 8, 8))).shape
         (6, 8, 8)
+
+        With matching channels the residual is the identity, and the shape is kept
+        in one dimension too:
+
+        >>> same = ResnetBlock.init(6, 6, 1, key=jr.PRNGKey(0), squeeze_excite=False)
+        >>> same(jnp.ones((6, 8))).shape
+        (6, 8)
+
+        Dropout takes a key, so composition with `vmap` splits one key per example:
+
+        >>> import jax
+        >>> drop = ResnetBlock.init(3, 6, 2, key=jr.PRNGKey(0), dropout=0.1)
+        >>> keys = jr.split(jr.PRNGKey(1), 2)
+        >>> jax.vmap(lambda x, k: drop(x, key=k))(jnp.ones((2, 3, 8, 8)), keys).shape
+        (2, 6, 8, 8)
     """
 
     block1: Block
@@ -162,9 +250,26 @@ class ResnetBlock(eqx.Module):
     ) -> ResnetBlock:
         """Construct a residual block.
 
-        Set ``dropout > 0`` to add dropout on the residual branch; the resulting
-        `__call__` then requires a ``key`` (or wrap the module with
-        `equinox.nn.inference_mode` for deterministic evaluation).
+        Set `dropout > 0` to add dropout on the residual branch. The resulting
+        `__call__` then requires a `key`, or wrap the module with
+        `equinox.nn.inference_mode` for deterministic evaluation.
+
+        Args:
+            in_channels: Input channels `C_in`.
+            out_channels: Output channels `C_out`.
+            num_spatial_dims: Number of trailing spatial axes.
+            key: PRNG key, split once for each sub-module.
+            kernel_size: Side of the square kernels in the two blocks.
+            groups: Requested GroupNorm group count, reduced to divide the channels.
+            weight_standardize: Whether to standardise the convolution weights.
+            squeeze_excite: Whether to add a squeeze-excitation gate.
+            dropout: Dropout rate on the residual branch, in `[0, 1)`.
+
+        Returns:
+            A `ResnetBlock` mapping `C_in` to `C_out` channels.
+
+        Raises:
+            ValueError: If `dropout` is outside `[0, 1)`.
         """
         k1, k2, k3, k4 = jax.random.split(key, 4)
         block1 = Block.init(
@@ -214,25 +319,42 @@ class ResnetBlock(eqx.Module):
     def __call__(
         self, x: Float[Array, "C_in *spatial"], *, key: Array | None = None
     ) -> Float[Array, "C_out *spatial"]:
+        """Apply the two blocks, the gate and the residual skip.
+
+        Args:
+            x: Field `x ∈ ℝ^(C_in×*spatial)`.
+            key: PRNG key for the dropout, needed only when dropout is set.
+
+        Returns:
+            The field `y ∈ ℝ^(C_out×*spatial)`.
+        """
+        # h = block₂(block₁(x))
         h = self.block2(self.block1(x))
         if self.se is not None:
+            # h = SE(h)
             h = self.se(h)
         if self.dropout is not None:
             h = self.dropout(h, key=key)
+        # res = x, or W_r x when the channel count changes
         res = x if self.res_conv is None else self.res_conv(x)
+        # y = h + res
         return h + res
 
 
 class ConvNeXtBlock(eqx.Module):
-    """ConvNeXt-V2 block: depthwise conv → norm → MLP with GRN (Woo et al., 2023).
+    """ConvNeXt-V2 block: depthwise conv, norm, MLP with GRN (Woo et al., 2023).
 
-    Attributes:
-        ds_conv: Depthwise (grouped) ``kernel_size=7`` convolution.
+    The branch is `h = W₂ GRN(GELU(W₁ GN(DW(x))))`, where `DW` is the depthwise
+    convolution, and the block returns `y = h + res`.
+
+    Args:
+        ds_conv: Depthwise (grouped) `kernel_size=7` convolution.
         norm: GroupNorm over the input channels.
-        pw1: Pointwise expansion ``in -> in * mult``.
+        pw1: Pointwise expansion `C_in → C_in · mult`.
         grn: Global Response Normalization on the expanded features.
-        pw2: Pointwise projection ``in * mult -> out``.
-        res_conv: ``1x1`` residual projection when channels change.
+        pw2: Pointwise projection `C_in · mult → C_out`.
+        res_conv: `1×1` residual projection when channels change, otherwise `None`.
+        dropout: Optional dropout on the residual branch.
 
     Examples:
         >>> import jax.numpy as jnp, jax.random as jr
@@ -240,6 +362,19 @@ class ConvNeXtBlock(eqx.Module):
         >>> blk = ConvNeXtBlock.init(4, 8, 2, key=jr.PRNGKey(0))
         >>> blk(jnp.ones((4, 8, 8))).shape
         (8, 8, 8)
+
+        A one-dimensional field, with matching channels so the residual is the
+        identity:
+
+        >>> blk_1d = ConvNeXtBlock.init(4, 4, 1, key=jr.PRNGKey(0))
+        >>> blk_1d(jnp.ones((4, 16))).shape
+        (4, 16)
+
+        Composition with `vmap` over a batch:
+
+        >>> import jax
+        >>> jax.vmap(blk)(jnp.ones((3, 4, 8, 8))).shape
+        (3, 8, 8, 8)
     """
 
     ds_conv: StandardizedConv
@@ -265,11 +400,28 @@ class ConvNeXtBlock(eqx.Module):
     ) -> ConvNeXtBlock:
         """Construct a ConvNeXt-V2 block.
 
-        Set ``dropout > 0`` to add dropout on the residual branch; the resulting
-        `__call__` then requires a ``key`` (or wrap the module with
-        `equinox.nn.inference_mode` for deterministic evaluation).
+        Set `dropout > 0` to add dropout on the residual branch. The resulting
+        `__call__` then requires a `key`, or wrap the module with
+        `equinox.nn.inference_mode` for deterministic evaluation.
+
+        Args:
+            in_channels: Input channels `C_in`.
+            out_channels: Output channels `C_out`.
+            num_spatial_dims: Number of trailing spatial axes.
+            key: PRNG key, split once for each sub-module.
+            mult: Expansion factor of the hidden width, `C_hidden = mult · C_in`.
+            groups: Requested GroupNorm group count, reduced to divide `C_in`.
+            weight_standardize: Whether to standardise the convolution weights.
+            dropout: Dropout rate on the residual branch, in `[0, 1)`.
+
+        Returns:
+            A `ConvNeXtBlock` mapping `C_in` to `C_out` channels.
+
+        Raises:
+            ValueError: If `dropout` is outside `[0, 1)`.
         """
         k1, k2, k3, k4 = jax.random.split(key, 4)
+        # C_hidden = mult · C_in
         hidden = in_channels * mult
         ds_conv = StandardizedConv.init(
             num_spatial_dims,
@@ -327,14 +479,30 @@ class ConvNeXtBlock(eqx.Module):
     def __call__(
         self, x: Float[Array, "C_in *spatial"], *, key: Array | None = None
     ) -> Float[Array, "C_out *spatial"]:
+        """Apply the ConvNeXt-V2 branch and the residual skip.
+
+        Args:
+            x: Field `x ∈ ℝ^(C_in×*spatial)`.
+            key: PRNG key for the dropout, needed only when dropout is set.
+
+        Returns:
+            The field `y ∈ ℝ^(C_out×*spatial)`.
+        """
+        # h = GN(DW(x))
         h = self.norm(self.ds_conv(x))
+        # h = W₁ h
         h = self.pw1(h)
+        # h = GELU(h)
         h = jax.nn.gelu(h)
+        # h = GRN(h)
         h = self.grn(h)
+        # h = W₂ h
         h = self.pw2(h)
         if self.dropout is not None:
             h = self.dropout(h, key=key)
+        # res = x, or W_r x when the channel count changes
         res = x if self.res_conv is None else self.res_conv(x)
+        # y = h + res
         return h + res
 
 

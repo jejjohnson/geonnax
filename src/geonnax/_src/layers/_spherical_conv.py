@@ -1,13 +1,7 @@
-"""Spherical spectral convolution: channel mixing per spherical-harmonic degree.
+"""Spherical spectral convolution, the channel mixing of the spherical FNO.
 
-The Spherical Fourier Neural Operator (Bonev et al., 2023) replaces the FFT of
-a standard FNO with the Spherical Harmonic Transform (SHT), so the operator
-lives on the sphere and respects its geometry — the right inductive bias for
-global geoscience fields on a lat/lon grid.
-
-The transform is `functax.transform.SphericalHarmonicTransform`, a dense,
-differentiable matrix SHT on a Gauss–Legendre grid; it moved there from this
-module (jejjohnson/geonnax#153). The convolution below is the network half.
+The network half of the Spherical Fourier Neural Operator (Bonev et al., 2023).
+The transform is `functax.transform.SphericalHarmonicTransform`.
 """
 
 from __future__ import annotations
@@ -23,29 +17,53 @@ from jaxtyping import Array, Float
 
 
 class SphericalSpectralConv(eqx.Module):
-    """Spherical spectral convolution: per-degree channel mixing in SH space.
+    """Mix channels with one matrix per spherical-harmonic degree.
 
-    Mixes channels with a separate matrix per spherical-harmonic degree ``l``
-    (shared across orders ``m``), which is the rotation-equivariant analogue of
-    the FNO's spectral mixing. The (heavyweight, shared) transform is passed in
-    at call time rather than stored, so an `SFNO` can reuse one
-    `SphericalHarmonicTransform` across all of its blocks.
+    The rotation-equivariant analogue of the FNO's spectral mixing. Each degree
+    `l` has its own matrix `W_l ∈ ℝ^(C_out×C_in)`, shared across the orders `m`.
+    The shared transform is passed at call time rather than stored, so an `SFNO`
+    can reuse one `SphericalHarmonicTransform` across all of its blocks.
 
-    Attributes:
-        weight: Per-degree mixing of shape ``(l_max + 1, out_channels,
-            in_channels)``.
-        bias: Optional bias of shape ``(out_channels, 1, 1)``.
-        degree_index: Per-coefficient degree, as an int array for gathering.
-        in_channels, out_channels, l_max: Static config.
+        ĉ = SHT(x)
+        ŷₗₘ = Wₗ ĉₗₘ
+        y = SHT⁻¹(ŷ) + b
+
+    Algorithm:
+        1. Forward transform: `ĉ = SHT(x)`.
+        2. Mix each coefficient with the matrix of its degree: `ŷₗₘ = Wₗ ĉₗₘ`.
+        3. Inverse transform: `y = SHT⁻¹(ŷ)`, then add the bias `b` if present.
+
+    Args:
+        weight: Per-degree mixing `W ∈ ℝ^((l_max+1)×C_out×C_in)`.
+        bias: Optional bias `b ∈ ℝ^(C_out×1×1)`, or `None`.
+        degree_index: Degree `l` of each spherical-harmonic coefficient, used to
+            gather the matrix `Wₗ` for it.
+        in_channels: Number of input channels `C_in`.
+        out_channels: Number of output channels `C_out`.
+        l_max: Band limit `l_max`.
 
     Examples:
-        >>> import jax.numpy as jnp, jax.random as jr
+        Three input channels mapped to five on a 12 × 24 grid:
+
+        >>> import jax, jax.numpy as jnp, jax.random as jr
         >>> from functax.transform import SphericalHarmonicTransform
         >>> from geonnax.layers import SphericalSpectralConv
         >>> sht = SphericalHarmonicTransform.init(12, 24, 8)
         >>> conv = SphericalSpectralConv.init(3, 5, 8, key=jr.PRNGKey(0))
-        >>> conv(jnp.ones((3, 12, 24)), sht).shape   # 3 -> 5 channels
+        >>> conv(jnp.ones((3, 12, 24)), sht).shape
         (5, 12, 24)
+
+        Without a bias the `bias` field is `None`:
+
+        >>> conv_nb = SphericalSpectralConv.init(3, 5, 8, key=jr.PRNGKey(0), bias=False)
+        >>> conv_nb.bias is None
+        True
+
+        Batch with `vmap`, with the transform held fixed:
+
+        >>> batched = jax.vmap(lambda z: conv(z, sht))(jnp.ones((2, 3, 12, 24)))
+        >>> batched.shape
+        (2, 5, 12, 24)
     """
 
     weight: Float[Array, "L C_out C_in"]
@@ -66,14 +84,31 @@ class SphericalSpectralConv(eqx.Module):
         bias: bool = True,
         init_scale: float | None = None,
     ) -> SphericalSpectralConv:
-        """Construct a spherical spectral convolution for band limit ``l_max``."""
+        """Construct a spherical spectral convolution for band limit `l_max`.
+
+        Args:
+            in_channels: Number of input channels `C_in`.
+            out_channels: Number of output channels `C_out`.
+            l_max: Band limit `l_max`, which gives `l_max + 1` degrees.
+            key: PRNG key for the weight draw.
+            bias: Whether to include a bias `b`.
+            init_scale: Standard deviation `s` of the weight draw. The default
+                is `√(2 / (C_in + C_out))`.
+
+        Returns:
+            The convolution, with `W = s ε`, `ε ~ 𝒩(0, I)`, and `b = 0`.
+        """
+        # s = √(2 / (C_in + C_out)), unless given
         scale = (
             math.sqrt(2.0 / (in_channels + out_channels))
             if init_scale is None
             else init_scale
         )
+        # W = s ε,  ε ~ 𝒩(0, I)
         weight = scale * jax.random.normal(key, (l_max + 1, out_channels, in_channels))
+        # b = 0
         bias_arr = jnp.zeros((out_channels, 1, 1)) if bias else None
+        # each coefficient reads the matrix of its own degree
         degree_index = jnp.asarray(harmonic_degrees(l_max), dtype=jnp.int32)
         return cls(
             weight=weight,
@@ -89,9 +124,22 @@ class SphericalSpectralConv(eqx.Module):
         x: Float[Array, "C_in n_lat n_lon"],
         sht: SphericalHarmonicTransform,
     ) -> Float[Array, "C_out n_lat n_lon"]:
-        coeffs = sht.forward(x)  # (in, M)
-        w_per_coeff = self.weight[self.degree_index]  # (M, out, in)
-        out_coeffs = jnp.einsum("moi,im->om", w_per_coeff, coeffs)  # (out, M)
+        """Apply the per-degree channel mixing to a field on the grid.
+
+        Args:
+            x: The field `x ∈ ℝ^(C_in×n_lat×n_lon)`.
+            sht: The spherical harmonic transform, shared with the network.
+
+        Returns:
+            The field `y ∈ ℝ^(C_out×n_lat×n_lon)`.
+        """
+        # ĉ = SHT(x)
+        coeffs = sht.forward(x)
+        # Wₗ for the degree l of each coefficient
+        w_per_coeff = self.weight[self.degree_index]
+        # ŷₗₘ = Wₗ ĉₗₘ
+        out_coeffs = jnp.einsum("moi,im->om", w_per_coeff, coeffs)
+        # y = SHT⁻¹(ŷ), then + b
         out = sht.inverse(out_coeffs)
         if self.bias is not None:
             out = out + self.bias

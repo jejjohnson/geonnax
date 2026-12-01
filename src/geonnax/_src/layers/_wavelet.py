@@ -1,24 +1,7 @@
-"""Discrete wavelet transform layers (the core of the Wavelet Neural Operator).
+"""Discrete wavelet transform layers, the core of the Wavelet Neural Operator.
 
-A multi-level, dimension-flexible discrete wavelet transform (DWT) and its
-inverse, plus a `WaveletConv` that mixes channels in the wavelet domain
-— the wavelet analogue of `SpectralConv`.
-
-Analysis and synthesis are implemented as exact adjoints (circular boundary):
-one DWT level correlates the signal with the decomposition filters and keeps
-the even samples, while the inverse zero-upsamples and convolves with the same
-filters. For an *orthonormal* wavelet the analysis operator is orthogonal, so
-``idwt(dwt(x)) == x`` exactly, at any resolution with even spatial extents —
-no boundary-dependent phase tuning. Each spatial axis must be divisible by
-``2 ** level``.
-
-Filter taps are hard-coded (no external dependency); the high-pass filter is
-derived from the low-pass by the quadrature-mirror relation
-``dec_hi[k] = (-1)**k * dec_lo[L - 1 - k]``.
-
-References:
-    Mallat (1989), "A theory for multiresolution signal decomposition".
-    Tripura & Chakraborty (2023), "Wavelet Neural Operator".
+Holds the multi-level DWT and its exact inverse, and `WaveletConv`, which mixes
+channels separately in each wavelet subband.
 """
 
 from __future__ import annotations
@@ -26,6 +9,7 @@ from __future__ import annotations
 import math
 from typing import Literal
 
+import einx
 import equinox as eqx
 import jax
 import jax.numpy as jnp
@@ -151,50 +135,52 @@ _DEC_LO["db1"] = _DEC_LO["haar"]
 
 
 def _filter_bank(wavelet: Wavelet) -> tuple[Array, Array]:
-    """Return the orthonormal ``(dec_lo, dec_hi)`` analysis filters."""
+    """Return the orthonormal `(dec_lo, dec_hi)` analysis filters."""
     if wavelet not in _DEC_LO:
         raise ValueError(f"unknown wavelet {wavelet!r}; choose from {sorted(_DEC_LO)}.")
     dec_lo = jnp.asarray(_DEC_LO[wavelet])
     n = dec_lo.shape[0]
-    # Quadrature-mirror high-pass: dec_hi[k] = (-1)^k dec_lo[L-1-k].
+    # dec_hi[k] = (-1)ᵏ dec_lo[L-1-k], the quadrature-mirror high-pass
     signs = jnp.array([(-1.0) ** k for k in range(n)])
     dec_hi = signs * dec_lo[::-1]
     return dec_lo, dec_hi
 
 
 def _axis_slice(ndim: int, axis: int, sl: slice) -> tuple[slice, ...]:
-    """Index tuple selecting ``sl`` along ``axis`` and everything elsewhere."""
+    """Index tuple selecting `sl` along `axis` and everything elsewhere."""
     idx: list[slice] = [slice(None)] * ndim
     idx[axis] = sl
     return tuple(idx)
 
 
 def _analysis_1d(x: Array, h: Array, axis: int) -> Array:
-    """Circular-correlate with ``h`` along ``axis``, then keep even samples."""
-    # full[n] = sum_k h[k] * x[(n + k) mod N]  (circular correlation)
+    """Circular-correlate with `h` along `axis`, then keep even samples."""
+    # full[n] = ∑ₖ hₖ x[(n + k) mod N], a circular correlation
+    # the axis is a parameter of the helper, so einx cannot name it
     terms = jnp.stack([h[k] * jnp.roll(x, -k, axis=axis) for k in range(h.shape[0])])
-    full = jnp.sum(terms, axis=0)
+    full = einx.sum("[k] ...", terms)
     return full[_axis_slice(x.ndim, axis, slice(0, None, 2))]
 
 
 def _synthesis_1d(c: Array, h: Array, axis: int) -> Array:
-    """Adjoint of `_analysis_1d`: zero-upsample, then convolve with ``h``."""
+    """Adjoint of `_analysis_1d`: zero-upsample, then convolve with `h`."""
     shape = list(c.shape)
     shape[axis] = 2 * c.shape[axis]
     up = jnp.zeros(shape, c.dtype)
     up = up.at[_axis_slice(c.ndim, axis, slice(0, None, 2))].set(c)
-    # sum_k h[k] * roll(up, +k)  (adjoint of the correlation above)
+    # ∑ₖ hₖ roll(up, k), the adjoint of the correlation above
+    # the axis is a parameter of the helper, so einx cannot name it
     terms = jnp.stack([h[k] * jnp.roll(up, k, axis=axis) for k in range(h.shape[0])])
-    return jnp.sum(terms, axis=0)
+    return einx.sum("[k] ...", terms)
 
 
 def _dwt_level(
     x: Array, dec_lo: Array, dec_hi: Array, axes: tuple[int, ...]
 ) -> dict[tuple[str, ...], Array]:
-    """One DWT level over ``axes``, returning the ``2**len(axes)`` subbands.
+    """One DWT level over `axes`, returning the `2**len(axes)` subbands.
 
-    Keys are tuples of ``"a"`` (approximation/low-pass) and ``"d"``
-    (detail/high-pass) per axis, e.g. ``("a", "d")`` is the LH subband in 2D.
+    Keys are tuples of `"a"` (approximation/low-pass) and `"d"`
+    (detail/high-pass) per axis, e.g. `("a", "d")` is the LH subband in 2D.
     """
     subbands: dict[tuple[str, ...], Array] = {(): x}
     for ax in axes:
@@ -238,19 +224,49 @@ def dwt(
     level: int,
     axes: tuple[int, ...],
 ) -> Coefficients:
-    """Multi-level separable DWT over ``axes``.
+    """Multi-level separable DWT over `axes`.
+
+    Each level applies the analysis filters along every axis in `axes`, with
+    circular boundaries, and passes the low-pass band on to the next level:
+
+        a_j, d_j = 𝒲(a_{j-1})
+
+    For an orthonormal wavelet the analysis operator is orthogonal, so `idwt`
+    inverts it exactly. Each spatial extent must be divisible by `2**level`.
 
     Args:
-        x: Input of shape ``(channels, *spatial)``.
-        wavelet: Wavelet name (e.g. ``"haar"``, ``"db4"``).
-        level: Number of decomposition levels; each spatial extent must be
-            divisible by ``2 ** level``.
-        axes: Spatial axes to transform (e.g. ``(1, 2)`` for a 2D field).
+        x: Field `x ∈ ℝ^(C×*spatial)`.
+        wavelet: Wavelet name (e.g. `"haar"`, `"db4"`).
+        level: Number of decomposition levels `J`.
+        axes: Spatial axes to transform (e.g. `(1, 2)` for a 2-D field).
 
     Returns:
-        ``(approx, details)`` where ``approx`` is the coarsest low-pass band and
-        ``details[j]`` holds the ``2**len(axes) - 1`` detail subbands of level
-        ``j + 1`` (finest first).
+        `(approx, details)`: the coarsest low-pass band `a_J`, and `details[j]`,
+        the `2**len(axes) - 1` detail subbands of level `j + 1`, finest first.
+
+    References:
+        Mallat (1989), "A theory for multiresolution signal decomposition".
+
+    Examples:
+        One level on a 2-D field gives a half-size approximation and detail bands:
+
+        >>> import jax.numpy as jnp
+        >>> from geonnax.layers import dwt
+        >>> approx, details = dwt(jnp.ones((3, 8, 8)), "haar", 1, (1, 2))
+        >>> approx.shape, details[0][("a", "d")].shape
+        ((3, 4, 4), (3, 4, 4))
+
+        A one-dimensional field with two levels:
+
+        >>> approx_1d, details_1d = dwt(jnp.ones((3, 16)), "db2", 2, (1,))
+        >>> approx_1d.shape, len(details_1d)
+        ((3, 4), 2)
+
+        Composition with `vmap` over a batch of fields:
+
+        >>> import jax
+        >>> jax.vmap(lambda f: dwt(f, "haar", 1, (1,))[0])(jnp.ones((5, 2, 8))).shape
+        (5, 2, 4)
     """
     dec_lo, dec_hi = _filter_bank(wavelet)
     approx = x
@@ -266,7 +282,38 @@ def dwt(
 def idwt(
     coeffs: Coefficients, wavelet: Wavelet, axes: tuple[int, ...]
 ) -> Float[Array, "C *spatial"]:
-    """Invert `dwt` (exact for orthonormal wavelets)."""
+    """Invert `dwt`, exactly for orthonormal wavelets.
+
+    Args:
+        coeffs: `(approx, details)` as returned by `dwt`.
+        wavelet: Wavelet name, the same one `dwt` used.
+        axes: Spatial axes that `dwt` transformed.
+
+    Returns:
+        The reconstructed field `x ∈ ℝ^(C×*spatial)`.
+
+    Examples:
+        A round trip recovers the field:
+
+        >>> import jax.numpy as jnp, jax.random as jr
+        >>> from geonnax.layers import dwt, idwt
+        >>> x = jr.normal(jr.PRNGKey(0), (2, 16))
+        >>> bool(jnp.allclose(idwt(dwt(x, "db2", 2, (1,)), "db2", (1,)), x, atol=1e-5))
+        True
+
+        A two-dimensional round trip keeps the shape:
+
+        >>> y = jr.normal(jr.PRNGKey(1), (2, 8, 8))
+        >>> idwt(dwt(y, "haar", 1, (1, 2)), "haar", (1, 2)).shape
+        (2, 8, 8)
+
+        Composition with `vmap` over a batch of fields:
+
+        >>> import jax
+        >>> batched = jax.vmap(lambda f: idwt(dwt(f, "haar", 1, (1,)), "haar", (1,)))
+        >>> batched(jnp.ones((5, 2, 8))).shape
+        (5, 2, 8)
+    """
     dec_lo, dec_hi = _filter_bank(wavelet)
     approx, details = coeffs
     all_a = ("a",) * len(axes)
@@ -300,26 +347,57 @@ def _unflatten(arrays: list[Array], layout: list[list[tuple]]) -> Coefficients:
 
 
 def _num_subbands(num_spatial_dims: int, level: int) -> int:
-    """Total subband count: one approximation plus ``2**d - 1`` details/level."""
+    """Total subband count: one approximation plus `2ᵈ - 1` details per level."""
+    # N = 1 + J (2ᵈ - 1)
     return 1 + level * (2**num_spatial_dims - 1)
 
 
 class WaveletConv(eqx.Module):
-    """Wavelet-domain channel mixing — the wavelet analogue of ``SpectralConv``.
+    """Wavelet-domain channel mixing, the wavelet analogue of `SpectralConv`.
 
-    Decomposes the input with a multi-level DWT, applies a learnable
-    ``(out_channels, in_channels)`` linear channel mix to *each* wavelet subband
-    (the approximation and every detail band), then reconstructs with the
-    inverse DWT. Like a spectral convolution it is resolution-flexible (the
-    weights are per-subband channel maps, independent of grid size); each
-    spatial extent must be divisible by ``2 ** level``.
+    The input is decomposed by a multi-level DWT, each subband (the
+    approximation and every detail band) gets its own channel mix, and the
+    inverse DWT reconstructs the field:
 
-    Attributes:
-        weights: One ``(out_channels, in_channels)`` matrix per subband, in
-            flatten order (approximation first).
-        bias: Optional spatial-domain bias of shape ``(out_channels, *ones)``.
-        in_channels, out_channels: Channel counts (static).
-        num_spatial_dims, wavelet, level: Transform configuration (static).
+        y = 𝒲⁻¹((Wₛ xₛ)ₛ) + b,    Wₛ ∈ ℝ^(C_out×C_in)
+
+    Like a spectral convolution it is resolution-flexible, since the weights are
+    per-subband channel maps independent of the grid size. Each spatial extent
+    must be divisible by `2**level`.
+
+    Args:
+        weights: One `Wₛ ∈ ℝ^(C_out×C_in)` per subband, in flatten order
+            (approximation first).
+        bias: Optional spatial-domain bias `b`, shape `(C_out, *ones)`.
+        in_channels: Input channel count `C_in` (static).
+        out_channels: Output channel count `C_out` (static).
+        num_spatial_dims: Number of spatial axes `d` (static).
+        wavelet: Wavelet family (static).
+        level: Number of DWT levels `J` (static).
+
+    References:
+        Tripura & Chakraborty (2023), "Wavelet Neural Operator".
+
+    Examples:
+        A 2-D field with one level:
+
+        >>> import jax.numpy as jnp, jax.random as jr
+        >>> from geonnax.layers import WaveletConv
+        >>> conv = WaveletConv.init(3, 5, 2, key=jr.PRNGKey(0), level=1)
+        >>> conv(jnp.ones((3, 8, 8))).shape
+        (5, 8, 8)
+
+        A one-dimensional field with two levels:
+
+        >>> conv_1d = WaveletConv.init(3, 5, 1, key=jr.PRNGKey(0), level=2)
+        >>> conv_1d(jnp.ones((3, 16))).shape
+        (5, 16)
+
+        Composition with `vmap` over a batch of fields:
+
+        >>> import jax
+        >>> jax.vmap(conv)(jnp.ones((2, 3, 8, 8))).shape
+        (2, 5, 8, 8)
     """
 
     weights: list[Float[Array, "C_out C_in"]]
@@ -346,22 +424,22 @@ class WaveletConv(eqx.Module):
         """Construct a wavelet convolution.
 
         Args:
-            in_channels: Input channel count.
-            out_channels: Output channel count.
-            num_spatial_dims: Number of spatial axes (1, 2, or 3).
+            in_channels: Input channel count `C_in`.
+            out_channels: Output channel count `C_out`.
+            num_spatial_dims: Number of spatial axes `d` (1, 2, or 3).
             key: PRNG key.
-            wavelet: Wavelet name — ``"haar"``, Daubechies ``"db2"``..``"db5"``,
-                Symlets ``"sym4"``..``"sym6"``, or Coiflets ``"coif1"``/``"coif2"``
-                (Coiflets have vanishing moments on the scaling function too, so
-                they absorb smooth large-scale trends — handy for fields like SSH
-                or SST).
-            level: Number of DWT levels.
-            bias: Whether to add a learnable spatial-domain bias.
-            init_scale: Std of the channel-mix weights; defaults to the
-                fan-based ``sqrt(2 / (in + out))``.
+            wavelet: Wavelet name: `"haar"`, Daubechies `"db2"` to `"db5"`,
+                Symlets `"sym4"` to `"sym6"`, or Coiflets `"coif1"` and `"coif2"`.
+                Coiflets also have vanishing moments on the scaling function, so
+                they absorb smooth large-scale trends, which suits fields such as
+                SSH or SST.
+            level: Number of DWT levels `J`.
+            bias: Whether to add a learnable spatial-domain bias `b`.
+            init_scale: Standard deviation `σ` of the channel-mix weights; defaults
+                to `√(2 / (C_in + C_out))`.
 
         Raises:
-            ValueError: If ``level < 1`` or ``num_spatial_dims < 1``.
+            ValueError: If `level < 1` or `num_spatial_dims < 1`.
         """
         if level < 1:
             raise ValueError(f"level must be >= 1, got {level}.")
@@ -392,14 +470,24 @@ class WaveletConv(eqx.Module):
     def __call__(
         self, x: Float[Array, "C_in *spatial"]
     ) -> Float[Array, "C_out *spatial"]:
+        """Mix channels in each wavelet subband, then reconstruct the field.
+
+        Args:
+            x: Field `x ∈ ℝ^(C_in×*spatial)`.
+
+        Returns:
+            The field `y ∈ ℝ^(C_out×*spatial)`.
+        """
         axes = tuple(range(1, self.num_spatial_dims + 1))
+        # 𝒲 : x ↦ (a_J, d_1, …, d_J)
         coeffs = dwt(x, self.wavelet, self.level, axes)
         arrays, layout = _flatten(coeffs)
-        # Per-subband channel mix: (out, in) x (in, *sub_spatial) -> (out, ...).
+        # yₛ = Wₛ xₛ for every subband s
         mixed = [
-            jnp.einsum("oi,i...->o...", w, a)
+            einx.dot("o i, i ... -> o ...", w, a)
             for a, w in zip(arrays, self.weights, strict=True)
         ]
+        # y = 𝒲⁻¹((yₛ)ₛ) + b
         out = idwt(_unflatten(mixed, layout), self.wavelet, axes)
         if self.bias is not None:
             out = out + self.bias
