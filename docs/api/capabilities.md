@@ -275,32 +275,32 @@ almost here, extend it where it lives. Regenerate with
 | `WNOBlock` | class | One wavelet layer: a wavelet convolution plus a pointwise skip. |
 | `WaveletNeuralOperator` | class | Alias of `WNO`. |
 
-### Linear-chain conditional random field — forward algorithm and Viterbi. (`geonnax._src.uncertainty._crf`)
+### Linear-chain conditional random field: forward algorithm and Viterbi decoding. (`geonnax._src.uncertainty._crf`)
 
 | Name | Kind | What it does |
 |---|---|---|
-| `LinearChainCRF` | class | Deterministic linear-chain CRF — forward algorithm plus Viterbi decoding. |
+| `LinearChainCRF` | class | Deterministic linear-chain CRF: forward algorithm plus Viterbi decoding. |
 
-### Ensemble-style layers for ``geonnax``. (`geonnax._src.uncertainty._ensemble`)
+### Deterministic BatchEnsemble and rank-1 layers for `geonnax.uncertainty`. (`geonnax._src.uncertainty._ensemble`)
 
 | Name | Kind | What it does |
 |---|---|---|
-| `DenseRank1` | class | Rank-1 ensemble dense layer (deterministic BatchEnsemble core). |
-| `LayerNormEnsemble` | class | Per-ensemble-member LayerNorm (deterministic core). |
+| `DenseRank1` | class | Rank-1 ensemble dense layer, the deterministic BatchEnsemble core. |
+| `LayerNormEnsemble` | class | Per-ensemble-member LayerNorm, the deterministic core. |
 | `MultiHeadAttentionBE` | class | Multi-head attention with BatchEnsemble rank-1 projections. |
-| `Rank1ProjInit` | class | Per-projection BatchEnsemble inits used by `MultiHeadAttentionBE`. |
-| `apply_rank1_proj` | function | Apply ``y_i = ((x ⊙ s_i) @ W) ⊙ r_i + b_i`` per ensemble member. |
-| `init_rank1_proj` | function | Glorot-init shared kernel + per-member rank-1 vectors + zero bias. |
+| `Rank1ProjInit` | class | One rank-1 BatchEnsemble projection, bundled as a single pytree leaf. |
+| `apply_rank1_proj` | function | Apply the per-member rank-1 projection `yᵢ = ((x ⊙ sᵢ) W) ⊙ rᵢ + bᵢ`. |
+| `init_rank1_proj` | function | Draw a Glorot kernel, per-member rank-1 vectors and zero biases. |
 
-### Heteroscedastic output layers (Collier et al., 2021). (`geonnax._src.uncertainty._heteroscedastic`)
+### Heteroscedastic classification heads and a Gaussian regression head. (`geonnax._src.uncertainty._heteroscedastic`)
 
 | Name | Kind | What it does |
 |---|---|---|
-| `GaussianRegressionHead` | class | Heteroscedastic Gaussian regression head (mean plus log-scale). |
+| `GaussianRegressionHead` | class | Heteroscedastic Gaussian regression head (mean and log-scale). |
 | `HeteroscedasticHead` | class | Shared state and init for the FA-noise heteroscedastic layers. |
-| `MCSigmoidDenseFA` | class | Heteroscedastic multi-label output layer (FA noise + sigmoid). |
-| `MCSoftmaxDenseFA` | class | Heteroscedastic multi-class output layer (FA noise + softmax). |
-| `hetero_noisy_logits` | function | Sample ``num_mc_samples`` heteroscedastic logits for one example. |
+| `MCSigmoidDenseFA` | class | Heteroscedastic multi-label output layer (FA noise and sigmoid). |
+| `MCSoftmaxDenseFA` | class | Heteroscedastic multi-class output layer (FA noise and softmax). |
+| `hetero_noisy_logits` | function | Sample heteroscedastic logits for one example. |
 
 ### Mixture-density-network output head (Bishop, 1994). (`geonnax._src.uncertainty._mixture`)
 
@@ -308,20 +308,20 @@ almost here, extend it where it lives. Regenerate with
 |---|---|---|
 | `MixtureOfGaussiansDenseHead` | class | Deterministic mixture-density-network output head. |
 
-### Noise Contrastive Prior building blocks (deterministic parts). (`geonnax._src.uncertainty._ncp`)
+### Deterministic building blocks of the Noise Contrastive Prior. (`geonnax._src.uncertainty._ncp`)
 
 | Name | Kind | What it does |
 |---|---|---|
 | `NCPContinuousPerturb` | class | Input perturbation for the Noise Contrastive Prior pattern. |
 
-### Spectral-Normalized Gaussian Process (SNGP) output layer. (`geonnax._src.uncertainty._sngp`)
+### SNGP output head and the Laplace covariance it carries, as deterministic cores. (`geonnax._src.uncertainty._sngp`)
 
 | Name | Kind | What it does |
 |---|---|---|
 | `LaplaceRandomFeatureCovariance` | class | Laplace-approximation precision for an SNGP output head. |
-| `RandomFeatureGaussianProcess` | class | SNGP output layer (Liu et al., 2020) — deterministic core. |
+| `RandomFeatureGaussianProcess` | class | SNGP output layer (Liu et al., 2020), deterministic core. |
 
-### Deterministic core for Deep Variational SSGP (Cutajar et al. 2017). (`geonnax._src.uncertainty._vssgp`)
+### Deterministic core of the deep variational sparse spectrum GP (Cutajar et al., 2017). (`geonnax._src.uncertainty._vssgp`)
 
 | Name | Kind | What it does |
 |---|---|---|

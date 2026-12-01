@@ -1,9 +1,8 @@
-"""Noise Contrastive Prior building blocks (deterministic parts).
+"""Deterministic building blocks of the Noise Contrastive Prior.
 
-Only the input-side stochastic perturbation lives here. The full
-``DenseNCP`` and ``NCPNormalOutput`` layers register NumPyro sample
-sites for the perturbation weights and the output-side KL factor, so
-they stay as Bayesian wrappers in the consuming library.
+Only the input-side stochastic perturbation lives here. The `DenseNCP` and
+`NCPNormalOutput` layers register NumPyro sample sites, so they stay in the
+consuming library as Bayesian wrappers.
 """
 
 from __future__ import annotations
@@ -14,33 +13,43 @@ from jaxtyping import Array, Float
 
 
 class NCPContinuousPerturb(eqx.Module):
-    r"""Input perturbation for the Noise Contrastive Prior pattern.
+    """Input perturbation for the Noise Contrastive Prior pattern.
 
-    Adds Gaussian noise scaled by a fixed positive scale to the input:
+    Adds Gaussian noise of fixed positive scale to the input:
 
-    $$
-    \tilde{x} = x + \sigma \epsilon, \qquad
-    \epsilon \sim \mathcal{N}(0, I).
-    $$
+        x̃ = x + σ ε,    ε ~ 𝒩(0, I).
 
+    Place it before a deterministic network to inject input uncertainty, and
+    pair it with a Bayesian `DenseNCP` head for the full NCP architecture
+    (Hafner et al., 2019). The randomness comes from the explicit `key`
+    argument.
 
-    Place before a deterministic network to inject input uncertainty;
-    pair with a Bayesian ``DenseNCP`` head for the full NCP
-    architecture (Hafner et al., 2019).
-
-    Stochasticity comes from the explicit PRNG ``key`` argument.
-
-    Attributes:
-        scale: Perturbation scale $\sigma$.
+    Args:
+        scale: Perturbation scale `σ`.
 
     Examples:
+        A perturbed copy of a zero vector keeps its shape:
+
         >>> import jax.numpy as jnp
         >>> import jax.random as jr
         >>> perturb = NCPContinuousPerturb(scale=0.5)
         >>> x = jnp.zeros(3)
-        >>> out = perturb(x, key=jr.PRNGKey(0))  # x̃ = x + σ·ε, ε ~ N(0, I)
+        >>> out = perturb(x, key=jr.PRNGKey(0))
         >>> out.shape
         (3,)
+
+        The edge case `scale=0` returns the input unchanged:
+
+        >>> still = NCPContinuousPerturb(scale=0.0)
+        >>> bool(jnp.allclose(still(x, key=jr.PRNGKey(0)), x))
+        True
+
+        Composition with `vmap` over a batch of independent keys:
+
+        >>> import jax
+        >>> keys = jr.split(jr.PRNGKey(1), 4)
+        >>> jax.vmap(lambda k: perturb(x, key=k))(keys).shape
+        (4, 3)
     """
 
     scale: float | Float[Array, ""] = 1.0
@@ -51,6 +60,16 @@ class NCPContinuousPerturb(eqx.Module):
         *,
         key: Array,
     ) -> Float[Array, " D"]:
-        # x̃ = x + σ·ε with ε ~ N(0, I), same shape/dtype as x → (D,).
+        """Perturb the input with Gaussian noise drawn from `key`.
+
+        Args:
+            x: Input vector `x ∈ ℝ^D`.
+            key: PRNG key for the noise `ε`.
+
+        Returns:
+            The perturbed vector `x̃ ∈ ℝ^D`, with the dtype of `x`.
+        """
+        # ε ~ 𝒩(0, I), with the shape and dtype of x
         eps = jax.random.normal(key, x.shape, dtype=x.dtype)
+        # x̃ = x + σ ε
         return x + self.scale * eps

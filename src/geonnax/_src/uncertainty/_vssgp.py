@@ -1,9 +1,8 @@
-"""Deterministic core for Deep Variational SSGP (Cutajar et al. 2017).
+"""Deterministic core of the deep variational sparse spectrum GP (Cutajar et al., 2017).
 
-A stack of random Fourier feature (RFF) maps composed with linear
-projections. The Bayesian wrapper in the consuming library swaps the
-stored ``W_freq`` / ``W_proj`` / ``lengthscale`` arrays for sample sites
-with appropriate priors.
+A stack of random Fourier feature (RFF) maps composed with linear projections.
+The Bayesian wrapper in the consuming library swaps the stored `W_freqs`,
+`W_projs` and `lengthscales` arrays for sample sites with priors.
 """
 
 from __future__ import annotations
@@ -17,32 +16,33 @@ from jaxtyping import Array, Float
 
 
 class DeepVSSGPCore(eqx.Module):
-    r"""Deterministic deep RFF spectral core.
+    """Deterministic deep RFF spectral core.
 
-    Stacks $L$ random Fourier feature layers, each composed of an
-    RFF map $\Phi_l(z;\, \Omega_l, \ell_l) =
-    \sqrt{1/M}\,[\cos(z\,\Omega_l/\ell_l), \sin(z\,\Omega_l/\ell_l)]$
-    followed by a linear projection $W_l \in
-    \mathbb{R}^{2M \times d_{\mathrm{out}, l}}$. The deterministic
-    forward composes these layers without sampling.
+    Stacks `L` random Fourier feature layers, each an RFF map followed by a
+    linear projection:
 
-    Attributes:
-        W_freqs: Per-layer RFF frequency matrices. Layer ``l`` has shape
-            ``(d_in_l, n_features)`` where ``d_in_0 = in_features`` and
-            ``d_in_l = hidden_features`` for ``l >= 1``.
-        W_projs: Per-layer projection matrices. Layer ``l`` has shape
-            ``(2 * n_features, d_out_l)`` where ``d_out_l =
-            hidden_features`` for ``l < depth - 1`` and ``out_features``
-            for the readout.
-        lengthscales: Per-layer kernel lengthscale; shape ``(depth,)``.
-        in_features: Input dimension.
+        φₗ(z) = √(1/M) [cos(z Ωₗ / ℓₗ), sin(z Ωₗ / ℓₗ)],    zₗ₊₁ = φₗ(zₗ) Wₗ,
+
+    with `Wₗ ∈ ℝ^(2M×dₒᵤₜ,ₗ)`. The forward pass composes these layers without
+    sampling.
+
+    Args:
+        W_freqs: Per-layer RFF frequency matrices `Ωₗ`. Layer `l` has shape
+            `(d_in_l, n_features)`, where `d_in_0 = in_features` and
+            `d_in_l = hidden_features` for `l ≥ 1`.
+        W_projs: Per-layer projection matrices `Wₗ`. Layer `l` has shape
+            `(2 * n_features, d_out_l)`, where `d_out_l = hidden_features` for
+            `l < depth - 1` and `out_features` for the readout.
+        lengthscales: Per-layer kernel lengthscale `ℓₗ`, shape `(depth,)`.
+        in_features: Input dimension `D_in`.
         hidden_features: Inter-layer dimension.
-        out_features: Output dimension.
-        n_features: Per-layer Fourier-feature pair count $M$.
-        depth: Total number of stacked RFF layers $L$. Must be
-            $\ge 1$.
+        out_features: Output dimension `D_out`.
+        n_features: Per-layer Fourier-feature pair count `M`.
+        depth: Total number of stacked RFF layers `L`, at least 1.
 
     Examples:
+        A two-dimensional input mapped to one output:
+
         >>> import jax.numpy as jnp, jax.random as jr
         >>> from geonnax.uncertainty import DeepVSSGPCore
         >>> core = DeepVSSGPCore.init(
@@ -55,6 +55,25 @@ class DeepVSSGPCore(eqx.Module):
         ... )
         >>> core(jnp.zeros(2)).shape
         (1,)
+
+        The edge case `depth=1` is a single readout layer:
+
+        >>> single = DeepVSSGPCore.init(
+        ...     in_features=2,
+        ...     hidden_features=4,
+        ...     out_features=1,
+        ...     depth=1,
+        ...     key=jr.PRNGKey(0),
+        ...     n_features=8,
+        ... )
+        >>> single(jnp.zeros(2)).shape
+        (1,)
+
+        Composition with `vmap` over a batch of inputs:
+
+        >>> import jax
+        >>> jax.vmap(core)(jnp.zeros((5, 2))).shape
+        (5, 1)
     """
 
     W_freqs: list[Float[Array, "d_in n_features"]]
@@ -81,34 +100,32 @@ class DeepVSSGPCore(eqx.Module):
     ) -> DeepVSSGPCore:
         """Construct a `DeepVSSGPCore`.
 
-        Frequencies are drawn from $\\mathcal{N}(0, 1)$ (the RBF
-        spectral density in lengthscale-1 units); projections are drawn
-        from $\\mathcal{N}(0, \\sigma_W^2)$; lengthscales are
-        broadcast from the scalar ``lengthscale`` argument.
+        Frequencies are drawn from `𝒩(0, 1)`, the RBF spectral density in
+        lengthscale-1 units. Projections are drawn from `𝒩(0, σ_W²)` with
+        `σ_W = prior_std`, and every layer's lengthscale is set to the scalar
+        `lengthscale`.
 
         Args:
-            in_features: Input dimension. Must be $\\ge 1$.
-            hidden_features: Hidden dimension. Must be $\\ge 1$.
-            out_features: Output dimension. Must be $\\ge 1$.
-            depth: Total stacked RFF layers (including readout). Must be
-                $\\ge 1$.
+            in_features: Input dimension `D_in`, at least 1.
+            hidden_features: Hidden dimension, at least 1.
+            out_features: Output dimension `D_out`, at least 1.
+            depth: Total stacked RFF layers including the readout, at least 1.
             key: PRNG key.
-            n_features: Per-layer Fourier-feature pair count. Must be
-                $\\ge 1$.
-            lengthscale: Initial value for each layer's lengthscale.
-                Must be $> 0$.
-            prior_std: Standard deviation used to scale the initial
-                projection weights. Must be $> 0$.
+            n_features: Per-layer Fourier-feature pair count `M`, at least 1.
+            lengthscale: Initial value `ℓ` of each layer's lengthscale, `ℓ > 0`.
+            prior_std: Standard deviation `σ_W` that scales the initial
+                projection weights, `σ_W > 0`.
 
         Returns:
-            Initialised `DeepVSSGPCore`.
+            The initialised `DeepVSSGPCore`.
 
         Raises:
-            ValueError: If ``depth``, any feature dimension, or
-                ``n_features`` is $< 1$, or if ``lengthscale`` /
-                ``prior_std`` is $\\le 0$.
+            ValueError: If `depth`, any feature dimension or `n_features` is
+                below 1, or if `lengthscale` or `prior_std` is not positive.
 
         Examples:
+            Each frequency matrix and projection matrix has its own shape:
+
             >>> import jax.random as jr
             >>> from geonnax.uncertainty import DeepVSSGPCore
             >>> core = DeepVSSGPCore.init(
@@ -119,9 +136,9 @@ class DeepVSSGPCore(eqx.Module):
             ...     key=jr.PRNGKey(0),
             ...     n_features=8,
             ... )
-            >>> core.W_freqs[0].shape  # (in_features, n_features)
+            >>> core.W_freqs[0].shape
             (2, 8)
-            >>> core.W_projs[0].shape  # (2 * n_features, hidden_features)
+            >>> core.W_projs[0].shape
             (16, 4)
         """
         if depth < 1:
@@ -146,7 +163,9 @@ class DeepVSSGPCore(eqx.Module):
             in_dim = in_features if layer_idx == 0 else hidden_features
             out_dim = out_features if layer_idx == depth - 1 else hidden_features
             key, k_freq, k_proj = jax.random.split(key, 3)
+            # Ωₗ ~ 𝒩(0, 1)
             W_freqs.append(jax.random.normal(k_freq, (in_dim, n_features)))
+            # Wₗ ~ 𝒩(0, σ_W²)
             W_projs.append(
                 prior_std * jax.random.normal(k_proj, (2 * n_features, out_dim))
             )
@@ -163,12 +182,20 @@ class DeepVSSGPCore(eqx.Module):
         )
 
     def __call__(self, x: Float[Array, " D_in"]) -> Float[Array, " D_out"]:
-        r"""Compose the ``depth`` RFF-then-project layers on a single input.
+        """Compose the `depth` RFF-then-project layers on a single input.
 
-        Each layer maps ``z -> Φ_l(z) -> z W_l`` so the running activation
-        flows ``in_features -> hidden_features -> ... -> out_features``.
+        Each layer maps `z ↦ φₗ(z) ↦ φₗ(z) Wₗ`, so the running activation
+        flows from `D_in` through `hidden_features` to `D_out`.
+
+        Args:
+            x: Input vector `x ∈ ℝ^(D_in)`.
+
+        Returns:
+            The readout `y ∈ ℝ^(D_out)`.
 
         Examples:
+            A single input through a one-layer core:
+
             >>> import jax.numpy as jnp, jax.random as jr
             >>> from geonnax.uncertainty import DeepVSSGPCore
             >>> core = DeepVSSGPCore.init(
@@ -187,8 +214,8 @@ class DeepVSSGPCore(eqx.Module):
             W_freq = self.W_freqs[layer_idx]
             W_proj = self.W_projs[layer_idx]
             ls = self.lengthscales[layer_idx]
-            # Φ_l(z): (d_in_l,) -> (2 * n_features,)
+            # φₗ = Φₗ(z)
             phi = rff_forward(W_freq, ls, self.n_features, z)
-            # project: (2 * n_features,)·(2 * n_features, d_out_l) -> (d_out_l,)
+            # z ← φₗ Wₗ
             z = einx.dot("f, f o -> o", phi, W_proj)
         return z

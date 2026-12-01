@@ -1,19 +1,14 @@
-r"""Linear-chain conditional random field — forward algorithm and Viterbi.
+"""Linear-chain conditional random field: forward algorithm and Viterbi decoding.
 
-`LinearChainCRF` holds the learnable pairwise-potential matrix of a
-linear-chain CRF (Sutton & McCallum, 2012) and provides the two deterministic
-kernels a sequence-tagging model needs: the log-partition function via the
-forward recursion, and MAP decoding via Viterbi. Unary potentials are supplied
-per call — they are normally the per-step output of an upstream feature
-extractor, which keeps this module independent of the backbone.
-
-Both recursions run in $\mathcal{O}(T K^2)$ under `jax.lax.scan`, so they are
-`jit`-, `vmap`-, and `grad`-friendly. The Bayesian variant — priors on the
-pairwise potentials — lives downstream.
+`LinearChainCRF` holds the pairwise potentials of a linear-chain CRF
+(Sutton & McCallum, 2012) and computes its log-partition function and MAP
+label sequence. The unary potentials are supplied per call, so the module
+does not depend on the backbone that produces them.
 """
 
 from __future__ import annotations
 
+import einx
 import equinox as eqx
 import jax
 import jax.numpy as jnp
@@ -22,30 +17,30 @@ from jaxtyping import Array, Float, Int, PRNGKeyArray
 
 
 class LinearChainCRF(eqx.Module):
-    r"""Deterministic linear-chain CRF — forward algorithm plus Viterbi decoding.
+    """Deterministic linear-chain CRF: forward algorithm plus Viterbi decoding.
 
-    With unary potentials $\phi_t(y_t)$ (supplied per call) and a learnable
-    pairwise matrix $\psi(y_t, y_{t+1})$, the model is
+    With unary potentials φₜ(yₜ), supplied per call, and a learnable pairwise
+    matrix ψ(yₜ, yₜ₊₁), the model is
 
-    $$
-    p(y_{1:T} \mid h_{1:T}) = \frac{1}{Z}
-    \exp\!\Bigl( \sum_{t=1}^{T} \phi_t(y_t)
-    + \sum_{t=1}^{T-1} \psi(y_t, y_{t+1}) \Bigr).
-    $$
+        p(y₁:T | h₁:T) = exp(∑ₜ φₜ(yₜ) + ∑ₜ ψ(yₜ, yₜ₊₁)) / Z,
 
-    There are no separate start / stop potentials: fold any such bias into the
-    unary potentials of the first and last steps.
+    with Z the sum of the numerator over all label sequences. There are no
+    separate start or stop potentials: fold any such bias into the unary
+    potentials of the first and last steps.
 
     The forward recursion
-    $\alpha_{t+1}(j) = \phi_{t+1}(j)
-    + \operatorname{logsumexp}_i \bigl[\alpha_t(i) + \psi(i, j)\bigr]$
-    gives $\log Z = \operatorname{logsumexp}_j \alpha_T(j)$; replacing the
-    log-sum-exp with a max and recording the argmax gives Viterbi.
 
-    Attributes:
-        pairwise: Transition potentials $\psi$ of shape ``(K, K)``, indexed
-            ``[from_label, to_label]``.
-        num_labels: Label-alphabet size $K$.
+        αₜ₊₁(j) = φₜ₊₁(j) + logsumexpᵢ [αₜ(i) + ψ(i, j)]
+
+    gives log Z = logsumexpⱼ αₜ(j) at t = T. Replacing the log-sum-exp with a max
+    and recording the argmax gives Viterbi. Both recursions run in O(T K²) under
+    `jax.lax.scan`, so they are `jit`-, `vmap`- and `grad`-friendly. The Bayesian
+    variant, with priors on the pairwise potentials, lives downstream.
+
+    Args:
+        pairwise: Transition potentials ψ ∈ ℝ^(K×K), indexed
+            `[from_label, to_label]`.
+        num_labels: Label-alphabet size K.
 
     Examples:
         >>> import jax.numpy as jnp, jax.random as jr
@@ -58,6 +53,18 @@ class LinearChainCRF(eqx.Module):
         >>> # A log-probability is never positive.
         >>> bool(crf.log_prob(unary, path) <= 0.0)
         True
+
+        A single step has no transitions, so its path is the unary argmax:
+
+        >>> crf.viterbi(unary[:1]).shape
+        (1,)
+
+        Composition with `vmap` over a batch of sequences of equal length:
+
+        >>> import jax
+        >>> paths = jax.vmap(crf.viterbi)(jr.normal(jr.PRNGKey(2), (5, 6, 4)))
+        >>> paths.shape
+        (5, 6)
     """
 
     pairwise: Float[Array, "K K"]
@@ -74,16 +81,16 @@ class LinearChainCRF(eqx.Module):
         """Build a CRF with small random transition potentials.
 
         Args:
-            num_labels: Label-alphabet size $K$; must be > 0.
+            num_labels: Label-alphabet size K; must be > 0.
             key: PRNG key for the pairwise matrix.
-            scale: Standard deviation of the initial pairwise potentials.
-                The default keeps the chain close to independent at init.
+            scale: Standard deviation σ of the initial pairwise potentials. The
+                default keeps the chain close to independent at init.
 
         Returns:
             The initialised CRF.
 
         Raises:
-            ValueError: If ``num_labels <= 0`` or ``scale < 0``.
+            ValueError: If `num_labels <= 0` or `scale < 0`.
 
         Examples:
             >>> import jax.random as jr
@@ -96,30 +103,31 @@ class LinearChainCRF(eqx.Module):
             raise ValueError(f"num_labels must be > 0, got {num_labels}.")
         if scale < 0:
             raise ValueError(f"scale must be >= 0, got {scale}.")
-        return cls(
-            pairwise=scale * jr.normal(key, (num_labels, num_labels)),
-            num_labels=num_labels,
-        )
+        # ψ = σ ε,  ε ~ 𝒩(0, I)
+        pairwise = scale * jr.normal(key, (num_labels, num_labels))
+        return cls(pairwise=pairwise, num_labels=num_labels)
 
     def _score(
         self,
         unary: Float[Array, "T K"],
         y: Int[Array, " T"],
     ) -> Float[Array, ""]:
-        r"""Unnormalised score $\sum_t \phi_t(y_t) + \sum_t \psi(y_t, y_{t+1})$."""
+        """Unnormalised score ∑ₜ φₜ(yₜ) + ∑ₜ ψ(yₜ, yₜ₊₁) of a label sequence."""
+        # ∑ₜ φₜ(yₜ)
         unary_score = unary[jnp.arange(unary.shape[0]), y].sum()
-        # Empty slices for T == 1 sum to zero, which is the correct no-edge case.
+        # ∑ₜ ψ(yₜ, yₜ₊₁)
+        # With T == 1 the slices are empty and sum to zero, the no-edge case.
         pair_score = self.pairwise[y[:-1], y[1:]].sum()
         return unary_score + pair_score
 
     def log_partition(self, unary: Float[Array, "T K"]) -> Float[Array, ""]:
-        r"""Log-partition $\log Z$ via the forward recursion.
+        """Log-partition function log Z via the forward recursion.
 
         Args:
-            unary: Unary potentials of shape ``(T, K)``, ``T >= 1``.
+            unary: Unary potentials φ ∈ ℝ^(T×K), with T ≥ 1.
 
         Returns:
-            Scalar $\log Z$.
+            The scalar log Z.
 
         Examples:
             >>> import jax, jax.numpy as jnp, jax.random as jr
@@ -136,10 +144,12 @@ class LinearChainCRF(eqx.Module):
         def step(
             alpha: Float[Array, " K"], phi: Float[Array, " K"]
         ) -> tuple[Float[Array, " K"], None]:
-            # α_{t+1}(j) = φ_{t+1}(j) + logsumexp_i [α_t(i) + ψ(i, j)].
-            return phi + jax.nn.logsumexp(alpha[:, None] + self.pairwise, axis=0), None
+            # αₜ₊₁(j) = φₜ₊₁(j) + logsumexpᵢ [αₜ(i) + ψ(i, j)]
+            scores = einx.add("i, i j -> i j", alpha, self.pairwise)
+            return phi + einx.logsumexp("[i] j -> j", scores), None
 
         alpha, _ = jax.lax.scan(step, unary[0], unary[1:])
+        # log Z = logsumexpⱼ α_T(j)
         return jax.nn.logsumexp(alpha)
 
     def log_prob(
@@ -147,16 +157,16 @@ class LinearChainCRF(eqx.Module):
         unary: Float[Array, "T K"],
         y: Int[Array, " T"],
     ) -> Float[Array, ""]:
-        r"""Log-likelihood $\log p(y_{1:T} \mid h_{1:T})$ of a label sequence.
+        """Log-likelihood log p(y₁:T | h₁:T) of a label sequence.
 
         Negate it for the usual training loss.
 
         Args:
-            unary: Unary potentials of shape ``(T, K)``, ``T >= 1``.
-            y: Label sequence of shape ``(T,)`` with entries in ``[0, K)``.
+            unary: Unary potentials φ ∈ ℝ^(T×K), with T ≥ 1.
+            y: Label sequence y ∈ {0, …, K-1}^T.
 
         Returns:
-            Scalar log-probability, ``score(y) - log_partition(unary)``.
+            The scalar log-probability, score(y) − log Z.
 
         Examples:
             >>> import jax.numpy as jnp, jax.random as jr
@@ -171,17 +181,25 @@ class LinearChainCRF(eqx.Module):
             ... )
             >>> bool(abs(total - 1.0) < 1e-5)
             True
+
+            Batch of label sequences with `vmap` over `y`:
+
+            >>> import jax
+            >>> ys = jnp.array([[0, 1, 2, 0], [2, 2, 2, 2]])
+            >>> lp = jax.vmap(crf.log_prob, in_axes=(None, 0))(unary, ys)
+            >>> lp.shape
+            (2,)
         """
         return self._score(unary, y) - self.log_partition(unary)
 
     def viterbi(self, unary: Float[Array, "T K"]) -> Int[Array, " T"]:
-        r"""MAP label sequence $\arg\max_y p(y_{1:T} \mid h_{1:T})$.
+        """MAP label sequence argmax_y p(y₁:T | h₁:T).
 
         Args:
-            unary: Unary potentials of shape ``(T, K)``, ``T >= 1``.
+            unary: Unary potentials φ ∈ ℝ^(T×K), with T ≥ 1.
 
         Returns:
-            Integer label sequence of shape ``(T,)``.
+            The integer label sequence y ∈ {0, …, K-1}^T.
 
         Examples:
             >>> import jax.numpy as jnp, jax.random as jr
@@ -191,24 +209,33 @@ class LinearChainCRF(eqx.Module):
             >>> unary = jnp.array([[0.0, 2.0, 1.0], [3.0, 0.0, 1.0]])
             >>> crf.viterbi(unary).tolist()
             [1, 0]
+            >>> # A single step returns its own argmax.
+            >>> crf.viterbi(jnp.array([[0.0, 0.0, 5.0]])).tolist()
+            [2]
         """
 
         def step(
             delta: Float[Array, " K"], phi: Float[Array, " K"]
         ) -> tuple[Float[Array, " K"], Int[Array, " K"]]:
-            # δ_{t+1}(j) = φ_{t+1}(j) + max_i [δ_t(i) + ψ(i, j)]; keep the argmax.
-            scores = delta[:, None] + self.pairwise
-            return phi + jnp.max(scores, axis=0), jnp.argmax(scores, axis=0)
+            # δₜ₊₁(j) = φₜ₊₁(j) + maxᵢ [δₜ(i) + ψ(i, j)]; keep the argmax.
+            scores = einx.add("i, i j -> i j", delta, self.pairwise)
+            best = einx.max("[i] j -> j", scores)
+            backptr = einx.argmax("[i] j -> j", scores)
+            return phi + best, backptr
 
         delta, backptrs = jax.lax.scan(step, unary[0], unary[1:])
+        # y_{T-1} = argmaxⱼ δ_{T-1}(j)
         last = jnp.argmax(delta)
 
         def backtrace(
             nxt: Int[Array, ""], bp: Int[Array, " K"]
         ) -> tuple[Int[Array, ""], Int[Array, ""]]:
+            # yₜ = bpₜ₊₁[yₜ₊₁]
             prev = bp[nxt]
             return prev, prev
 
-        # Walk the pointers back from step T-1; `prevs` holds labels 0 … T-2.
+        # The reverse scan walks the pointers back from step T-1, so `prevs`
+        # holds labels 0 … T-2.
         _, prevs = jax.lax.scan(backtrace, last, backptrs, reverse=True)
-        return jnp.concatenate([prevs, last[None]])
+        # y = (y₀, …, y_{T-2}, y_{T-1})
+        return jnp.concatenate([prevs, einx.id("-> 1", last)])

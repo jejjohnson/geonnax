@@ -1,12 +1,10 @@
-r"""Mixture-density-network output head (Bishop, 1994).
+"""Mixture-density-network output head (Bishop, 1994).
 
-`MixtureOfGaussiansDenseHead` turns a feature vector into the parameters of a
-diagonal-covariance Gaussian mixture — gate weights, means, and log standard
-deviations. It returns *parameters*, not a distribution object, so the head
-stays free of any probabilistic-framework dependency; construct the mixture
-downstream (e.g. ``numpyro.distributions.MixtureSameFamily``).
-
-The Bayesian variant — priors on the projection weights — lives downstream.
+`MixtureOfGaussiansDenseHead` maps a feature vector to the gate weights, means
+and log standard deviations of a diagonal Gaussian mixture. It returns
+parameters rather than a distribution object, so the head has no
+probabilistic dependency; the mixture is built downstream, for example with
+`numpyro.distributions.MixtureSameFamily`.
 """
 
 from __future__ import annotations
@@ -18,42 +16,55 @@ from jaxtyping import Array, Float, PRNGKeyArray
 
 
 class MixtureOfGaussiansDenseHead(eqx.Module):
-    r"""Deterministic mixture-density-network output head.
+    """Deterministic mixture-density-network output head.
 
-    For a feature vector $x \in \mathbb{R}^d$ and $K$ components the head
-    parameterises
+    For a feature vector `x ∈ ℝ^d` and `K` components the head parameterises
 
-    $$
-    p(y \mid x) = \sum_{k=1}^{K} \pi_k(x)\,
-    \mathcal{N}\!\bigl(y \mid \mu_k(x), \Sigma_k(x)\bigr),
-    $$
+        p(y | x) = ∑ₖ₌₁ᴷ πₖ(x) 𝒩(y | μₖ(x), Σₖ(x)),
 
-    with $\pi(x) = \mathrm{softmax}(W_\pi x + b_\pi)$,
-    $\mu_k(x) = W_{\mu,k} x + b_{\mu,k}$, and
-    $\log \sigma_k(x) = W_{\sigma,k} x + b_{\sigma,k}$. Covariances are
-    diagonal, $\Sigma_k = \mathrm{diag}(\sigma_k^2)$; full covariance is out
-    of scope for now.
+    with `π(x) = softmax(W_π x + b_π)`, `μₖ(x) = W_{μ,k} x + b_{μ,k}` and
+    `log σₖ(x) = W_{σ,k} x + b_{σ,k}`. The covariances are diagonal,
+    `Σₖ = diag(σₖ²)`; full covariance is out of scope for now.
 
     Each component owns independent mean and log-scale projections, matching
     the Edward2 `MixtureOfGaussiansDense` layout.
 
-    Attributes:
-        pi_proj: Gate projection, ``in_features -> num_components``.
-        mu_projs: Per-component mean projections, ``in_features -> num_outputs``.
-        log_sigma_projs: Per-component log-scale projections.
-        in_features: Input feature dimension $d$.
-        num_components: Number of mixture components $K$.
-        num_outputs: Output dimension $D$.
+    Args:
+        pi_proj: Gate projection, `in_features → num_components`.
+        mu_projs: Per-component mean projections, `in_features → num_outputs`.
+        log_sigma_projs: Per-component log-scale projections, with the same
+            shapes as `mu_projs`.
+        in_features: Input feature dimension `d`.
+        num_components: Number of mixture components `K`.
+        num_outputs: Output dimension `D`.
 
     Examples:
-        >>> import jax.numpy as jnp, jax.random as jr
+        Gates, means and log scales for a 64-feature input and 5 components:
+
+        >>> import jax, jax.numpy as jnp, jax.random as jr
         >>> from geonnax.uncertainty import MixtureOfGaussiansDenseHead
         >>> head = MixtureOfGaussiansDenseHead.init(64, 5, 1, key=jr.PRNGKey(0))
         >>> pi, mu, log_sigma = head(jnp.ones(64))
         >>> pi.shape, mu.shape, log_sigma.shape
         ((5,), (5, 1), (5, 1))
-        >>> bool(jnp.abs(pi.sum() - 1.0) < 1e-6)  # gates are normalised
+
+        The gates are softmax-normalised, so they sum to one:
+
+        >>> bool(jnp.abs(pi.sum() - 1.0) < 1e-6)
         True
+
+        The edge case of one component gives a single gate equal to one:
+
+        >>> single = MixtureOfGaussiansDenseHead.init(4, 1, 2, key=jr.PRNGKey(0))
+        >>> pi_single, _, _ = single(jnp.ones(4))
+        >>> pi_single.shape, bool(jnp.allclose(pi_single, 1.0))
+        ((1,), True)
+
+        Composition with `vmap` over a batch of features:
+
+        >>> batch = jax.vmap(head)(jnp.ones((7, 64)))
+        >>> [a.shape for a in batch]
+        [(7, 5), (7, 5, 1), (7, 5, 1)]
     """
 
     pi_proj: eqx.nn.Linear
@@ -72,22 +83,23 @@ class MixtureOfGaussiansDenseHead(eqx.Module):
         *,
         key: PRNGKeyArray,
     ) -> MixtureOfGaussiansDenseHead:
-        """Build the gate projection plus per-component mean / log-scale heads.
+        """Build the gate projection plus per-component mean and log-scale heads.
 
         Args:
-            in_features: Input feature dimension $d$; must be > 0.
-            num_components: Number of components $K$; must be > 0.
-            num_outputs: Output dimension $D$; must be > 0.
-            key: PRNG key, split across the ``2 * num_components + 1``
-                projections.
+            in_features: Input feature dimension `d`, which must be positive.
+            num_components: Number of components `K`, which must be positive.
+            num_outputs: Output dimension `D`, which must be positive.
+            key: PRNG key, split across the `2K + 1` projections.
 
         Returns:
             The initialised head.
 
         Raises:
-            ValueError: If any of the three dimensions is non-positive.
+            ValueError: If any of the three dimensions is not positive.
 
         Examples:
+            One mean and one log-scale projection per component:
+
             >>> import jax.random as jr
             >>> from geonnax.uncertainty import MixtureOfGaussiansDenseHead
             >>> head = MixtureOfGaussiansDenseHead.init(8, 3, 2, key=jr.PRNGKey(0))
@@ -125,29 +137,33 @@ class MixtureOfGaussiansDenseHead(eqx.Module):
         Float[Array, "K D"],
         Float[Array, "K D"],
     ]:
-        r"""Map a feature vector to $(\pi, \mu, \log\sigma)$.
+        """Map a feature vector to the mixture parameters `(π, μ, log σ)`.
 
         Args:
-            x: Feature vector of shape ``(in_features,)``.
+            x: Feature vector `x ∈ ℝ^d`.
 
         Returns:
-            Tuple ``(pi, mu, log_sigma)`` with shapes ``(K,)``, ``(K, D)``,
-            ``(K, D)``. ``pi`` is softmax-normalised; ``log_sigma`` is
-            unconstrained — exponentiate it to get the standard deviations.
+            The tuple `(π, μ, log σ)`, with `π` of length `K`, and `μ` and
+            `log σ` of shape `K × D`. `π` is softmax-normalised; `log σ` is
+            unconstrained, so exponentiate it to get the standard deviations.
 
         Examples:
+            A batch of features with `vmap`, one head call per row:
+
             >>> import jax, jax.numpy as jnp, jax.random as jr
             >>> from geonnax.uncertainty import MixtureOfGaussiansDenseHead
             >>> head = MixtureOfGaussiansDenseHead.init(4, 3, 2, key=jr.PRNGKey(0))
             >>> pi, mu, log_sigma = head(jnp.ones(4))
             >>> pi.shape, mu.shape, log_sigma.shape
             ((3,), (3, 2), (3, 2))
-            >>> # vmap for a batch of features
             >>> batched = jax.vmap(head)(jnp.ones((7, 4)))
             >>> [a.shape for a in batched]
             [(7, 3), (7, 3, 2), (7, 3, 2)]
         """
+        # π = softmax(W_π x + b_π)
         pi = jax.nn.softmax(self.pi_proj(x))
+        # μₖ = W_{μ,k} x + b_{μ,k}
         mu = jnp.stack([proj(x) for proj in self.mu_projs])
+        # log σₖ = W_{σ,k} x + b_{σ,k}
         log_sigma = jnp.stack([proj(x) for proj in self.log_sigma_projs])
         return pi, mu, log_sigma
