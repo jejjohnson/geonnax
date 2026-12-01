@@ -57,9 +57,11 @@ grouped by module.
    - `sin(ω (W x + b))` layers or SIREN uniform inits → `geonnax.SIREN`,
      `geonnax.SirenDense`, `geonnax.siren_W_limit`; Fourier / Gabor filter
      networks → `geonnax.FourierNet`, `geonnax.GaborNet`;
-   - FiLM `γ(z) ⊙ h + β(z)`, concat conditioning, a hypernetwork →
-     `geonnax.AffineModulation`, `geonnax.ConcatConditioner`,
-     `geonnax.HyperLinear`, `geonnax.ConditionedINR`, `geonnax.HyperSIREN`;
+   - FiLM `γ(c) ⊙ h + β(c)`, concat conditioning, a hypernetwork layer →
+     `gauss_flows_maps.conditioning.AffineModulation`, `ConcatConditioner`,
+     `HyperLinear`; a field conditioned on a code, or a SIREN whose weights
+     a hypernetwork generates → `geonnax.ConditionedINR`,
+     `geonnax.HyperSIREN`;
    - degree / radian conversion, lon/lat → xyz, `[cos θ, sin θ]` encodings,
      lon/lat rescaling, a lat/lon/day-of-year context vector →
      `geonnax.encoders` functions, `geonnax.SphericalHarmonicEncoder`,

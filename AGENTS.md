@@ -38,7 +38,7 @@ New maths goes to functax, not here.
 | `geonnax.backbones` | `backbones/` (`_unet`, `_nested_unet`) | `UNet` (alias `XUNet`), `Stage`, `NestedResidualUNet` |
 | `geonnax.layers` | `layers/` (one file per family, `_primitives` for the shared building helpers) | `StandardizedConv`, `Downsample` / `Upsample`, `band_limited_resize` / `AntiAliasedActivation`, the blocks, `GlobalResponseNorm`, `SpectralNormalization`, attention (`Attention`, `LinearAttention`, `WindowedAttention`, `WaveletAttention`), `SpectralConv` + factorized weights, the basis, spherical and wavelet convolutions, `dwt` / `idwt` |
 | `geonnax.encoders` | `encoders/` (`_coordinates`, `_context`, `_fourier`, `_slepian`, `_preprocessing`) | lon/lat helpers (`lonlat_scale`, `cyclic_encode`, `spherical_harmonic_encode`) and their modules, `GeoContextEncoder`, `GaussianFourierEncoder`, `OrthogonalRandomFeatures`, the Slepian encoders, `interaction_features`, `standardize` / `unstandardize` |
-| `geonnax.conditioning` | `conditioning/` (`_conditioners`, `_inr`) | `ConcatConditioner`, `AffineModulation` = `FiLM`, `HyperLinear`, `ConditionedINR`, `HyperSIREN` |
+| `geonnax.conditioning` | `conditioning/` (`_inr`) | `ConditionedINR`, `HyperSIREN` and its `GeneratedSiren`, built on the conditioners of `gauss_flows_maps.conditioning` |
 | `geonnax.uncertainty` | `uncertainty/` (`_sngp`, `_vssgp`, `_ensemble`, `_heteroscedastic`, `_mixture`, `_crf`, `_ncp`) | the SNGP head and its Laplace covariance, the deep VSSGP core, BatchEnsemble layers, heteroscedastic heads and `GaussianRegressionHead`, the mixture-density head, a linear-chain CRF, NCP — each the deterministic half of a probabilistic layer pyrox builds |
 
 Shared helpers live once, at rank 0: argument checks and dtype coercion in `_src/_checks.py`, initialisers and key splitting in `_src/_init.py`.
@@ -57,8 +57,8 @@ A `_src` file never imports a public module.
 - **No kernels.** Kernel objects, spectral densities and kernel-aware feature
   maps live in kernellib (and `pyrox_gp`); geonnax returns kernel-free
   geometry (eigenvalues, centres and widths, frequency matrices).
-- **Runtime dependencies** are jax, equinox, jaxtyping, einx, einops and
-  functax (`pyproject.toml`, pinned by git tag); NumPy (a jax dependency) is used only for eager,
+- **Runtime dependencies** are jax, equinox, jaxtyping, einx, einops,
+  functax and gauss-flows-maps (`pyproject.toml`, pinned by git); NumPy (a jax dependency) is used only for eager,
   construction-time tables. No new runtime dependency without discussion.
 
 ## What geonnax is built on
@@ -70,9 +70,7 @@ A `_src` file never imports a public module.
 | **einx** | Named-axis contractions, transposes, broadcasts and reductions (`einx.dot`, `einx.id`, `einx.sum`, `einx.subtract`, …) | The house style for every reduction, transpose, broadcast and reshape of a dense array: no `axis=`, `.T`, `.reshape` or `None` index in `_src` (`tests/test_code_style.py`). A line that cannot use einx (a reshape into a grid of varying rank, a concatenation of a Python list) carries a `# not einx: <reason>` comment above its statement. |
 | **jaxtyping** | Shape annotations (`Float[Array, "C *spatial"]`) | Annotate every public array argument and return; ruff ignores `F722` / `F821` / `UP037` in `src/` and `tests/` for them. |
 
-From the GeoML stack, geonnax builds only on **functax**, which holds the
-bases, sphere grids and frames, field derivatives and transforms; import them
-from their functax family module.
+From the stack, geonnax builds only on two Core packages: **functax**, which holds the bases, sphere grids and frames, field derivatives and transforms (import them from their functax family module), and **gauss-flows-maps**, whose `gauss_flows_maps.conditioning` holds the conditioners (`AbstractConditioner`, `ConcatConditioner`, `AffineModulation`, `HyperLinear`) that `ConditionedINR` and `HyperSIREN` are built from (jejjohnson/geonnax#205).
 
 ## Reuse before you write
 
@@ -100,7 +98,7 @@ exists:
    submodules (`tests/test_capabilities.py`); the deliberate exceptions are
    listed with a reason in `ALLOWED_SHARED_NAMES` in
    `scripts/capabilities.py`. Short aliases of a model (`FNO` /
-   `FourierNeuralOperator`, `FiLM` / `AffineModulation`) bind the same object.
+   `FourierNeuralOperator`) bind the same object.
 
 | You are about to write… | Use instead |
 |---|---|
@@ -115,7 +113,7 @@ exists:
 | Degrees → radians, lon/lat → unit sphere, cyclic sin/cos | `geonnax.encoders` functions and `functax.geometry.lonlat_to_unit`; as modules `geonnax.Deg2Rad`, `Cartesian3DEncoder`, `CyclicEncoder`, `SphericalHarmonicEncoder`, `GeoContextEncoder` |
 | `cos(xW/ℓ)`, `sin(xW/ℓ)` random features, orthogonal frequency blocks | `functax.basis.features.rff_forward`, `rff_cosine_forward`; `geonnax.orthogonal_blocks`, `OrthogonalRandomFeatures` |
 | A SIREN layer or its `U(-a, a)` init | `geonnax.SirenDense`, `SIREN`, `siren_W_limit`, `build_siren_specs` |
-| FiLM / concat / hypernetwork conditioning | `geonnax.AffineModulation` (`FiLM`), `ConcatConditioner`, `HyperLinear`, `ConditionedINR`, `HyperSIREN` |
+| FiLM / concat / hypernetwork conditioning | `gauss_flows_maps.conditioning.AffineModulation`, `ConcatConditioner`, `HyperLinear`; for a conditioned field `geonnax.ConditionedINR`, `HyperSIREN` |
 | Spectral normalisation, power iteration | `geonnax.SpectralNormalization` |
 | A mean plus input-dependent log σ regression head | `geonnax.GaussianRegressionHead` |
 | An SNGP head, an EMA Laplace precision | `geonnax.RandomFeatureGaussianProcess`, `LaplaceRandomFeatureCovariance` |
@@ -261,7 +259,7 @@ agent can read and follow them):
 | Add a basis or feature transform (it goes to functax; the recipe routes it there) | `add-basis` |
 | Add a coordinate encoder or lon/lat helper (`encoders`) | `add-encoder` |
 | Add the deterministic core of an uncertainty-aware layer (random features, GP heads, spectral norm, ensembles, output heads) | `add-uncertainty-core` |
-| Add a conditioner or a conditioned INR (`conditioning`) | `add-conditioner` |
+| Add a conditioned INR (`conditioning`); a new conditioner goes to `gauss_flows_maps.conditioning` | `add-conditioned-inr` |
 | Add or update an example notebook | `add-notebook` |
 | Verify before a PR | `pre-pr-check` |
 | Review a change | `geonnax-review` (+ the read-only `.claude/agents/reuse-reviewer.md` and `numerics-reviewer.md`) |

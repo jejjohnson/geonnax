@@ -3,18 +3,18 @@
 from __future__ import annotations
 
 import math
+from typing import Literal
 
 import equinox as eqx
 import jax.numpy as jnp
 import jax.random as jr
+from gauss_flows_maps.conditioning import AbstractConditioner, HyperLinear
 from jaxtyping import Array, Float, PRNGKeyArray
 
-from geonnax._src.conditioning._conditioners import (
-    AbstractConditioner,
-    ConditionedMode,
-    HyperLinear,
-)
 from geonnax._src.fields._siren import SIREN, siren_W_limit
+
+
+ConditionedMode = Literal["input", "feature"]
 
 
 class ConditionedINR(eqx.Module):
@@ -22,18 +22,18 @@ class ConditionedINR(eqx.Module):
 
     Given an `inner` network that exposes a `layers` sequence, as `SIREN` does, the
     module runs the inner forward pass and inserts a conditioner after each layer
-    except the readout.
+    except the readout. The conditioners are those of `gauss_flows_maps.conditioning`.
 
     Algorithm:
         For `mode="feature"` (the default):
 
         1. Set `h ← x`.
-        2. For each non-readout layer `ℓ`, set `h ← layer_ℓ(h)`, then `h ← c_ℓ(h, z)`.
+        2. For each non-readout layer `ℓ`, set `h ← layer_ℓ(h)`, then `h ← g_ℓ(h, c)`.
         3. Return the readout `y = layer_L(h)`, which is not conditioned.
 
         For `mode="input"`, which suits inner networks with no `layers` sequence:
 
-        1. Set `x ← c(x, z)` with a single head conditioner.
+        1. Set `x ← g(x, c)` with a single head conditioner.
         2. Return `y = inner(x)`.
 
     Args:
@@ -51,7 +51,8 @@ class ConditionedINR(eqx.Module):
 
         >>> import jax.random as jr, jax.numpy as jnp
         >>> from geonnax import SIREN
-        >>> from geonnax.conditioning import AffineModulation, ConditionedINR
+        >>> from gauss_flows_maps.conditioning import AffineModulation
+        >>> from geonnax.conditioning import ConditionedINR
         >>> key = jr.key(0)
         >>> inner = SIREN.init(2, 32, 1, depth=4, key=key)
         >>> wrapped = ConditionedINR.init(
@@ -70,7 +71,7 @@ class ConditionedINR(eqx.Module):
         >>> head(jnp.zeros(2), jnp.zeros(4)).shape
         (1,)
 
-        Composition with `vmap` over a batch of pairs `(x, z)`:
+        Composition with `vmap` over a batch of pairs `(x, c)`:
 
         >>> import jax
         >>> jax.vmap(wrapped)(jnp.zeros((5, 2)), jnp.zeros((5, 4))).shape
@@ -98,8 +99,8 @@ class ConditionedINR(eqx.Module):
         Args:
             inner: Inner network. It must have a `layers` sequence for
                 `mode="feature"`, and can be any callable for `mode="input"`.
-            conditioner_cls: One of `ConcatConditioner`, `AffineModulation` or
-                `HyperLinear`.
+            conditioner_cls: One of the classes of `gauss_flows_maps.conditioning`:
+                `ConcatConditioner`, `AffineModulation` or `HyperLinear`.
             cond_dim: Context dimension `K`, passed to each conditioner.
             key: PRNG key, split once for each conditioner.
             mode: `"feature"` for per-layer modulation (the default), or `"input"`
@@ -172,28 +173,31 @@ class ConditionedINR(eqx.Module):
     def __call__(
         self,
         x: Float[Array, " D_in"],
-        z: Float[Array, " K"],
+        c: Float[Array, " K"],
+        /,
     ) -> Float[Array, " D_out"]:
-        """Run the inner network with the conditioners applied to `z`.
+        """Run the inner network with the conditioners applied to the context `c`.
+
+        Both arguments are positional-only.
 
         Args:
             x: Input vector `x ∈ ℝ^(D_in)`.
-            z: Context vector `z ∈ ℝ^K`.
+            c: Context vector `c ∈ ℝ^K`.
 
         Returns:
             Output vector `y ∈ ℝ^(D_out)`.
 
         Raises:
-            ValueError: If `z` does not match `cond_dim`.
+            ValueError: If `c` does not match `cond_dim`.
         """
-        if z.shape[-1] != self.cond_dim:
+        if c.shape[-1] != self.cond_dim:
             raise ValueError(
-                f"z.shape[-1]={z.shape[-1]} does not match cond_dim={self.cond_dim}."
+                f"c.shape[-1]={c.shape[-1]} does not match cond_dim={self.cond_dim}."
             )
         if self.mode == "input":
             head = self.conditioners[0]
-            # x ← c(x, z)
-            x = head(x, z)
+            # x ← g(x, c)
+            x = head(x, c)
             # y = inner(x)
             return self.inner(x)  # ty: ignore[call-non-callable]
 
@@ -203,8 +207,8 @@ class ConditionedINR(eqx.Module):
         for i, layer in enumerate(layers[:-1]):
             # h ← layer_i(h)
             h = layer(h)
-            # h ← c_i(h, z)
-            h = self.conditioners[i](h, z)
+            # h ← g_i(h, c)
+            h = self.conditioners[i](h, c)
         # y = layer_L(h), the readout
         return layers[-1](h)
 
@@ -355,16 +359,19 @@ def HyperSIREN(
     first_omega: float = 30.0,
     hidden_omega: float = 30.0,
     c: float = 6.0,
-    init_scale: float = 0.1,
+    init_scale: float = 1.0,
 ) -> GeneratedSiren:
     """Build the NIF-style ShapeNet and ParameterNet composite.
 
     The composite generates the weights of a SIREN from a latent code,
     `z = P(μ)`, with each hidden layer `h_ℓ = sin(ω_ℓ (W_ℓ(z) h_{ℓ-1} + b_ℓ(z)))`.
     It builds a SIREN of the requested topology, then one `HyperLinear` generator per
-    layer. Each generator's `init_scale` is calibrated per Sitzmann regime, so the
-    expected magnitude of each generated `W` matches the half-width of Sitzmann's
-    `siren_W_limit` at init. Without this calibration the ShapeNet's pre-activation
+    layer (from `gauss_flows_maps.conditioning`). Each generator starts at its SIREN
+    layer's initial variance (hyperfan initialisation): Sitzmann's layer draws
+    `W ~ U(−a, a)` with `a = siren_W_limit(...)`, whose standard deviation is
+    `σ* = a/√3`, and the generator is passed `target_std = σ*`, so that, averaged
+    over codes with `𝔼[z_k²] = 1`, the generated `W` has standard deviation
+    `s σ*` for every `K`. Without this calibration the ShapeNet's pre-activation
     variance is wrong and training is unstable.
 
     Algorithm:
@@ -384,8 +391,9 @@ def HyperSIREN(
         first_omega: First-layer frequency `ω_1`.
         hidden_omega: Hidden-layer frequency `ω_ℓ`.
         c: SIREN Theorem-1 constant.
-        init_scale: Factor `s` applied on top of the per-regime calibration. The
-            default `0.1` matches NIF.
+        init_scale: Factor `s` on the generated weights' standard deviation. The
+            default `1` starts every generated layer at its SIREN layer's
+            initial variance.
 
     Returns:
         A composite that takes `(x, μ)` and runs the NIF forward pass.
@@ -397,6 +405,8 @@ def HyperSIREN(
         Pan, Brunton and Kutz (2023). Neural implicit flow. JMLR.
         Sitzmann, V., et al. (2020). Implicit neural representations with periodic
         activation functions. NeurIPS.
+        Chang, O., Flokas, L. and Lipson, H. (2020). Principled weight
+        initialization for hypernetworks. ICLR.
 
     Examples:
         Typical case, a two-layer network from three inputs to two outputs:
@@ -463,15 +473,16 @@ def HyperSIREN(
         layer_out = layer.out_features
         # a = Sitzmann's per-regime half-width of W
         regime_limit = siren_W_limit(layer.layer_type, layer_in, layer.omega, c)
-        # s = init_scale · a / √K, so the generated W has the regime's magnitude
-        per_layer_scale = init_scale * regime_limit / math.sqrt(max(cond_dim, 1))
+        # σ* = a/√3, the standard deviation of U(−a, a)
+        target_std = regime_limit / math.sqrt(3.0)
         hyper_layers.append(
             HyperLinear.init(
                 target_in=layer_in,
                 target_out=layer_out,
                 cond_dim=cond_dim,
                 key=hyper_keys[i],
-                init_scale=per_layer_scale,
+                target_std=target_std,
+                init_scale=init_scale,
             )
         )
     return GeneratedSiren(

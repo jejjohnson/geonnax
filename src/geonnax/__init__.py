@@ -21,8 +21,8 @@ Public modules, each a list of names whose code lives in ``geonnax._src``:
   normalisation layers, ``SpectralNormalization`` among them.
 - `geonnax.encoders` — coordinate, context, random Fourier and Slepian
   encoders, the lon/lat helpers and the preprocessing helpers.
-- `geonnax.conditioning` — conditioners, ``ConditionedINR`` and
-  ``HyperSIREN``.
+- `geonnax.conditioning` — ``ConditionedINR`` and ``HyperSIREN``, built on the
+  conditioners of ``gauss_flows_maps.conditioning``.
 - `geonnax.uncertainty` — SNGP and VSSGP cores, BatchEnsemble layers,
   heteroscedastic and mixture-density heads, NCP and a linear-chain CRF.
 
@@ -40,16 +40,7 @@ from geonnax import (
     uncertainty,
 )
 from geonnax.backbones import NestedResidualUNet, Stage, UNet, XUNet
-from geonnax.conditioning import (
-    AbstractConditioner,
-    AffineModulation,
-    ConcatConditioner,
-    ConditionedINR,
-    FiLM,
-    GeneratedSiren,
-    HyperLinear,
-    HyperSIREN,
-)
+from geonnax.conditioning import ConditionedINR, GeneratedSiren, HyperSIREN
 from geonnax.encoders import (
     Cartesian3DEncoder,
     CyclicEncoder,
@@ -170,8 +161,6 @@ __all__ = [
     "SFNO",
     "SIREN",
     "WNO",
-    "AbstractConditioner",
-    "AffineModulation",
     "AntiAliasedActivation",
     "Attention",
     "BasisSpectralConv",
@@ -181,7 +170,6 @@ __all__ = [
     "CNOResBlock",
     "CPTensor",
     "Cartesian3DEncoder",
-    "ConcatConditioner",
     "ConditionedINR",
     "ConvGRUCell",
     "ConvLSTMCell",
@@ -197,7 +185,6 @@ __all__ = [
     "Downsample",
     "FFTConv",
     "FNOBlock",
-    "FiLM",
     "FourierFilter",
     "FourierNet",
     "FourierNeuralOperator",
@@ -211,7 +198,6 @@ __all__ = [
     "GlobalResponseNorm",
     "HeteroscedasticHead",
     "HybridSphericalSlepianEncoder",
-    "HyperLinear",
     "HyperSIREN",
     "LaplaceRandomFeatureCovariance",
     "LayerNormEnsemble",
