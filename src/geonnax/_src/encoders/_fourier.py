@@ -1,9 +1,9 @@
 """Random Fourier encoders: orthogonal random features and Gaussian Fourier features.
 
-``orthogonal_blocks`` draws orthogonal frequency blocks, `OrthogonalRandomFeatures`
+`orthogonal_blocks` draws orthogonal frequency blocks, `OrthogonalRandomFeatures`
 is the fixed feature map built on them, and `GaussianFourierEncoder` draws its
-frequency matrix once in ``init``. The feature maps ``rff_forward`` and
-``rff_cosine_forward`` live in `functax.basis.features`.
+frequency matrix once in `init`. The feature maps `rff_forward` and
+`rff_cosine_forward` live in `functax.basis.features`.
 """
 
 from __future__ import annotations
@@ -29,17 +29,24 @@ def orthogonal_blocks(
     *,
     key: jax.Array,
 ) -> Float[Array, "D_in D_orf"]:
-    """Build the ORF frequency matrix as ``[Q_1 S_1, ..., Q_K S_K]``.
+    """Build the ORF frequency matrix `W = [Q₁S₁, …, Q_K S_K]`.
 
-    Each block is a Haar-orthogonal ``D x D`` matrix with its *columns*
-    scaled by independent chi-distributed magnitudes. The RFF forward uses
-    ``z = x @ W`` so columns of ``W`` carry the per-feature frequencies:
+    Each block is a Haar-orthogonal `D × D` matrix `Q_k` with its *columns*
+    scaled by independent chi-distributed magnitudes `S_k = diag(s_k)`. The RFF
+    forward uses `z = xᵀW`, so columns of `W` carry the per-feature frequencies:
     scaling columns (not rows) preserves the ORF construction where each
-    frequency vector is an orthogonal unit direction times its own chi
-    magnitude.
+    frequency vector is an orthogonal unit direction times its own chi magnitude.
 
-    The result has shape ``(D, n_blocks * D)`` — each Haar block
-    contributes ``D`` frequency columns.
+    The result has shape `(D, K·D)`, since each Haar block contributes `D`
+    frequency columns.
+
+    Args:
+        in_features: Input dimension `D`.
+        n_blocks: Number of Haar blocks `K`.
+        key: PRNG key for the Haar draws and the chi scales.
+
+    Returns:
+        The frequency matrix `W ∈ ℝ^(D×KD)`.
 
     Examples:
         >>> import jax.random as jr
@@ -47,41 +54,56 @@ def orthogonal_blocks(
         >>> W = orthogonal_blocks(3, 2, key=jr.PRNGKey(0))
         >>> W.shape
         (3, 6)
+
+        A single block of a one-dimensional input:
+
+        >>> orthogonal_blocks(1, 1, key=jr.PRNGKey(0)).shape
+        (1, 1)
+
+        Composition with `vmap` over a batch of keys:
+
+        >>> import jax
+        >>> keys = jr.split(jr.PRNGKey(0), 4)
+        >>> jax.vmap(lambda k: orthogonal_blocks(3, 2, key=k))(keys).shape
+        (4, 3, 6)
     """
     D = in_features
     blocks: list[Float[Array, "D_in D_in"]] = []
     for _ in range(n_blocks):
         key, k_qr, k_chi = jax.random.split(key, 3)
+        # G = Q R, keeping the orthogonal factor Q
         G = jax.random.normal(k_qr, (D, D))
         Q, _ = jnp.linalg.qr(G)
-        # Chi-distributed scale per column (sqrt of chi-squared with df=D).
-        chi = jnp.sqrt(jnp.sum(jax.random.normal(k_chi, (D, D)) ** 2, axis=-1))  # (D,)
-        blocks.append(Q * chi[None, :])
-    return jnp.concatenate(blocks, axis=-1)  # (D, n_blocks * D)
+        # s_i = √(∑ⱼ gᵢⱼ²), a chi draw with D degrees of freedom per column
+        chi = jnp.sqrt(einx.sum("d [m]", jax.random.normal(k_chi, (D, D)) ** 2))
+        # Q_k S_k, scaling each column of Q_k by its own magnitude
+        blocks.append(einx.multiply("d m, m -> d m", Q, chi))
+    # W = [Q₁S₁, …, Q_K S_K]; the list length is the block count, so einx cannot
+    # name the concatenation
+    return jnp.concatenate(blocks, axis=-1)
 
 
 class OrthogonalRandomFeatures(eqx.Module):
-    r"""Orthogonal Random Features (Yu et al., 2016) — variance-reduced RFF.
+    """Orthogonal Random Features (Yu et al., 2016), a variance-reduced RFF.
 
     Frequencies are drawn from blocks of Haar-orthogonal matrices scaled by
     independent chi-distributed magnitudes, giving the same RBF kernel
-    approximation as plain ``RBFFourierFeatures`` *in expectation* but
-    with provably lower variance for finite ``n_features``.
+    approximation as plain `RBFFourierFeatures` *in expectation* but with
+    provably lower variance for finite `n_features`.
 
-    Frozen at construction time — no priors, no SVI on ``W``. The frequency
-    matrix is built once from a ``key`` and stored as a static array.
-
-    Attributes:
-        in_features: Input dimension $D$.
-        n_features: Number of feature pairs. Must satisfy
-            ``n_features % in_features == 0`` so that ORF blocks tile cleanly.
-        lengthscale: Fixed kernel lengthscale (no prior; pass a value).
-        W: Pre-built frequency matrix of shape ``(in_features, n_features)``.
+    Frozen at construction time: no priors, no SVI on `W`. The frequency matrix
+    is built once from a `key` and stored as a static array.
 
     The feature map is the shared RFF map
-    $\phi(x) = \sqrt{1/D}\,[\cos(W^\top x/\ell),\,\sin(W^\top x/\ell)]$,
-    so calling the module on a ``(in_features,)`` vector yields a
-    ``(2 * n_features,)`` feature vector.
+    `φ(x) = √(1/F) [cos(Wᵀx/ℓ), sin(Wᵀx/ℓ)]`, with `F = n_features`, so calling
+    the module on an `(in_features,)` vector yields a `(2F,)` feature vector.
+
+    Args:
+        in_features: Input dimension `D`.
+        n_features: Number of feature pairs `F`. Must satisfy
+            `n_features % in_features == 0` so that ORF blocks tile cleanly.
+        lengthscale: Fixed kernel lengthscale `ℓ` (no prior; pass a value).
+        W: Pre-built frequency matrix of shape `(in_features, n_features)`.
 
     Examples:
         >>> import jax.numpy as jnp, jax.random as jr
@@ -89,6 +111,18 @@ class OrthogonalRandomFeatures(eqx.Module):
         >>> orf = OrthogonalRandomFeatures.init(4, 8, key=jr.PRNGKey(0))
         >>> orf(jnp.ones(4)).shape
         (16,)
+
+        A one-dimensional input with a single block:
+
+        >>> orf_1d = OrthogonalRandomFeatures.init(1, 3, key=jr.PRNGKey(0))
+        >>> orf_1d(jnp.ones(1)).shape
+        (6,)
+
+        Composition with `vmap` over a batch of points:
+
+        >>> import jax
+        >>> jax.vmap(orf)(jnp.ones((5, 4))).shape
+        (5, 16)
     """
 
     in_features: int = eqx.field(static=True)
@@ -107,8 +141,21 @@ class OrthogonalRandomFeatures(eqx.Module):
     ) -> OrthogonalRandomFeatures:
         """Build the frozen ORF frequency matrix and wrap it in the module.
 
-        ``n_features`` must be divisible by ``in_features`` so the
-        Haar-orthogonal blocks tile cleanly.
+        `n_features` must be divisible by `in_features` so the Haar-orthogonal
+        blocks tile cleanly.
+
+        Args:
+            in_features: Input dimension `D`.
+            n_features: Number of feature pairs `F`, a multiple of `D`.
+            key: PRNG key for the frequency matrix.
+            lengthscale: Fixed kernel lengthscale `ℓ`, which must be positive.
+
+        Returns:
+            A new `OrthogonalRandomFeatures` with its frequency matrix drawn.
+
+        Raises:
+            ValueError: If a size or the lengthscale is not positive, or if
+                `n_features` is not a multiple of `in_features`.
 
         Examples:
             >>> import jax.random as jr
@@ -139,7 +186,7 @@ class OrthogonalRandomFeatures(eqx.Module):
         )
 
     def __call__(self, x: Float[Array, " D_in"]) -> Float[Array, " D_rff"]:
-        r"""Map ``x`` to its ORF feature vector ``(2 * n_features,)``.
+        """Map `x` to its ORF feature vector `(2F,)`.
 
         Examples:
             >>> import jax.numpy as jnp, jax.random as jr
@@ -148,36 +195,31 @@ class OrthogonalRandomFeatures(eqx.Module):
             >>> orf(jnp.ones(2)).shape
             (8,)
         """
-        # (D_in,) -> (2 * n_features,)
+        # φ(x) = √(1/F) [cos(Wᵀx/ℓ), sin(Wᵀx/ℓ)]
         return _features.rff_forward(self.W, self.lengthscale, self.n_features, x)
 
 
 class GaussianFourierEncoder(eqx.Module):
-    r"""Gaussian random Fourier-feature positional encoding (Tancik et al., 2020).
+    """Gaussian random Fourier-feature positional encoding (Tancik et al., 2020).
 
-    $$
-    \gamma(x) = \big[\cos(2\pi B x),\ \sin(2\pi B x)\big],
-    \qquad B_{ij} \sim \mathcal{N}(0, \sigma^2),
-    $$
+    γ(x) = [cos(2πBx), sin(2πBx)],    B_ij ~ 𝒩(0, σ²)
 
-    with $B \in \mathbb{R}^{M \times D}$ drawn once in `init` and held as a
-    frozen leaf (read through `jax.lax.stop_gradient`). The scale $\sigma$
-    sets the bandwidth an MLP behind the encoding can fit: the induced neural
-    tangent kernel is stationary with spectral density
-    $\approx \mathcal{N}(0, \sigma^2)$ in frequency, so a larger $\sigma$
-    resolves finer structure and overfits noise sooner. Inputs should be
-    rescaled to roughly unit range first (for example with `LonLatScale`).
+    with `B ∈ ℝ^(M×D)` drawn once in `init` and held as a frozen leaf (read
+    through `jax.lax.stop_gradient`). The scale `σ` sets the bandwidth an MLP
+    behind the encoding can fit: the induced neural tangent kernel is stationary
+    with spectral density `≈ 𝒩(0, σ²)` in frequency, so a larger `σ` resolves
+    finer structure and overfits noise sooner. Inputs should be rescaled to
+    roughly unit range first (for example with `LonLatScale`).
 
     Unlike `OrthogonalRandomFeatures`, which approximates a kernel with a
-    lengthscale and a $1/\sqrt{M}$ factor, this is an unnormalised positional
-    encoding for coordinate networks. It shares the feature map: the forward
-    is $\sqrt{M}\,$`rff_forward`$(B^\top, \ell = 1/(2\pi), M, x)$.
+    lengthscale and a `1/√M` factor, this is an unnormalised positional encoding
+    for coordinate networks. It shares the feature map: the forward is
+    `√M · rff_forward(Bᵀ, ℓ = 1/(2π), M, x)`.
 
-    Attributes:
-        B: Frequency matrix, shape ``(num_frequencies, in_features)``; frozen.
-        in_features: Input dimension $D$.
-        num_frequencies: Number of frequencies $M$; the output has $2M$
-            entries.
+    Args:
+        B: Frequency matrix, shape `(num_frequencies, in_features)`; frozen.
+        in_features: Input dimension `D`.
+        num_frequencies: Number of frequencies `M`; the output has `2M` entries.
 
     References:
         Tancik, M., et al. (2020). Fourier features let networks learn high
@@ -189,6 +231,15 @@ class GaussianFourierEncoder(eqx.Module):
         >>> enc = GaussianFourierEncoder.init(3, 64, sigma=10.0, key=jr.PRNGKey(0))
         >>> enc(jnp.array([0.1, 0.2, 0.3])).shape
         (128,)
+
+        A one-dimensional input with two frequencies:
+
+        >>> enc_1d = GaussianFourierEncoder.init(1, 2, sigma=1.0, key=jr.PRNGKey(0))
+        >>> enc_1d(jnp.zeros(1)).shape
+        (4,)
+
+        Composition with `vmap` over a batch of points:
+
         >>> jax.vmap(enc)(jnp.zeros((5, 3))).shape
         (5, 128)
     """
@@ -206,19 +257,19 @@ class GaussianFourierEncoder(eqx.Module):
         *,
         key: PRNGKeyArray,
     ) -> GaussianFourierEncoder:
-        """Draw the frequency matrix B ~ N(0, σ²) once.
+        """Draw the frequency matrix `B ~ 𝒩(0, σ²)` once.
 
         Args:
-            in_features: Input dimension (``>= 1``).
-            num_frequencies: Number of frequencies $M$ (``>= 1``).
-            sigma: Standard deviation of the frequencies (``> 0``).
-            key: PRNG key for $B$.
+            in_features: Input dimension `D` (`>= 1`).
+            num_frequencies: Number of frequencies `M` (`>= 1`).
+            sigma: Standard deviation `σ` of the frequencies (`> 0`).
+            key: PRNG key for `B`.
 
         Returns:
             A new `GaussianFourierEncoder`.
 
         Raises:
-            ValueError: If a size is below 1 or ``sigma`` is not positive.
+            ValueError: If a size is below 1 or `sigma` is not positive.
         """
         if in_features < 1 or num_frequencies < 1:
             raise ValueError(
@@ -232,26 +283,28 @@ class GaussianFourierEncoder(eqx.Module):
 
     @property
     def num_features(self) -> int:
-        """Output width, ``2 * num_frequencies``."""
+        """Output width, `2M`."""
         return 2 * self.num_frequencies
 
     def __call__(self, x: Float[Array, " D"]) -> Float[Array, " two_M"]:
         """Encode one point.
 
         Args:
-            x: Input of shape ``(in_features,)``.
+            x: Input of shape `(in_features,)`.
 
         Returns:
-            ``[cos(2πBx), sin(2πBx)]``, shape ``(2 * num_frequencies,)``.
+            `[cos(2πBx), sin(2πBx)]`, shape `(2M,)`.
 
         Raises:
-            ValueError: If ``x`` is not of shape ``(in_features,)``.
+            ValueError: If `x` is not of shape `(in_features,)`.
 
         Examples:
+            At the origin `cos(0) = 1` and `sin(0) = 0`, so the cosine half is all ones:
+
             >>> import jax.numpy as jnp, jax.random as jr
             >>> from geonnax import GaussianFourierEncoder
             >>> enc = GaussianFourierEncoder.init(2, 4, sigma=1.0, key=jr.PRNGKey(0))
-            >>> (enc(jnp.zeros(2)) + 0.0).tolist()  # cos(0) = 1, sin(0) = 0
+            >>> (enc(jnp.zeros(2)) + 0.0).tolist()
             [1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0]
         """
         if x.shape != (self.in_features,):
@@ -263,9 +316,11 @@ class GaussianFourierEncoder(eqx.Module):
         # The phase reaches tens of radians, so it is formed in at least
         # float32 (half precision would ruin it) and cast back afterwards.
         work = jnp.promote_types(x.dtype, jnp.float32)
+        # Wᵀ = Bᵀ, frozen so no gradient flows into the frequencies
         W = einx.id("m d -> d m", jax.lax.stop_gradient(self.B).astype(work))
-        # The shared map is sqrt(1/M)·[cos(xW/ℓ), sin(xW/ℓ)]; ℓ = 1/(2π) gives the
-        # 2πBx phase, and the sqrt(M) undoes its kernel-approximation scaling.
         m = self.num_frequencies
+        # φ(x) = √(1/M) [cos(Wᵀx/ℓ), sin(Wᵀx/ℓ)] with ℓ = 1/(2π), so Wᵀx/ℓ = 2πBx
+        # The √M below undoes the 1/√M kernel scaling of the shared map.
         feats = rff_forward(W, 1.0 / (2.0 * jnp.pi), m, x.astype(work))
+        # γ(x) = √M φ(x)
         return (jnp.sqrt(jnp.asarray(m, dtype=work)) * feats).astype(x.dtype)
