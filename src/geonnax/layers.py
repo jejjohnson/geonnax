@@ -8,8 +8,8 @@ leading channel axis and ``num_spatial_dims`` trailing spatial axes — shape
 
 The layers, by family:
 
-- convolution and resampling: `StandardizedConv`, `LocalConv`, `Downsample`, `Upsample`,
-  `band_limited_resize`, `AntiAliasedActivation`;
+- convolution and resampling: `StandardizedConv`, `LocalConv`, `FFTConv`,
+  `Downsample`, `Upsample`, `band_limited_resize`, `AntiAliasedActivation`;
 - blocks and normalisation: `Block`, `ResnetBlock`, `ConvNeXtBlock`,
   `SqueezeExcitation`, `GlobalResponseNorm`, `SpectralNormalization`;
 - recurrent cells: `ConvLSTMCell` with `ConvLSTMState`, `ConvGRUCell` and
@@ -51,6 +51,7 @@ from geonnax._src.layers._factorized import (
     TuckerTensor,
     init_factorized_tensor,
 )
+from geonnax._src.layers._fft_conv import FFTConv
 from geonnax._src.layers._local_conv import LocalConv
 from geonnax._src.layers._norm import GlobalResponseNorm
 from geonnax._src.layers._recurrent import (
@@ -80,6 +81,7 @@ __all__ = [
     "ConvNeXtBlock",
     "DenseTensor",
     "Downsample",
+    "FFTConv",
     "Factorization",
     "GlobalResponseNorm",
     "LinearAttention",

@@ -17,6 +17,10 @@ example; `jax.vmap` over a batch.
 
 ::: geonnax.layers.LocalConv
 
+`FFTConv` computes the same "same" convolution as `equinox.nn.Conv` through the FFT, with each axis zero-padded or periodic. Its cost hardly depends on the kernel size, so it pays off for wide kernels.
+
+::: geonnax.layers.FFTConv
+
 ## Band-limited resampling & anti-aliased activation
 
 `Downsample` / `Upsample` rearrange pixels into channels; these change the
