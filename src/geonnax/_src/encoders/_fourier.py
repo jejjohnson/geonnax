@@ -78,8 +78,8 @@ def orthogonal_blocks(
         chi = jnp.sqrt(einx.sum("d [m]", jax.random.normal(k_chi, (D, D)) ** 2))
         # Q_k S_k, scaling each column of Q_k by its own magnitude
         blocks.append(einx.multiply("d m, m -> d m", Q, chi))
-    # W = [Q₁S₁, …, Q_K S_K]; the list length is the block count, so einx cannot
-    # name the concatenation
+    # W = [Q₁S₁, …, Q_K S_K]
+    # not einx: the blocks are a Python list whose length is the block count
     return jnp.concatenate(blocks, axis=-1)
 
 

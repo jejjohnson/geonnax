@@ -27,13 +27,13 @@ def _window_partition(x: Array, window: int) -> tuple[Array, tuple[int, ...]]:
     interleaved = [c]
     for n in counts:
         interleaved += [n, window]
-    # the number of axes varies with d, so einx cannot name them here
+    # not einx: the number of axes varies with d
     x = x.reshape(interleaved)
     # window counts first, intra-window positions after them
     n_axes = [1 + 2 * i for i in range(d)]
     w_axes = [2 + 2 * i for i in range(d)]
     x = jnp.transpose(x, [0, *n_axes, *w_axes])
-    # the rank varies with d, so the flattening stays a reshape
+    # not einx: the rank varies with d
     return x.reshape(c, math.prod(counts), window**d), counts
 
 
@@ -41,7 +41,7 @@ def _window_merge(x: Array, counts: tuple[int, ...], window: int) -> Array:
     """Invert `_window_partition`, returning a channel-first field."""
     c = x.shape[0]
     d = len(counts)
-    # the rank varies with d, so the unflattening stays a reshape
+    # not einx: the rank varies with d
     x = x.reshape([c, *counts, *([window] * d)])
     # interleave each window count with its intra-window position again
     perm = [0]
@@ -49,6 +49,7 @@ def _window_merge(x: Array, counts: tuple[int, ...], window: int) -> Array:
         perm += [1 + i, 1 + d + i]
     x = jnp.transpose(x, perm)
     spatial = [n * window for n in counts]
+    # not einx: the rank varies with d
     return x.reshape(c, *spatial)
 
 
@@ -155,23 +156,22 @@ class Attention(eqx.Module):
         spatial = x.shape[1:]
         # h = Norm(x)
         h = self.norm(x)
-        # [q, k, v] = W_qkv h, split into heads
-        # the spatial axes flatten into one sequence axis of varying rank,
-        # which einx cannot name
-        qkv = self.to_qkv(h).reshape(3, self.heads, self.dim_head, -1)
+        # [q, k, v] = W_qkv h, split into heads over the flattened positions
+        qkv = einx.id("(t h d) ... -> t h d (...)", self.to_qkv(h), t=3, h=self.heads)
         q, k, v = qkv[0], qkv[1], qkv[2]
         # q̂ = q / (‖q‖₂ + ε), with the norm over the head dimension
-        # jnp.linalg.norm stays: einx has no norm reduction, and a rewrite
-        # changes the rounding
+        # not einx: einx has no norm, and √(∑ q²) rounds differently by an ulp
         q = q / (jnp.linalg.norm(q, axis=1, keepdims=True) + 1e-8)
+        # k̂ = k / (‖k‖₂ + ε)
+        # not einx: as for q̂
         k = k / (jnp.linalg.norm(k, axis=1, keepdims=True) + 1e-8)
         # S = s q̂ᵀ k̂
         sim = jnp.einsum("h d i, h d j -> h i j", q, k) * self.scale
         # A = softmax(S)
-        attn = jax.nn.softmax(sim, axis=-1)
+        attn = einx.softmax("h i [j]", sim)
         # o = v Aᵀ
         out = jnp.einsum("h i j, h d j -> h d i", attn, v)
-        # the spatial rank varies with the grid, so einx cannot unflatten it
+        # not einx: einx cannot unflatten into a grid of varying rank
         out = out.reshape(self.heads * self.dim_head, *spatial)
         # y = W_out o
         return self.to_out(out)
@@ -272,19 +272,17 @@ class LinearAttention(eqx.Module):
         spatial = x.shape[1:]
         # h = Norm(x)
         h = self.norm(x)
-        # [q, k, v] = W_qkv h, split into heads
-        # the spatial axes flatten into one sequence axis of varying rank,
-        # which einx cannot name
-        qkv = self.to_qkv(h).reshape(3, self.heads, self.dim_head, -1)
+        # [q, k, v] = W_qkv h, split into heads over the flattened positions
+        qkv = einx.id("(t h d) ... -> t h d (...)", self.to_qkv(h), t=3, h=self.heads)
         q, k, v = qkv[0], qkv[1], qkv[2]
         # Q = softmax over the head dimension, K = softmax over the positions
-        q = jax.nn.softmax(q, axis=1)
-        k = jax.nn.softmax(k, axis=-1)
+        q = einx.softmax("h [d] n", q)
+        k = einx.softmax("h d [n]", k)
         # C = K Vᵀ
         context = jnp.einsum("h d n, h e n -> h d e", k, v)
         # o = Cᵀ Q
         out = jnp.einsum("h d e, h d n -> h e n", context, q)
-        # the spatial rank varies with the grid, so einx cannot unflatten it
+        # not einx: einx cannot unflatten into a grid of varying rank
         out = out.reshape(self.heads * self.dim_head, *spatial)
         # y = W_out o
         return self.to_out(out)
@@ -422,14 +420,15 @@ class WindowedAttention(eqx.Module):
         )
         q, k, v = windows[0], windows[1], windows[2]
         # q̂ = q / (‖q‖₂ + ε), with the norm over the head dimension
-        # jnp.linalg.norm stays: einx has no norm reduction, and a rewrite
-        # changes the rounding
+        # not einx: einx has no norm, and √(∑ q²) rounds differently by an ulp
         q = q / (jnp.linalg.norm(q, axis=1, keepdims=True) + 1e-8)
+        # k̂ = k / (‖k‖₂ + ε)
+        # not einx: as for q̂
         k = k / (jnp.linalg.norm(k, axis=1, keepdims=True) + 1e-8)
         # S_b = s q̂_bᵀ k̂_b
         sim = jnp.einsum("h d b i, h d b j -> h b i j", q, k) * self.scale
         # A_b = softmax(S_b)
-        attn = jax.nn.softmax(sim, axis=-1)
+        attn = einx.softmax("h b i [j]", sim)
         # o_b = v_b A_bᵀ
         out = jnp.einsum("h b i j, h d b j -> h d b i", attn, v)
         out = einx.id("h d b m -> (h d) b m", out)

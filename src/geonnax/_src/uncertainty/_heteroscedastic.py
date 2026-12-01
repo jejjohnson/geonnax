@@ -340,7 +340,7 @@ class MCSoftmaxDenseFA(HeteroscedasticHead):
         """
         logits = hetero_noisy_logits(self, x, key=key)
         # p_s = softmax(η_s), over the class axis
-        probs = jax.nn.softmax(logits, axis=-1)
+        probs = einx.softmax("s [c]", logits)
         # p̂ = (1/S) ∑ₛ p_s
         return einx.mean("[s] c -> c", probs)
 

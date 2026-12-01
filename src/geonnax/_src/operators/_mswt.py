@@ -100,7 +100,8 @@ class WaveletDownsample(eqx.Module):
         """
         axes = tuple(range(1, self.num_spatial_dims + 1))
         bands, _ = _flatten(dwt(x, self.wavelet, 1, axes))
-        # y = W 𝒟(x); the bands are a Python list, so concatenate is the clean form
+        # y = W 𝒟(x)
+        # not einx: the bands are a Python list
         return self.conv(jnp.concatenate(bands, axis=0))
 
 
@@ -173,7 +174,7 @@ class WaveletUpsample(eqx.Module):
         """
         axes = tuple(range(1, self.num_spatial_dims + 1))
         factor = 2**self.num_spatial_dims
-        # the split returns a Python list of sub-bands, which einx cannot name
+        # not einx: the split returns a Python list of sub-bands
         bands = list(jnp.split(self.conv(x), factor, axis=0))
         coeffs = _unflatten(bands, _level1_layout(self.num_spatial_dims))
         return idwt(coeffs, self.wavelet, axes)

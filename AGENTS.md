@@ -67,7 +67,7 @@ A `_src` file never imports a public module.
 |---|---|---|
 | **equinox** | Every model, layer and container is an `eqx.Module` pytree; `eqx.nn.Conv` / `Linear` / `GroupNorm` / `Dropout` inside layers; `eqx.tree_at` for functional updates | Modules are immutable: anything that "updates" (power-iteration state, the SNGP precision) returns a new module. Configuration (sizes, flags, activations, init constants) is `eqx.field(static=True)`; arrays are never static. No dataclasses, no mutable containers holding arrays. |
 | **jax** | `jax.random`, `jit`, `vmap`, `grad`, FFTs | Explicit keys, split before reuse; pure forward passes; no Python control flow on traced values; one example per call, batch with `jax.vmap`. |
-| **einx** | Named-axis contractions, transposes, broadcasts and reductions (`einx.dot`, `einx.id`, `einx.sum`, `einx.subtract`, …) | The house style for any non-trivial reshaping, as most modules already do; not enforced by lint or tests (older code mixes in `reshape`, `.T` and `axis=`), so match the module you are in and prefer einx in new code. |
+| **einx** | Named-axis contractions, transposes, broadcasts and reductions (`einx.dot`, `einx.id`, `einx.sum`, `einx.subtract`, …) | The house style for every reduction, transpose, broadcast and reshape of a dense array: no `axis=`, `.T`, `.reshape` or `None` index in `_src` (`tests/test_code_style.py`). A line that cannot use einx (a reshape into a grid of varying rank, a concatenation of a Python list) carries a `# not einx: <reason>` comment above its statement. |
 | **jaxtyping** | Shape annotations (`Float[Array, "C *spatial"]`) | Annotate every public array argument and return; ruff ignores `F722` / `F821` / `UP037` in `src/` and `tests/` for them. |
 
 From the GeoML stack, geonnax builds only on **functax**, which holds the
@@ -215,14 +215,14 @@ geonnax's networks consume them.
   page (`docs/api/fields.md`, `operators.md`, `backbones.md`, `layers.md`,
   `encoders.md`, `conditioning.md`, `uncertainty.md`), then run
   `make capabilities`.
-- **Docstrings**: Google style; the model or formula in MathJax (`$…$`,
-  `$$…$$`) or Unicode, never Sphinx / RST markup (`:math:`, `.. math::`,
+- **Docstrings**: Google style; the model or formula in Unicode, never Sphinx / RST markup (`:math:`, `.. math::`,
   `:class:` roles, `::` literal blocks); shapes in the jaxtyping
   annotations and in the prose; a reference for a published method; and a
   plural `Examples:` section whose body is `>>>` doctest lines or a fenced
   block (`tests/test_docstrings.py`, `tests/test_docstrings_render.py`). The
   `>>>` examples are doctests: `make doctest` runs them all (CI does not, so
   run it when you touch a docstring); print shapes or rounded values.
+- **Code style** follows the GeoStack `style-python` and `style-math` standards (jejjohnson/geonnax#188): a module docstring on every file; a one-line summary, then the defining equation in Unicode, then `Algorithm:`, `Args:` (meanings and symbols, no types, fields of an `eqx.Module` included), `Returns:`, `Raises:`, 2–3 doctested `Examples:` (typical, edge, composition) and `References:`; comments above the line, never beside it, with the Unicode equation above each mathematical line and `# --- stage ---` headers in long functions. `tests/test_code_style.py` checks the module docstrings, the trailing comments and the einx rule.
 - **Break in one step, and say so.** Consumers (pyrox, vardax, sesmax) pin a
   tag, so a rename or removal breaks nobody until they bump. There are no
   deprecation windows: drop the old spelling, list each old and new path in
@@ -237,6 +237,7 @@ geonnax's networks consume them.
 | `tests/test_geonnax.py::test_no_numpyro_import_in_package`, `test_*_module_no_numpyro` | No numpyro anywhere in geonnax |
 | `tests/test_docstrings.py`, `tests/test_docstrings_render.py` | No Sphinx / RST markup in source; `Examples:` (plural) with a `>>>` or fenced body |
 | `make doctest` (`--doctest-modules src/geonnax`; not run in CI) | Every docstring example runs |
+| `tests/test_code_style.py` | Every `_src` file has a module docstring; no trailing comments (tool pragmas aside); no `axis=`, `.T`, `.reshape` or `None` index without a `# not einx:` reason above the statement |
 | `tests/test_layout.py` | The package root holds only the seven public modules, each made of imports and `__all__`; `_src` imports point down by rank and never at a public module; each top-level name has one public home |
 | `tests/<module>/test_<file>.py` | One folder per `_src` folder, one test file per private file: a change to `_src/operators/_cno.py` runs `tests/operators/test_cno.py` |
 | `tests/layers/test_spectral.py` | Factorized tensors, `SpectralConv` (shapes, 1–3-D, resolution invariance), `FNO`, the SHT round trip, `SFNO` |
