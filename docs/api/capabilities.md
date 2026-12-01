@@ -45,20 +45,20 @@ almost here, extend it where it lives. Regenerate with
 | `GeneratedSiren` | class | Wrapper around a SIREN whose layers consume generated weights. |
 | `HyperSIREN` | function | NIF-style ShapeNet/ParameterNet composite (Pan, Brunton, Kutz — JMLR 2023). |
 
-### `GeoContextEncoder`: lon/lat, time and covariates as one context vector. (`geonnax._src.encoders._context`)
+### `GeoContextEncoder`, which packs lon/lat, time and covariates into one vector. (`geonnax._src.encoders._context`)
 
 | Name | Kind | What it does |
 |---|---|---|
 | `GeoContextEncoder` | class | Encode geoscience metadata into a single context vector. |
 
-### Coordinate encoders for lon/lat and spherical inputs, as functions and as modules. (`geonnax._src.encoders._coordinates`)
+### Lon/lat and spherical coordinate encoders, as functions and as stateless modules. (`geonnax._src.encoders._coordinates`)
 
 | Name | Kind | What it does |
 |---|---|---|
-| `Cartesian3DEncoder` | class | Lift a single lon/lat coordinate onto the unit sphere $S^2$. |
-| `CyclicEncoder` | class | Encode a single periodic input as concatenated cos/sin features. |
-| `Deg2Rad` | class | Element-wise degrees-to-radians conversion. |
-| `LonLatScale` | class | Affine-rescale a single lon/lat pair into ``[-1, 1]``. |
+| `Cartesian3DEncoder` | class | Lift a single longitude and latitude onto the unit sphere `S²`. |
+| `CyclicEncoder` | class | Encode a single periodic input as concatenated cosine and sine features. |
+| `Deg2Rad` | class | Element-wise conversion from degrees to radians. |
+| `LonLatScale` | class | Affine-rescale a single longitude and latitude pair into `[-1, 1]`. |
 | `SphericalHarmonicEncoder` | class | Real spherical-harmonic features on the unit 2-sphere for a single point. |
 
 ### Random Fourier encoders: orthogonal random features and Gaussian Fourier features. (`geonnax._src.encoders._fourier`)
@@ -66,32 +66,32 @@ almost here, extend it where it lives. Regenerate with
 | Name | Kind | What it does |
 |---|---|---|
 | `GaussianFourierEncoder` | class | Gaussian random Fourier-feature positional encoding (Tancik et al., 2020). |
-| `OrthogonalRandomFeatures` | class | Orthogonal Random Features (Yu et al., 2016) — variance-reduced RFF. |
-| `orthogonal_blocks` | function | Build the ORF frequency matrix as ``[Q_1 S_1, ..., Q_K S_K]``. |
+| `OrthogonalRandomFeatures` | class | Orthogonal Random Features (Yu et al., 2016), a variance-reduced RFF. |
+| `orthogonal_blocks` | function | Build the ORF frequency matrix `W = [Q₁S₁, …, Q_K S_K]`. |
 
 ### Slepian positional encoders for localized spherical features. (`geonnax._src.encoders._slepian`)
 
 | Name | Kind | What it does |
 |---|---|---|
 | `HybridSphericalSlepianEncoder` | class | Concatenate low-bandwidth global SHs with local Slepian cap modes. |
-| `SlepianEncoder` | class | Deterministic Slepian-cap positional encoder on $S^2$. |
+| `SlepianEncoder` | class | Deterministic Slepian-cap positional encoder on `S²`. |
 
-### Multiplicative Filter Networks (Fathony et al., ICLR 2021). (`geonnax._src.fields._mfn`)
+### Multiplicative Filter Networks (Fathony et al., 2021) as deterministic cores. (`geonnax._src.fields._mfn`)
 
 | Name | Kind | What it does |
 |---|---|---|
-| `FourierFilter` | class | Single Fourier filter: $g(x) = \sin(\Omega x + \varphi)$. |
-| `FourierNet` | class | Multiplicative Fourier Filter Network (Fathony et al., ICLR 2021). |
-| `GaborFilter` | class | Single Gabor filter: $g(x) = \sin(\Omega x + \varphi) \odot \exp(-\tfrac{\gamma}{2}‖x - \mu‖^2)$. |
-| `GaborNet` | class | Multiplicative Gabor Filter Network (Fathony et al., ICLR 2021). |
-| `mfn_forward` | function | Pure-JAX MFN forward pass given user-supplied filter and linear callables. |
+| `FourierFilter` | class | Single Fourier filter, `g(x) = sin(Ω x + φ)`. |
+| `FourierNet` | class | Multiplicative Fourier Filter Network (Fathony et al., 2021). |
+| `GaborFilter` | class | Single Gabor filter, a sinusoid under a Gaussian envelope. |
+| `GaborNet` | class | Multiplicative Gabor Filter Network (Fathony et al., 2021). |
+| `mfn_forward` | function | Pure-JAX MFN forward pass for user-supplied filter and linear callables. |
 
-### Multi-scale (frequency-banded) sinusoidal representation networks. (`geonnax._src.fields._multiscale_siren`)
+### Multi-scale sinusoidal networks: frequency-banded SIRENs summed at the readout. (`geonnax._src.fields._multiscale_siren`)
 
 | Name | Kind | What it does |
 |---|---|---|
 | `MultiScaleSIREN` | class | Parallel frequency-banded SIRENs summed at the readout. |
-| `log_spaced_omegas` | function | Return ``num_scales`` log-spaced frequencies spanning the closed band. |
+| `log_spaced_omegas` | function | Return `num_scales` log-spaced frequencies spanning the closed band. |
 
 ### The Bayesian Neural Field network (Saad et al., 2024) as a deterministic core. (`geonnax._src.fields._neural_field`)
 
@@ -103,18 +103,18 @@ almost here, extend it where it lives. Regenerate with
 
 | Name | Kind | What it does |
 |---|---|---|
-| `SeparableINR` | class | A rank-$r$ separable neural field over $A$ input axes. |
+| `SeparableINR` | class | A rank-r separable neural field over A input axes. |
 
-### Sinusoidal Representation Networks (Sitzmann et al., NeurIPS 2020). (`geonnax._src.fields._siren`)
+### Sinusoidal representation networks (Sitzmann et al., NeurIPS 2020). (`geonnax._src.fields._siren`)
 
 | Name | Kind | What it does |
 |---|---|---|
 | `SIREN` | class | Multi-layer sinusoidal representation network (Sitzmann et al., NeurIPS 2020). |
-| `SirenDense` | class | Sine-activated dense layer: ``y = sin(ω · (W x + b))`` or ``y = W x + b``. |
+| `SirenDense` | class | Sine-activated dense layer, the single primitive of a SIREN. |
 | `SirenLayerSpec` | class | Static per-layer metadata shared by deterministic and Bayesian SIRENs. |
 | `SirenLayerType` | type | `typing.Literal['first', 'hidden', 'last']` |
-| `build_siren_specs` | function | Produce per-layer specs for a depth-``depth`` SIREN, first + hidden… + last. |
-| `siren_W_limit` | function | Return the half-width ``a`` of the ``U(-a, a)`` weight init for a SIREN layer. |
+| `build_siren_specs` | function | Produce the per-layer specs of a SIREN: first, hidden layers, then last. |
+| `siren_W_limit` | function | Return the half-width `a` of the `U(-a, a)` weight init for a SIREN layer. |
 
 ### Band-limited resampling and an aliasing-reduced pointwise activation. (`geonnax._src.layers._antialias`)
 
@@ -366,21 +366,21 @@ almost here, extend it where it lives. Regenerate with
 
 ## `geonnax.encoders`
 
-### Coordinate encoders for lon/lat and spherical inputs, as functions and as modules. (`geonnax._src.encoders._coordinates`)
+### Lon/lat and spherical coordinate encoders, as functions and as stateless modules. (`geonnax._src.encoders._coordinates`)
 
 | Name | Kind | What it does |
 |---|---|---|
-| `cyclic_encode` | function | Encode periodic inputs as concatenated cos/sin features. |
-| `lonlat_scale` | function | Affine-rescale lon/lat columns. |
-| `spherical_harmonic_encode` | function | Lift lon/lat to $S^2$ and evaluate real spherical harmonics. |
+| `cyclic_encode` | function | Encode periodic inputs as concatenated cosine and sine features. |
+| `lonlat_scale` | function | Affine-rescale longitude and latitude columns into `[-1, 1]`. |
+| `spherical_harmonic_encode` | function | Lift longitude and latitude to the unit sphere `S²` and evaluate `Y_l^m`. |
 
 ### Feature preprocessing: pairwise interactions and affine standardisation. (`geonnax._src.encoders._preprocessing`)
 
 | Name | Kind | What it does |
 |---|---|---|
 | `interaction_features` | function | Element-wise products on selected pairs of input columns. |
-| `standardize` | function | Affine standardize: ``(x - mu) / std``. |
-| `unstandardize` | function | Inverse of `standardize`: ``z * std + mu``. |
+| `standardize` | function | Affine standardisation `z = (x − μ) / σ`. |
+| `unstandardize` | function | Inverse of `standardize`: `x = z σ + μ`. |
 
 ## Shared private helpers
 

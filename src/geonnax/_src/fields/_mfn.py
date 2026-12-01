@@ -1,10 +1,8 @@
-"""Multiplicative Filter Networks (Fathony et al., ICLR 2021).
+"""Multiplicative Filter Networks (Fathony et al., 2021) as deterministic cores.
 
-Deterministic ``equinox.Module`` cores. The Bayesian variants
-``BayesianFourierNet`` / ``BayesianGaborNet`` live in the consuming
-probabilistic library as Tier-D wrappers that swap each filter's
-``Omega``/``phi`` (and ``mu``/``log_gamma``) and each readout linear
-for ``pyrox_sample`` sites.
+`FourierNet` and `GaborNet` chain filter primitives multiplicatively. The Bayesian
+variants live in pyrox, which swaps the named fields of each filter and readout for
+sample sites.
 """
 
 from __future__ import annotations
@@ -23,22 +21,39 @@ from geonnax._src._checks import require_positive as _require_positive
 
 
 class FourierFilter(eqx.Module):
-    r"""Single Fourier filter: $g(x) = \sin(\Omega x + \varphi)$.
+    """Single Fourier filter, `g(x) = sin(Ω x + φ)`.
 
-    One multiplicative filter primitive for use inside a
-    `FourierNet`.
+    One multiplicative filter primitive for use inside a `FourierNet`. Following
+    Fathony et al. (2021, §4.1), the frequencies are drawn as
+    `Ω_ij ~ 𝒩(0, σ_f² / D)` with `D = in_features`, and the phases as
+    `φ_i ~ Uniform(-π, π)`.
 
-    Init follows Fathony et al. (2021) §4.1: frequencies are drawn as
-    $\Omega_{ij} \sim \mathcal{N}(0,\,\sigma_f^2/D)$ where
-    $D$ is ``in_features`` and $\sigma_f$ is
-    ``freq_scale``; phases are drawn as
-    $\varphi_i \sim \mathrm{Uniform}(-\pi, \pi)$.
+    Args:
+        Omega: Frequency matrix `Ω ∈ ℝ^(H×D)`.
+        phi: Phase vector `φ ∈ ℝ^H`.
+        in_features: Input dimension `D`.
+        out_features: Output (filter) dimension `H`.
 
-    Attributes:
-        Omega: Frequency matrix of shape ``(out_features, in_features)``.
-        phi: Phase vector of shape ``(out_features,)``.
-        in_features: Input dimension.
-        out_features: Output (filter) dimension.
+    Examples:
+        A filter from three inputs to eight outputs:
+
+        >>> import jax.numpy as jnp, jax.random as jr
+        >>> from geonnax.fields import FourierFilter
+        >>> f = FourierFilter.init(3, 8, key=jr.PRNGKey(0))
+        >>> f(jnp.ones(3)).shape
+        (8,)
+
+        A one-dimensional input, with every response bounded by one:
+
+        >>> f_1d = FourierFilter.init(1, 4, key=jr.PRNGKey(0))
+        >>> bool(jnp.all(jnp.abs(f_1d(jnp.zeros(1))) <= 1.0))
+        True
+
+        Composition with `vmap` over a batch of inputs:
+
+        >>> import jax
+        >>> jax.vmap(f)(jnp.ones((5, 3))).shape
+        (5, 8)
     """
 
     Omega: Float[Array, "out in"]
@@ -55,13 +70,26 @@ class FourierFilter(eqx.Module):
         key: PRNGKeyArray,
         freq_scale: float = 256.0,
     ) -> FourierFilter:
-        """Construct with Fathony-et-al. §4.1 initialization.
+        """Construct with the Fathony et al. (2021, §4.1) initialisation.
+
+        Args:
+            in_features: Input dimension `D`.
+            out_features: Output (filter) dimension `H`.
+            key: PRNG key for the frequencies and phases.
+            freq_scale: Frequency scale `σ_f`, which sets the frequency spread.
+
+        Returns:
+            A `FourierFilter` with `Ω` and `φ` drawn from the published law.
+
+        Raises:
+            ValueError: If `in_features`, `out_features` or `freq_scale` is not
+                positive.
 
         Examples:
             >>> import jax.numpy as jnp, jax.random as jr
             >>> from geonnax.fields import FourierFilter
             >>> f = FourierFilter.init(3, 8, key=jr.PRNGKey(0))
-            >>> f(jnp.ones(3)).shape  # (3,) -> (8,)
+            >>> f(jnp.ones(3)).shape
             (8,)
         """
         _require_positive(
@@ -70,8 +98,11 @@ class FourierFilter(eqx.Module):
             freq_scale=freq_scale,
         )
         k_omega, k_phi = jax.random.split(key)
+        # σ_ω = σ_f / √D
         omega_std = freq_scale / math.sqrt(in_features)
+        # Ω ~ 𝒩(0, σ_ω²)
         Omega = jax.random.normal(k_omega, (out_features, in_features)) * omega_std
+        # φ ~ Uniform(-π, π)
         phi = jax.random.uniform(k_phi, (out_features,), minval=-jnp.pi, maxval=jnp.pi)
         return cls(
             Omega=Omega,
@@ -81,47 +112,67 @@ class FourierFilter(eqx.Module):
         )
 
     def __call__(self, x: Float[Array, " D"]) -> Float[Array, " H"]:
-        r"""Evaluate the filter ``g(x) = sin(Ω x + φ)``.
+        """Evaluate the filter `g(x) = sin(Ω x + φ)`.
 
         Args:
-            x: Input vector of shape ``(in_features,)``.
+            x: Input vector `x ∈ ℝ^D`.
 
         Returns:
-            Filter response of shape ``(out_features,)``.
+            Filter response `g(x) ∈ ℝ^H`.
 
         Examples:
             >>> import jax.numpy as jnp, jax.random as jr
             >>> from geonnax.fields import FourierFilter
             >>> f = FourierFilter.init(2, 6, key=jr.PRNGKey(0))
-            >>> f(jnp.zeros(2)).shape  # (2,) -> (6,)
+            >>> f(jnp.zeros(2)).shape
             (6,)
         """
-        # Frequency projection: (D,) · (H, D) -> (H,).
+        # proj = Ω x
         proj = einx.dot("d, h d -> h", x, self.Omega)
-        return jnp.sin(proj + self.phi)  # g(x) = sin(Ω x + φ), shape (H,)
+        # g(x) = sin(proj + φ)
+        return jnp.sin(proj + self.phi)
 
 
 class GaborFilter(eqx.Module):
-    r"""Single Gabor filter:
-    $g(x) = \sin(\Omega x + \varphi) \odot \exp(-\tfrac{\gamma}{2}\|x - \mu\|^2)$.
+    """Single Gabor filter, a sinusoid under a Gaussian envelope.
 
-    Init follows Fathony et al. (2021) §4.2: per-filter
-    $\gamma_i \sim \mathrm{Gamma}(\alpha, \beta)$,
-    $\mu_i \sim \mathrm{Uniform}(\text{domain})$,
-    $\Omega_{i,:} \sim \mathcal{N}(0, \gamma_i\,I_D)$ (the
-    load-bearing tied initialization).
+    `g(x) = sin(Ω x + φ) ⊙ exp(-γ/2 · ‖x - μ‖²)`
 
-    $\gamma$ is stored in log space so positivity is preserved
-    without optimizer constraints.
+    One multiplicative filter primitive for use inside a `GaborNet`. Following
+    Fathony et al. (2021, §4.2), each bandwidth is drawn as
+    `γ_i ~ Gamma(α, β)`, each centre as `μ_i ~ Uniform(domain)`, and the frequencies
+    as `Ω_i ~ 𝒩(0, γ_i I_D)`, which ties the oscillation to the envelope width.
+    The bandwidth is stored as `log γ`, so positivity holds without constraints.
 
-    Attributes:
-        Omega: Frequency matrix ``(out_features, in_features)``.
-        phi: Phase vector ``(out_features,)``.
-        mu: Envelope centres ``(out_features, in_features)``.
-        log_gamma: Log-bandwidth ``(out_features,)``.
-        in_features: Input dimension.
-        out_features: Output (filter) dimension.
-        domain: ``(low, high)`` used for $\mu$ initialization (static).
+    Args:
+        Omega: Frequency matrix `Ω ∈ ℝ^(H×D)`.
+        phi: Phase vector `φ ∈ ℝ^H`.
+        mu: Envelope centres `μ ∈ ℝ^(H×D)`.
+        log_gamma: Log bandwidth `log γ ∈ ℝ^H`.
+        in_features: Input dimension `D`.
+        out_features: Output (filter) dimension `H`.
+        domain: Pair `(low, high)` that bounds the centres `μ`, static.
+
+    Examples:
+        A filter from two inputs to six outputs:
+
+        >>> import jax.numpy as jnp, jax.random as jr
+        >>> from geonnax.fields import GaborFilter
+        >>> g = GaborFilter.init(2, 6, key=jr.PRNGKey(0))
+        >>> g(jnp.zeros(2)).shape
+        (6,)
+
+        A one-dimensional input with a wider centre domain:
+
+        >>> g_1d = GaborFilter.init(1, 4, key=jr.PRNGKey(0), domain=(-3.0, 3.0))
+        >>> g_1d(jnp.zeros(1)).shape
+        (4,)
+
+        Composition with `vmap` over a batch of inputs:
+
+        >>> import jax
+        >>> jax.vmap(g)(jnp.ones((5, 2))).shape
+        (5, 6)
     """
 
     Omega: Float[Array, "out in"]
@@ -143,13 +194,28 @@ class GaborFilter(eqx.Module):
         gamma_alpha: float = 6.0,
         gamma_beta: float = 1.0,
     ) -> GaborFilter:
-        """Construct with Fathony-et-al. §4.2 initialization.
+        """Construct with the Fathony et al. (2021, §4.2) initialisation.
+
+        Args:
+            in_features: Input dimension `D`.
+            out_features: Output (filter) dimension `H`.
+            key: PRNG key for the bandwidths, centres, frequencies and phases.
+            domain: Pair `(low, high)` that bounds the centres `μ`.
+            gamma_alpha: Shape `α` of the Gamma prior on the bandwidths.
+            gamma_beta: Rate `β` of the Gamma prior on the bandwidths.
+
+        Returns:
+            A `GaborFilter` with the tied initialisation of `Ω`.
+
+        Raises:
+            ValueError: If a size or a Gamma parameter is not positive, or if
+                `domain` does not satisfy `low < high`.
 
         Examples:
             >>> import jax.numpy as jnp, jax.random as jr
             >>> from geonnax.fields import GaborFilter
             >>> g = GaborFilter.init(2, 6, key=jr.PRNGKey(0))
-            >>> g(jnp.zeros(2)).shape  # (2,) -> (6,)
+            >>> g(jnp.zeros(2)).shape
             (6,)
         """
         _require_positive(
@@ -161,16 +227,19 @@ class GaborFilter(eqx.Module):
         if domain[0] >= domain[1]:
             raise ValueError(f"domain must satisfy low < high; got domain={domain}.")
         k_gamma, k_mu, k_omega, k_phi = jax.random.split(key, 4)
-        # jax.random.gamma samples Gamma(alpha, 1); divide by beta for rate=beta.
+        # γ ~ Gamma(α, β), sampled as Gamma(α, 1) divided by β
         gamma = jax.random.gamma(k_gamma, gamma_alpha, (out_features,)) / gamma_beta
+        # log γ
         log_gamma = jnp.log(gamma)
+        # μ ~ Uniform(low, high)
         mu = jax.random.uniform(
             k_mu, (out_features, in_features), minval=domain[0], maxval=domain[1]
         )
-        # Tied init: Omega_i ~ N(0, gamma_i * I_D).
+        # Ω_i ~ 𝒩(0, γ_i I_D), the tied initialisation
         Omega = jax.random.normal(k_omega, (out_features, in_features)) * jnp.sqrt(
-            gamma[:, None]
+            einx.id("h -> h 1", gamma)
         )
+        # φ ~ Uniform(-π, π)
         phi = jax.random.uniform(k_phi, (out_features,), minval=-jnp.pi, maxval=jnp.pi)
         return cls(
             Omega=Omega,
@@ -183,31 +252,37 @@ class GaborFilter(eqx.Module):
         )
 
     def __call__(self, x: Float[Array, " D"]) -> Float[Array, " H"]:
-        r"""Evaluate ``g(x) = sin(Ω x + φ) ⊙ exp(-γ/2 · ‖x - μ‖²)``.
+        """Evaluate `g(x) = sin(Ω x + φ) ⊙ exp(-γ/2 · ‖x - μ‖²)`.
 
         Args:
-            x: Input vector of shape ``(in_features,)``.
+            x: Input vector `x ∈ ℝ^D`.
 
         Returns:
-            Filter response of shape ``(out_features,)``.
+            Filter response `g(x) ∈ ℝ^H`.
 
         Examples:
             >>> import jax.numpy as jnp, jax.random as jr
             >>> from geonnax.fields import GaborFilter
             >>> g = GaborFilter.init(3, 4, key=jr.PRNGKey(1))
-            >>> g(jnp.ones(3)).shape  # (3,) -> (4,)
+            >>> g(jnp.ones(3)).shape
             (4,)
         """
-        gamma = jnp.exp(self.log_gamma)  # positivity via log-param, (H,)
-        # ‖x - μ‖² = ‖x‖² + ‖μ‖² - 2 x·μ, expanded to reuse the einx dot.
-        x_norm_sq = jnp.sum(x**2)  # scalar
-        mu_norm_sq = jnp.sum(self.mu**2, axis=-1)  # (H,)
-        cross = einx.dot("d, h d -> h", x, self.mu)  # (D,)·(H,D) -> (H,)
-        sq_dist = jnp.maximum(x_norm_sq + mu_norm_sq - 2.0 * cross, 0.0)  # (H,)
-        envelope = jnp.exp(-0.5 * gamma * sq_dist)  # Gaussian window, (H,)
-        # Oscillation sin(Ω x + φ): (D,)·(H,D) -> (H,).
+        # γ = exp(log γ), positive by construction
+        gamma = jnp.exp(self.log_gamma)
+        # ‖x‖²
+        x_norm_sq = jnp.sum(x**2)
+        # ‖μ_i‖²
+        mu_norm_sq = einx.sum("h [d]", self.mu**2)
+        # x·μ_i
+        cross = einx.dot("d, h d -> h", x, self.mu)
+        # ‖x - μ_i‖² = ‖x‖² + ‖μ_i‖² - 2 x·μ_i, floored at zero against round-off
+        sq_dist = jnp.maximum(x_norm_sq + mu_norm_sq - 2.0 * cross, 0.0)
+        # envelope = exp(-γ/2 ‖x - μ‖²)
+        envelope = jnp.exp(-0.5 * gamma * sq_dist)
+        # sinusoidal = sin(Ω x + φ)
         sinusoidal = jnp.sin(einx.dot("d, h d -> h", x, self.Omega) + self.phi)
-        return sinusoidal * envelope  # elementwise modulation, (H,)
+        # g(x) = sinusoidal ⊙ envelope
+        return sinusoidal * envelope
 
 
 def mfn_forward(
@@ -215,31 +290,52 @@ def mfn_forward(
     filters: Sequence[Callable[[JaxArray], JaxArray]],
     linears: Sequence[Callable[[JaxArray], JaxArray]],
 ) -> Float[Array, " O"]:
-    """Pure-JAX MFN forward pass given user-supplied filter and linear callables.
+    """Pure-JAX MFN forward pass for user-supplied filter and linear callables.
 
-    Implements the Fathony et al. (2021) multiplicative chaining:
+    Implements the multiplicative chaining of Fathony et al. (2021):
 
-    $$
-    z_1 = g_1(x), \\quad
-    z_{i+1} = g_{i+1}(x) \\odot (W_i z_i + b_i), \\quad
-    y = W_L z_L + b_L.
-    $$
+        z₁ = g₁(x),    z_{i+1} = g_{i+1}(x) ⊙ (W_i z_i + b_i),    y = W_L z_L + b_L.
 
+    This is an escape hatch: it lets custom filter families sit in the MFN topology
+    without subclassing `FourierNet` or `GaborNet`. `filters` and `linears` must
+    have the same length `L`. `x` is one example of shape `(D,)`; use `jax.vmap`
+    for a batch.
 
-    Exists as an escape hatch so users can plug custom filter families
-    into the MFN topology without subclassing `FourierNet` or
-    `GaborNet`.
+    Args:
+        x: Input vector `x ∈ ℝ^D`.
+        filters: The `L` filter callables `g_i`, each `ℝ^D → ℝ^H`.
+        linears: The `L` linear callables, `ℝ^H → ℝ^H` except the last, which maps
+            to the output width.
 
-    ``filters`` and ``linears`` must have the same length $L$.
-    ``x`` is a single example of shape ``(in_features,)``; use
-    `jax.vmap` for batched application.
+    Returns:
+        The output `y ∈ ℝ^O`.
+
+    Raises:
+        ValueError: If `filters` or `linears` is empty, or their lengths differ.
 
     Examples:
+        A `FourierNet` topology with two layers:
+
         >>> import jax.numpy as jnp, jax.random as jr
         >>> from geonnax.fields import FourierNet, mfn_forward
         >>> net = FourierNet.init(2, 4, 3, depth=2, key=jr.PRNGKey(0))
         >>> mfn_forward(jnp.zeros(2), net.filters, net.linears).shape
         (3,)
+
+        Mismatched lengths are rejected:
+
+        >>> short, x0 = net.linears[:1], jnp.zeros(2)
+        >>> mfn_forward(x0, net.filters, short)  # doctest: +IGNORE_EXCEPTION_DETAIL
+        Traceback (most recent call last):
+        ValueError: filters and linears must have equal length; got 2 and 1.
+
+        Composition with `vmap` over a batch of inputs:
+
+        >>> import jax
+        >>> jax.vmap(lambda v: mfn_forward(v, net.filters, net.linears))(
+        ...     jnp.ones((5, 2))
+        ... ).shape
+        (5, 3)
     """
     if len(filters) == 0 or len(linears) == 0:
         raise ValueError(
@@ -251,36 +347,53 @@ def mfn_forward(
             f"filters and linears must have equal length; got "
             f"{len(filters)} and {len(linears)}."
         )
-    z = filters[0](x)  # z_1 = g_1(x): (D,) -> (H,)
+    # z₁ = g₁(x)
+    z = filters[0](x)
     for f, lin in zip(filters[1:], linears[:-1], strict=True):
-        # z_{i+1} = g_{i+1}(x) ⊙ (W_i z_i + b_i): (H,) -> (H,).
+        # z_{i+1} = g_{i+1}(x) ⊙ (W_i z_i + b_i)
         z = f(x) * lin(z)
-    return linears[-1](z)  # readout y = W_L z_L + b_L: (H,) -> (O,)
+    # y = W_L z_L + b_L
+    return linears[-1](z)
 
 
 class FourierNet(eqx.Module):
-    r"""Multiplicative Fourier Filter Network (Fathony et al., ICLR 2021).
+    """Multiplicative Fourier Filter Network (Fathony et al., 2021).
 
     Chains `FourierFilter` primitives multiplicatively:
 
-    $$
-    z_1 = g_1(x), \quad
-    z_{i+1} = g_{i+1}(x) \odot (W_i z_i + b_i), \quad
-    y = W_L z_L + b_L.
-    $$
+        z₁ = g₁(x),    z_{i+1} = g_{i+1}(x) ⊙ (W_i z_i + b_i),    y = W_L z_L + b_L.
 
+    Each `g_i` is a `FourierFilter` of width `hidden_features`. The last linear is
+    the readout, which projects to `out_features`.
 
-    Each $g_i$ is a `FourierFilter` of width
-    ``hidden_features``; the last linear is the readout projecting to
-    ``out_features``.
+    Args:
+        filters: Length-`depth` list of `FourierFilter`, the filters `g_i`.
+        linears: Length-`depth` list of `equinox.nn.Linear`, the maps `W_i, b_i`.
+        in_features: Input dimension `D`.
+        hidden_features: Filter and hidden width `H`.
+        out_features: Output dimension `O`.
+        depth: Number of filter layers `L`.
 
-    Attributes:
-        filters: Length-``depth`` list of `FourierFilter`.
-        linears: Length-``depth`` list of `equinox.nn.Linear`.
-        in_features: Input dimension.
-        hidden_features: Filter / hidden width.
-        out_features: Output dimension.
-        depth: Number of filter layers $L$.
+    Examples:
+        A network from two inputs to one output:
+
+        >>> import jax.numpy as jnp, jax.random as jr
+        >>> from geonnax.fields import FourierNet
+        >>> net = FourierNet.init(2, 16, 1, depth=3, key=jr.PRNGKey(0))
+        >>> net(jnp.zeros(2)).shape
+        (1,)
+
+        A one-dimensional input with four outputs:
+
+        >>> net_1d = FourierNet.init(1, 8, 4, depth=2, key=jr.PRNGKey(0))
+        >>> net_1d(jnp.ones(1)).shape
+        (4,)
+
+        Composition with `vmap` over a batch of inputs:
+
+        >>> import jax
+        >>> jax.vmap(net)(jnp.ones((5, 2))).shape
+        (5, 1)
     """
 
     filters: list[FourierFilter]
@@ -301,17 +414,25 @@ class FourierNet(eqx.Module):
         key: PRNGKeyArray,
         freq_scale: float = 256.0,
     ) -> FourierNet:
-        """Construct a ``FourierNet`` with ``depth`` filters and readout linears.
+        """Construct a `FourierNet` with `depth` filters and readout linears.
 
-        Examples:
-            >>> import jax.numpy as jnp, jax.random as jr
-            >>> from geonnax.fields import FourierNet
-            >>> net = FourierNet.init(2, 16, 1, depth=3, key=jr.PRNGKey(0))
-            >>> net(jnp.zeros(2)).shape  # (2,) -> (1,)
-            (1,)
+        Args:
+            in_features: Input dimension `D`.
+            hidden_features: Filter and hidden width `H`.
+            out_features: Output dimension `O`.
+            depth: Number of filter layers `L`, at least one.
+            key: PRNG key, split into one key per filter and one per linear.
+            freq_scale: Frequency scale `σ_f` of each filter.
+
+        Returns:
+            A `FourierNet` with `depth` filters and `depth` linears.
+
+        Raises:
+            ValueError: If `depth` is below one.
         """
         if depth < 1:
             raise ValueError(f"depth must be at least 1, got {depth}.")
+        # one key per filter, then one per linear
         keys = jax.random.split(key, 2 * depth)
         filter_keys = keys[:depth]
         linear_keys = keys[depth:]
@@ -342,45 +463,61 @@ class FourierNet(eqx.Module):
         """Run the multiplicative Fourier-filter forward pass.
 
         Args:
-            x: Input vector of shape ``(in_features,)``.
+            x: Input vector `x ∈ ℝ^D`.
 
         Returns:
-            Output vector of shape ``(out_features,)``.
+            Output vector `y ∈ ℝ^O`.
 
         Examples:
             >>> import jax.numpy as jnp, jax.random as jr
             >>> from geonnax.fields import FourierNet
             >>> net = FourierNet.init(2, 8, 4, depth=2, key=jr.PRNGKey(0))
-            >>> net(jnp.ones(2)).shape  # (2,) -> (4,)
+            >>> net(jnp.ones(2)).shape
             (4,)
         """
-        # (D,) -> (O,) via multiplicative filter chaining (see mfn_forward).
+        # chain the filters, see mfn_forward
         return mfn_forward(x, self.filters, self.linears)
 
 
 class GaborNet(eqx.Module):
-    r"""Multiplicative Gabor Filter Network (Fathony et al., ICLR 2021).
+    """Multiplicative Gabor Filter Network (Fathony et al., 2021).
 
-    Same MFN topology as `FourierNet` but each $g_i$ is a
-    `GaborFilter` — a sinusoidal oscillation modulated by a
-    Gaussian envelope:
+    The same MFN topology as `FourierNet`, but each `g_i` is a `GaborFilter`, a
+    sinusoidal oscillation modulated by a Gaussian envelope:
 
-    $$
-    g_i(x) = \sin(\Omega_i x + \varphi_i)
-    \odot \exp\!\bigl(-\tfrac{\gamma_i}{2}\|x - \mu_i\|^2\bigr).
-    $$
+        g_i(x) = sin(Ω_i x + φ_i) ⊙ exp(-γ_i/2 · ‖x - μ_i‖²).
 
+    Args:
+        filters: Length-`depth` list of `GaborFilter`, the filters `g_i`.
+        linears: Length-`depth` list of `equinox.nn.Linear`, the maps `W_i, b_i`.
+        in_features: Input dimension `D`.
+        hidden_features: Filter and hidden width `H`.
+        out_features: Output dimension `O`.
+        depth: Number of filter layers `L`.
+        domain: Pair `(low, high)` that bounds the centres `μ`, static.
+        gamma_alpha: Shape `α` of the Gamma prior on the bandwidths, static.
+        gamma_beta: Rate `β` of the Gamma prior on the bandwidths, static.
 
-    Attributes:
-        filters: Length-``depth`` list of `GaborFilter`.
-        linears: Length-``depth`` list of `equinox.nn.Linear`.
-        in_features: Input dimension.
-        hidden_features: Filter / hidden width.
-        out_features: Output dimension.
-        depth: Number of filter layers $L$.
-        domain: ``(low, high)`` used for $\mu$ initialization.
-        gamma_alpha: Shape parameter of the $\gamma$ Gamma prior.
-        gamma_beta: Rate parameter of the $\gamma$ Gamma prior.
+    Examples:
+        A network from two inputs to one output:
+
+        >>> import jax.numpy as jnp, jax.random as jr
+        >>> from geonnax.fields import GaborNet
+        >>> net = GaborNet.init(2, 16, 1, depth=3, key=jr.PRNGKey(0))
+        >>> net(jnp.zeros(2)).shape
+        (1,)
+
+        A one-dimensional input with four outputs:
+
+        >>> net_1d = GaborNet.init(1, 8, 4, depth=2, key=jr.PRNGKey(0))
+        >>> net_1d(jnp.ones(1)).shape
+        (4,)
+
+        Composition with `vmap` over a batch of inputs:
+
+        >>> import jax
+        >>> jax.vmap(net)(jnp.ones((5, 2))).shape
+        (5, 1)
     """
 
     filters: list[GaborFilter]
@@ -406,17 +543,27 @@ class GaborNet(eqx.Module):
         gamma_alpha: float = 6.0,
         gamma_beta: float = 1.0,
     ) -> GaborNet:
-        """Construct a ``GaborNet`` with ``depth`` Gabor filters and readouts.
+        """Construct a `GaborNet` with `depth` Gabor filters and readouts.
 
-        Examples:
-            >>> import jax.numpy as jnp, jax.random as jr
-            >>> from geonnax.fields import GaborNet
-            >>> net = GaborNet.init(2, 16, 1, depth=3, key=jr.PRNGKey(0))
-            >>> net(jnp.zeros(2)).shape  # (2,) -> (1,)
-            (1,)
+        Args:
+            in_features: Input dimension `D`.
+            hidden_features: Filter and hidden width `H`.
+            out_features: Output dimension `O`.
+            depth: Number of filter layers `L`, at least one.
+            key: PRNG key, split into one key per filter and one per linear.
+            domain: Pair `(low, high)` that bounds the centres `μ`.
+            gamma_alpha: Shape `α` of the Gamma prior on the bandwidths.
+            gamma_beta: Rate `β` of the Gamma prior on the bandwidths.
+
+        Returns:
+            A `GaborNet` with `depth` filters and `depth` linears.
+
+        Raises:
+            ValueError: If `depth` is below one.
         """
         if depth < 1:
             raise ValueError(f"depth must be at least 1, got {depth}.")
+        # one key per filter, then one per linear
         keys = jax.random.split(key, 2 * depth)
         filter_keys = keys[:depth]
         linear_keys = keys[depth:]
@@ -455,19 +602,19 @@ class GaborNet(eqx.Module):
         """Run the multiplicative Gabor-filter forward pass.
 
         Args:
-            x: Input vector of shape ``(in_features,)``.
+            x: Input vector `x ∈ ℝ^D`.
 
         Returns:
-            Output vector of shape ``(out_features,)``.
+            Output vector `y ∈ ℝ^O`.
 
         Examples:
             >>> import jax.numpy as jnp, jax.random as jr
             >>> from geonnax.fields import GaborNet
             >>> net = GaborNet.init(2, 8, 4, depth=2, key=jr.PRNGKey(0))
-            >>> net(jnp.ones(2)).shape  # (2,) -> (4,)
+            >>> net(jnp.ones(2)).shape
             (4,)
         """
-        # (D,) -> (O,) via multiplicative filter chaining (see mfn_forward).
+        # chain the filters, see mfn_forward
         return mfn_forward(x, self.filters, self.linears)
 
 

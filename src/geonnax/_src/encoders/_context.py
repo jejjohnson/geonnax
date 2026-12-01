@@ -1,9 +1,13 @@
-"""`GeoContextEncoder`: lon/lat, time and covariates as one context vector."""
+"""`GeoContextEncoder`, which packs lon/lat, time and covariates into one vector.
+
+The encoder is a stateless module; it has no learnable parameters.
+"""
 
 from __future__ import annotations
 
 from typing import Literal
 
+import einx
 import equinox as eqx
 import jax.numpy as jnp
 from functax.geometry import lonlat_to_unit
@@ -27,55 +31,56 @@ def _as_scalar(value: Num[Array, ""] | float, name: str) -> Float[Array, ""]:
 
 
 class GeoContextEncoder(eqx.Module):
-    r"""Encode geoscience metadata into a single context vector.
+    """Encode geoscience metadata into a single context vector.
 
-    Combines longitude/latitude, day-of-year, and arbitrary physical
-    covariates (wind, retrieval uncertainty, viewing geometry, …) into
-    one feature vector suitable for conditioning a downstream model —
-    for example the ``condition`` argument of a conditional
-    normalizing flow or an anomaly scorer.
+    The context is the concatenation `c = [c_ll, c_t, x]` of the lon/lat block,
+    the time block and the covariates `x`, with `c ∈ ℝ^F`. It is a conditioning
+    vector for a downstream model, such as the `condition` argument of a
+    conditional normalizing flow or an anomaly scorer. Each block is chosen by
+    the options below.
 
     Features are concatenated in the fixed order
-    ``[lon/lat block, time block, extra block]``:
+    `[lon/lat block, time block, extra block]`:
 
     | Block | Option | Features |
     | --- | --- | --- |
-    | lon/lat | ``"spherical"`` | ``[cosϕ cosλ, cosϕ sinλ, sinϕ]`` (3) |
-    | lon/lat | ``"sincos"`` | ``[cosλ, sinλ, ϕ/90]`` (3) |
-    | lon/lat | ``"raw"`` | ``[lon, lat]`` rescaled to ``[-1, 1]`` (2) |
-    | time | ``"cyclic"`` | ``[cos(2π d/P), sin(2π d/P)]`` (2) |
-    | time | ``"raw"`` | ``[d/P]`` (1) |
+    | lon/lat | `"spherical"` | `[cosϕ cosλ, cosϕ sinλ, sinϕ]` (3) |
+    | lon/lat | `"sincos"` | `[cosλ, sinλ, ϕ/90]` (3) |
+    | lon/lat | `"raw"` | `[lon, lat]` rescaled to `[-1, 1]` (2) |
+    | time | `"cyclic"` | `[cos(2π d/P), sin(2π d/P)]` (2) |
+    | time | `"raw"` | `[d/P]` (1) |
     | extra | — | covariate values in **sorted key order** |
 
-    where ``λ`` is longitude, ``ϕ`` is latitude, ``d`` is day of year
-    and ``P`` is `period`. The cyclic blocks put cosine before sine,
-    matching `geonnax.encoders.cyclic_encode`.
+    where `λ` is longitude, `ϕ` is latitude, `d` is day of year and `P` is
+    `period`. The cyclic blocks put cosine before sine, matching
+    `geonnax.encoders.cyclic_encode`.
 
-    Inputs are in **degrees** (``lat ∈ [-90, 90]``,
-    ``lon ∈ [-180, 180]``) with ``day_of_year ∈ [0, period)``. Values
-    outside those ranges are *not* clipped — validation is shape-only,
-    so the encoder stays ``jit``-safe. The ``"raw"`` longitude feature
-    is discontinuous at the dateline; use ``"sincos"`` or
-    ``"spherical"`` to avoid the jump.
+    Inputs are in **degrees** (`lat ∈ [-90, 90]`, `lon ∈ [-180, 180]`) with
+    `day_of_year ∈ [0, period)`. Values outside those ranges are not clipped,
+    since validation is shape-only and the encoder stays `jit`-safe. The
+    `"raw"` longitude feature jumps at the dateline, so use `"sincos"` or
+    `"spherical"` to avoid the jump.
 
-    Attributes:
-        use_latlon: Whether to encode longitude/latitude.
-        latlon_encoding: One of ``"spherical"``, ``"sincos"``,
-            ``"raw"``.
+    Args:
+        use_latlon: Whether to encode longitude and latitude.
+        latlon_encoding: One of `"spherical"`, `"sincos"` or `"raw"`.
         use_time: Whether to encode day of year.
-        time_encoding: One of ``"cyclic"``, ``"raw"``.
-        period: Days in a full seasonal cycle (must be positive).
-        include_extra: Whether to accept an ``extra`` covariate dict.
+        time_encoding: One of `"cyclic"` or `"raw"`.
+        period: Days `P` in a full seasonal cycle, which must be positive.
+        include_extra: Whether to accept an `extra` covariate mapping.
 
     Examples:
+        A single observation with three spherical and two cyclic-time features:
+
         >>> import jax
         >>> import jax.numpy as jnp
         >>> from geonnax.encoders import GeoContextEncoder
         >>> encoder = GeoContextEncoder()
-        >>> # Single example: 3 spherical + 2 cyclic-time features.
         >>> encoder(lat=45.0, lon=10.0, day_of_year=200.0).shape
         (5,)
-        >>> # Batch with jax.vmap; `extra` is a pytree of covariates.
+
+        Batch with `jax.vmap`, where `extra` is a pytree of covariates:
+
         >>> batched = jax.vmap(
         ...     lambda lat, lon, doy, extra: encoder(
         ...         lat=lat, lon=lon, day_of_year=doy, extra=extra
@@ -109,9 +114,11 @@ class GeoContextEncoder(eqx.Module):
                 f"got {self.latlon_encoding!r}."
             )
         if self.time_encoding not in {"cyclic", "raw"}:
+            # 'fourier' is named in the error because it is planned, not built
             hint = (
                 " ('fourier' is planned but not yet implemented; compose "
-                "functax.basis.features.seasonal_features for multi-harmonic features.)"
+                "functax.basis.features.seasonal_features for multi-harmonic "
+                "features.)"
                 if self.time_encoding == "fourier"
                 else ""
             )
@@ -131,19 +138,31 @@ class GeoContextEncoder(eqx.Module):
         """Return the number of context features produced by this encoder.
 
         Args:
-            extra_dim: Total number of features contributed by the
-                ``extra`` covariates. Must be ``0`` when
-                `include_extra` is ``False``.
+            extra_dim: Total number of features `k` contributed by the
+                `extra` covariates. Must be `0` when `include_extra` is
+                `False`.
 
         Returns:
-            The trailing dimension ``F`` of the encoded context vector.
+            The trailing dimension `F` of the encoded context vector.
+
+        Raises:
+            ValueError: If `extra_dim` is negative, or is non-zero while
+                `include_extra` is `False`.
 
         Examples:
+            The default encoder gives three spherical and two cyclic features:
+
             >>> from geonnax.encoders import GeoContextEncoder
             >>> GeoContextEncoder().output_dim()
             5
+
+            Raw longitude and latitude with two covariates:
+
             >>> GeoContextEncoder(latlon_encoding="raw").output_dim(extra_dim=2)
             6
+
+            Time switched off:
+
             >>> GeoContextEncoder(use_time=False).output_dim()
             3
         """
@@ -163,22 +182,27 @@ class GeoContextEncoder(eqx.Module):
         return n_latlon + n_time + extra_dim
 
     def _encode_latlon(self, lat: Array, lon: Array) -> Float[Array, " F"]:
-        lonlat = jnp.stack([lon, lat])[None, :]  # () x2 -> (2,) -> (1, 2)
+        """Encode one longitude and latitude pair with the `latlon_encoding` block."""
+        # (λ, ϕ) as a batch of one, so the batched helpers apply
+        lonlat = einx.id("a -> 1 a", jnp.stack([lon, lat]))
         if self.latlon_encoding == "raw":
-            return lonlat_scale(lonlat)[0]  # (1, 2) -> (2,)
+            return lonlat_scale(lonlat)[0]
         if self.latlon_encoding == "spherical":
-            # (1, 2) degrees -> (1, 3) on the unit sphere -> (3,)
+            # p = (cos ϕ cos λ, cos ϕ sin λ, sin ϕ), with λ and ϕ in degrees
             return lonlat_to_unit(_promote_to_floating(lonlat), unit="degrees")[0]
-        # "sincos": [cos λ, sin λ] from the shared helper, plus normalized ϕ.
-        lon_cyc = cyclic_encode(jnp.deg2rad(lonlat[:, :1]))[0]  # (1, 1) -> (2,)
-        return jnp.concatenate([lon_cyc, (lat / 90.0)[None]])  # (2,) + (1,) -> (3,)
+        # y = [cos λ, sin λ, ϕ / 90], with the cosine and sine from the shared helper
+        lon_cyc = cyclic_encode(jnp.deg2rad(lonlat[:, :1]))[0]
+        return jnp.concatenate([lon_cyc, einx.id("-> 1", lat / 90.0)])
 
     def _encode_time(self, day_of_year: Array) -> Float[Array, " F"]:
-        scaled = day_of_year / self.period  # () -> () fraction of a cycle
+        """Encode a day of year with the `time_encoding` block."""
+        # s = d / P, the fraction of a seasonal cycle
+        scaled = day_of_year / self.period
         if self.time_encoding == "raw":
-            return scaled[None]  # () -> (1,)
-        angle = 2.0 * jnp.pi * scaled  # fraction -> radians
-        return cyclic_encode(angle[None, None])[0]  # (1, 1) -> (1, 2) -> (2,)
+            return einx.id("-> 1", scaled)
+        # θ = 2π s
+        angle = 2.0 * jnp.pi * scaled
+        return cyclic_encode(einx.id("-> 1 1", angle))[0]
 
     def __call__(
         self,
@@ -191,29 +215,30 @@ class GeoContextEncoder(eqx.Module):
         """Encode one observation's metadata into a context vector.
 
         Args:
-            lat: Scalar latitude in degrees. Required when
-                `use_latlon` is ``True``, forbidden otherwise.
-            lon: Scalar longitude in degrees. Required when
-                `use_latlon` is ``True``, forbidden otherwise.
-            day_of_year: Scalar day of year. Required when `use_time`
-                is ``True``, forbidden otherwise.
-            extra: Optional covariate mapping. Each value is a scalar
-                (one feature) or a ``(k,)`` vector (``k`` features);
-                keys are concatenated in sorted order. Forbidden when
-                `include_extra` is ``False``.
+            lat: Scalar latitude in degrees. Required when `use_latlon` is
+                `True`, forbidden otherwise.
+            lon: Scalar longitude in degrees. Required when `use_latlon` is
+                `True`, forbidden otherwise.
+            day_of_year: Scalar day of year. Required when `use_time` is
+                `True`, forbidden otherwise.
+            extra: Optional covariate mapping. Each value is a scalar (one
+                feature) or a `(k,)` vector (`k` features). Keys are
+                concatenated in sorted order. Forbidden when `include_extra`
+                is `False`.
 
         Returns:
-            Context vector of shape ``(F,)`` where ``F`` is
-            `output_dim` evaluated with the total ``extra`` width.
+            Context vector `c ∈ ℝ^F`, where `F` is `output_dim` evaluated
+            with the total width of `extra`.
 
         Raises:
-            ValueError: If a required input is missing, a disabled
-                input is supplied, or an input has the wrong shape.
+            ValueError: If a required input is missing, a disabled input is
+                supplied, or an input has the wrong shape.
 
         Examples:
+            A methane-style context with geometry, season and covariates:
+
             >>> import jax.numpy as jnp
             >>> from geonnax.encoders import GeoContextEncoder
-            >>> # Methane-style context: geometry, season, and covariates.
             >>> encoder = GeoContextEncoder(latlon_encoding="spherical")
             >>> context = encoder(
             ...     lat=31.7,
@@ -223,7 +248,9 @@ class GeoContextEncoder(eqx.Module):
             ... )
             >>> context.shape
             (8,)
-            >>> # Sea-surface context without any covariates.
+
+            A sea-surface context with no covariates:
+
             >>> sst = GeoContextEncoder(include_extra=False)
             >>> sst(lat=-20.0, lon=175.0, day_of_year=15.0).shape
             (5,)
@@ -251,7 +278,8 @@ class GeoContextEncoder(eqx.Module):
         if not self.include_extra and extra is not None:
             raise ValueError("extra must be omitted when include_extra=False.")
         if self.include_extra and extra is not None:
-            for name in sorted(extra):  # sorted keys keep the layout deterministic
+            # sorted keys keep the layout deterministic across calls
+            for name in sorted(extra):
                 value = jnp.asarray(extra[name])
                 if value.ndim > 1:
                     raise ValueError(
@@ -265,4 +293,4 @@ class GeoContextEncoder(eqx.Module):
                 "no context features were produced; provide extra covariates "
                 "when use_latlon and use_time are both False."
             )
-        return jnp.concatenate(blocks)  # blocks of (k_i,) -> (F,)
+        return jnp.concatenate(blocks)
