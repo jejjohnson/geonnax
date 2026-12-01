@@ -1,18 +1,6 @@
-"""Geo-FNO (Li et al., JMLR 2023): neural operators on point clouds via a learned chart.
+"""The Geo-FNO operator, a Fourier neural operator run on a learned chart of the points.
 
-Geo-FNO handles point clouds on irregular, per-sample geometries by learning a
-chart $\\xi = \\varphi(x)$ from the physical domain onto the unit torus
-$[0, 1)^d$, where a standard FNO runs on a uniform latent grid. This module
-holds the chart, `LearnedDeformation`, and the operator, `GeoFNO`; both act on
-the ``(N, d)`` points of one example (``jax.vmap`` over a batch of padded
-clouds).
-
-References:
-    Z. Li, D. Z. Huang, B. Liu and A. Anandkumar (2023), "Fourier Neural
-    Operator with Learned Deformations for PDEs on General Geometries",
-    Journal of Machine Learning Research 24(388), 1-26, arXiv:2207.05209.
-    The reference chart is ``IPHI`` in ``neuraloperator/Geo-FNO``
-    (``elasticity/elas_geofno.py``).
+`GeoFNO` holds the operator; the chart `LearnedDeformation` lives in `_deformation`.
 """
 
 from __future__ import annotations
@@ -33,113 +21,96 @@ from geonnax._src.operators._fno import FNOBlock
 
 
 class GeoFNO(eqx.Module):
-    r"""Geo-FNO: a Fourier neural operator on per-sample point clouds.
+    """Geo-FNO: a Fourier neural operator on per-sample point clouds.
 
-    Reads a field $u$ at $N$ points $x_n$ with quadrature weights $w_n$, maps
-    the points onto the latent torus with the learned chart
-    $\xi = \varphi(x)$ (`LearnedDeformation`), runs FNO blocks on a uniform
-    latent grid $G$ (shape ``latent_shape``, nodes $j / s_a$ on $[0, 1)^d$),
-    and evaluates the result at $M$ query points $x'_m$ (the input points by
-    default):
-
-    $$
-    \begin{aligned}
-    h_0 &= \sigma\big(\mathcal{K}_0[P u;\ \xi, w] + b_0(G)\big)
-        && \text{points} \to G, \\
-    h_\ell &= \sigma\big(\mathcal{K}_\ell h_{\ell-1} + W_\ell h_{\ell-1}
-        + b_\ell(G)\big), \quad \ell = 1, \dots, L-2
-        && \text{on } G, \\
-    y &= Q_2\, \sigma\big(Q_1 (\mathcal{K}_{L-1} h_{L-2}\big|_{\xi'}
-        + b_{L-1}(\xi'))\big), \quad \xi' = \varphi(x')
-        && G \to \text{points}.
-    \end{aligned}
-    $$
-
-    $P$, $Q_1$, $Q_2$ and $W_\ell$ are pointwise linear maps; $\mathcal{K}_0$
-    is `SpectralConv.from_points` (the weighted non-uniform Fourier
-    transform $\hat v_k = \sum_n w_n (P u)_n e^{-2\pi i k\cdot\xi_n}$,
-    mixed and inverse-FFT-ed onto $G$), $\mathcal{K}_\ell$ and $W_\ell$ form
-    a `geonnax.operators.FNOBlock`, and $\mathcal{K}_{L-1}$ is
-    `SpectralConv.to_points` (the truncated Fourier series evaluated at
-    $\xi'$). The positional bias $b_\ell$ is a 1×1 conv of the latent
-    coordinates, added in every layer as in the reference
-    (``b0``…``b4`` in ``elas_geofno.py``): it tells the network where it is
-    on the torus once $\varphi$ moves points. With ``jacobian_weights=True``
-    the weights become the latent measure
-    $w^\xi_n = w_n |\det\nabla\varphi(x_n)| / \sum_m w_m
-    |\det\nabla\varphi(x_m)|$ (off by default; jejjohnson/geonnax#85 decides).
-
-    Pseudocode of `__call__` (``H = hidden_channels``):
+    Reads a field `u` at `N` points `xₙ` with quadrature weights `wₙ`, maps the
+    points onto the latent torus with the learned chart `ξ = φ(x)`
+    (`LearnedDeformation`), runs FNO blocks on a uniform latent grid `G` (shape
+    `latent_shape`, nodes `j / s_a` on `[0, 1)^d`), and evaluates the result at `M`
+    query points `x'_m` (the input points by default):
 
     ```text
-    ξ  = φ(x, code)                                         (N, d)
-    w  = weights                                            (N,)
-    if jacobian_weights: w = w·|det∇φ(x)| / Σ w·|det∇φ(x)|
-    h  = P u                                                (H, N)
-    h  = σ(encoder.from_points(h, ξ, w, G) + b_0(G))        (H, *G)
-    for ℓ, block in enumerate(blocks, 1):                   L - 2 blocks
-        h = σ(block(h) + b_ℓ(G))   # block = K_ℓ h + W_ℓ h, no activation
-    ξ' = φ(x_out, code)                                     (M, d)
-    h  = decoder.to_points(h, ξ') + b_out(ξ')               (H, M)
-    y  = Q_2 σ(Q_1 h)                                       (C_out, M)
+    h₀ = σ(𝒦₀[P u; ξ, w] + b₀(G))                                  points → G
+    h_ℓ = σ(𝒦_ℓ h_{ℓ−1} + W_ℓ h_{ℓ−1} + b_ℓ(G)),   ℓ = 1, …, L−2     on G
+    y = Q₂ σ(Q₁(𝒦_{L−1} h_{L−2}|_{ξ'} + b_{L−1}(ξ'))),   ξ' = φ(x')    G → points
     ```
+
+    `P`, `Q₁`, `Q₂` and `W_ℓ` are pointwise linear maps. `𝒦₀` is
+    `SpectralConv.from_points`, the weighted non-uniform Fourier transform
+    `v̂_k = ∑_n w_n (P u)_n exp(−2πi k·ξ_n)`, mixed and inverse-FFT-ed onto `G`.
+    `𝒦_ℓ` and `W_ℓ` form a `geonnax.operators.FNOBlock`, and `𝒦_{L−1}` is
+    `SpectralConv.to_points`, the truncated Fourier series evaluated at `ξ'`. The
+    positional bias `b_ℓ` is a 1×1 conv of the latent coordinates, added in every
+    layer as in the reference (`b0` … `b4` in `elas_geofno.py`): it tells the network
+    where it is on the torus once `φ` moves points. With `jacobian_weights=True` the
+    weights become the latent measure
+    `w^ξ_n = w_n |det ∇φ(x_n)| / ∑_m w_m |det ∇φ(x_m)|` (off by default;
+    jejjohnson/geonnax#85 decides).
+
+    Algorithm:
+        1. Chart: `ξ = φ(x)`, and, when `jacobian_weights` is set, `w ← w |det ∇φ(x)|`
+           normalised to sum to one.
+        2. Lift and encode: `h = P u`, then `h₀ = σ(𝒦₀ h + b₀(G))`.
+        3. Latent blocks: `h_ℓ = σ(𝒦_ℓ h_{ℓ−1} + W_ℓ h_{ℓ−1} + b_ℓ(G))`, for
+           `ℓ = 1, …, L−2`.
+        4. Decode: `ξ' = φ(x')`, then `h = 𝒦_{L−1} h |_{ξ'} + b_{L−1}(ξ')`.
+        5. Project: `y = Q₂ σ(Q₁ h)`.
 
     **Ragged batches.** Clouds of different sizes are batched by padding:
 
-    - pad every sample to $N_{\max}$ points with any finite in-box
-      coordinates, ``u = 0`` and ``w = 0``;
-    - ``jax.vmap(model)(u, x, w)``;
-    - mask the loss with ``w > 0``.
+    - pad every sample to `N_max` points with any finite in-box coordinates,
+      `u = 0` and `w = 0`;
+    - `jax.vmap(model)(u, x, w)`;
+    - mask the loss with `w > 0`.
 
-    A zero-weight point contributes exact zeros to the encoder, so the
-    output at the real points does not depend on the padding. The latent
-    grid and the modes are static: ``latent_shape`` and ``n_modes`` cannot
-    vary per sample.
+    A zero-weight point contributes exact zeros to the encoder, so the output at the
+    real points does not depend on the padding. The latent grid and the modes are
+    static: `latent_shape` and `n_modes` cannot vary per sample.
 
-    Deviations from the reference implementation (``neuraloperator/Geo-FNO``):
+    Deviations from the reference implementation (`neuraloperator/Geo-FNO`):
 
-    - **quadrature weights**: the reference encoder sums
-      $\sum_n u_n e^{-2\pi i k\cdot\xi_n}$ unweighted, which grows with $N$;
-      here $w_n$ makes the coefficients a quadrature of the Fourier integral,
-      so the operator converges as the cloud is refined;
-    - **additive, zero-initialised chart**: $\varphi$ is exactly the box map
-      at init for any bounding box (`LearnedDeformation`), where the
-      reference's $x + x\,\delta(x)$ is near the identity only near the
-      origin;
-    - **latent guard band**: the box maps into $[0, b]^d$,
-      $b = 1/(1 + \mathrm{pad})$, so opposite edges of a non-periodic domain
-      do not couple through the periodic latent FFT.
+    - **quadrature weights**: the reference encoder sums `∑_n u_n exp(−2πi k·ξ_n)`
+      unweighted, which grows with `N`. Here `w_n` makes the coefficients a
+      quadrature of the Fourier integral, so the operator converges as the cloud is
+      refined;
+    - **additive, zero-initialised chart**: `φ` is exactly the box map at init for any
+      bounding box (`LearnedDeformation`), where the reference's `x + x δ(x)` is near
+      the identity only near the origin;
+    - **latent guard band**: the box maps into `[0, b]^d`, `b = 1/(1 + pad)`, so
+      opposite edges of a non-periodic domain do not couple through the periodic
+      latent FFT.
 
-    Cost per example: two dense non-uniform transforms,
-    $O(N\,|\mathcal{K}|\,H)$ with $|\mathcal{K}|$ the retained modes, plus
-    $L - 2$ FFT blocks, $O(H\, S \log S)$ with $S = \prod_a s_a$. Memory is
-    dominated by the $N \times |\mathcal{K}|$ exponential table of the
-    encoder; wrap the model in ``jax.checkpoint`` to trade it for compute.
+    Cost per example: two dense non-uniform transforms, `O(N |𝒦| H)` with `|𝒦|` the
+    retained modes, plus `L − 2` FFT blocks, `O(H S log S)` with `S = ∏_a s_a`. Memory
+    is dominated by the `N × |𝒦|` exponential table of the encoder. Wrap the model in
+    `jax.checkpoint` to trade it for compute.
 
-    Reference:
-        Z. Li, D. Z. Huang, B. Liu and A. Anandkumar (2023), "Fourier Neural
-        Operator with Learned Deformations for PDEs on General Geometries",
-        Journal of Machine Learning Research 24(388), 1-26, arXiv:2207.05209.
+    References:
+        Z. Li, D. Z. Huang, B. Liu and A. Anandkumar (2023), "Fourier Neural Operator
+        with Learned Deformations for PDEs on General Geometries", Journal of Machine
+        Learning Research 24(388), 1-26, arXiv:2207.05209.
 
-    Attributes:
-        lifting: 1-D 1×1 conv over the points, ``in_channels -> H``.
+    Args:
+        lifting: 1-D 1×1 conv over the points, `C_in → H`.
         encoder: `SpectralConv` applied with `SpectralConv.from_points`.
-        blocks: The ``n_layers - 2`` latent blocks (`geonnax.operators.FNOBlock`,
-            built with ``use_activation=False``: the activation follows the
-            positional bias).
+        blocks: The `L − 2` latent blocks (`geonnax.operators.FNOBlock`, built with
+            `use_activation=False`: the activation follows the positional bias).
         decoder: `SpectralConv` applied with `SpectralConv.to_points`.
-        pos_bias: One ``d``-D 1×1 conv ``d -> H`` of the latent grid
-            coordinates per latent layer (``n_layers - 1``), or ``None``.
-        pos_bias_out: 1-D 1×1 conv ``d -> H`` of $\xi'$ at the query points,
-            or ``None``.
-        proj1, proj2: 1-D 1×1 convs ``H -> projection_channels -> out_channels``.
-        deformation: The chart $\varphi$ (`LearnedDeformation`).
-        activation: Pointwise nonlinearity $\sigma$.
-        latent_shape: Latent grid extents ``(s_1, …, s_d)``.
-        jacobian_weights: Whether to reweight by $|\det\nabla\varphi|$.
-        in_channels, out_channels, hidden_channels: Channel counts.
+        pos_bias: One `d`-D 1×1 conv `d → H` of the latent grid coordinates per latent
+            layer (`L − 1` of them), or `None`.
+        pos_bias_out: 1-D 1×1 conv `d → H` of `ξ'` at the query points, or `None`.
+        proj1, proj2: 1-D 1×1 convs `H → projection_channels → out_channels`.
+        deformation: The chart `φ` (`LearnedDeformation`).
+        activation: Pointwise nonlinearity `σ`.
+        latent_shape: Latent grid extents `(s_1, …, s_d)`.
+        jacobian_weights: Whether to reweight the quadrature by `|det ∇φ|`.
+        in_channels, out_channels, hidden_channels: Channel counts `C_in`, `C_out`
+            and `H`.
 
     Examples:
+        A cloud of 300 points with uniform quadrature weights, evaluated at the input
+        points and at 50 query points:
+
         >>> import einx
         >>> import jax
         >>> import jax.numpy as jnp
@@ -152,21 +123,22 @@ class GeoFNO(eqx.Module):
         ... )
         >>> box = jnp.array([10.0, 5.0])
         >>> x = einx.multiply("n d, d", jr.uniform(jr.PRNGKey(1), (300, 2)), box)
-        >>> u = einx.id("n 1 -> 1 n", jnp.sin(x[:, :1]))   # (C_in, N)
-        >>> w = jnp.full((300,), 1 / 300)                   # quadrature weights
-        >>> model(u, x, w).shape                            # (C_out, N)
+        >>> u = einx.id("n 1 -> 1 n", jnp.sin(x[:, :1]))
+        >>> w = jnp.full((300,), 1 / 300)
+        >>> model(u, x, w).shape
         (2, 300)
-        >>> model(u, x, w, x_out=x[:50]).shape              # (C_out, M)
+        >>> model(u, x, w, x_out=x[:50]).shape
         (2, 50)
 
-        A ragged batch: clouds of 300 and 200 real points, zero-padded to 300:
+        A ragged batch: clouds of 300 and 200 real points, zero-padded to 300. Padding
+        has zero weight, so the loss is masked by `w > 0`, and `vmap` runs the batch:
 
         >>> n_real = jnp.array([300, 200])
-        >>> real = einx.less("n, b -> b n", jnp.arange(300), n_real)  # (B, N)
+        >>> real = einx.less("n, b -> b n", jnp.arange(300), n_real)
         >>> wb = einx.where("b n, b, -> b n", real, 1.0 / n_real, 0.0)
         >>> ub = einx.where("b n, c n, -> b c n", real, u, 0.0)
         >>> xb = jnp.stack([x, x])
-        >>> yb = jax.vmap(model)(ub, xb, wb)                # mask the loss by w > 0
+        >>> yb = jax.vmap(model)(ub, xb, wb)
         >>> yb.shape
         (2, 2, 300)
     """
@@ -213,44 +185,43 @@ class GeoFNO(eqx.Module):
         """Construct a Geo-FNO whose chart starts as the box map.
 
         Args:
-            in_channels: Number of input channels ``C_in``.
-            out_channels: Number of output channels ``C_out``.
+            in_channels: Number of input channels `C_in`.
+            out_channels: Number of output channels `C_out`.
             n_modes: Retained Fourier modes per latent axis; its length is the
-                dimension ``d``.
+                dimension `d`.
             latent_shape: Latent grid extents, one per axis, each greater than
-                ``2 * n_modes``.
+                `2 · n_modes`.
             key: PRNG key.
-            lower: Lower corner of the physical bounding box, length ``d``.
-            upper: Upper corner of the physical bounding box, length ``d``.
-            hidden_channels: Latent channel width ``H``.
-            n_layers: Spectral layers, ``>= 2``: the encoder, ``n_layers - 2``
-                latent blocks (`geonnax.operators.FNOBlock`) and the decoder.
+            lower: Lower corner `ℓ` of the physical bounding box, length `d`.
+            upper: Upper corner `h` of the physical bounding box, length `d`.
+            hidden_channels: Latent channel width `H`.
+            n_layers: Spectral layers, `≥ 2`: the encoder, `n_layers − 2` latent blocks
+                (`geonnax.operators.FNOBlock`) and the decoder.
             projection_channels: Hidden width of the projection (defaults to
-                ``hidden_channels``).
-            deformation: Kind of chart residual, ``"identity"``, ``"mlp"`` or
-                ``"fourier"`` (see `LearnedDeformation`).
-            deformation_kwargs: Extra keyword arguments for
-                `LearnedDeformation.init` (``pad``, ``width``, ``depth``,
-                ``n_frequencies``, ``n_basis``).
-            positional_bias: Add the 1×1 conv of the latent coordinates in
-                every layer (as the reference does).
-            jacobian_weights: Reweight the quadrature by
-                $|\\det\\nabla\\varphi|$ (jejjohnson/geonnax#85).
-            factorization: Spectral-weight parameterisation (``"dense"`` /
-                ``"cp"`` / ``"tucker"`` / ``"tt"``) of every spectral conv.
+                `hidden_channels`).
+            deformation: Kind of chart residual, `"identity"`, `"mlp"` or `"fourier"`
+                (see `LearnedDeformation`).
+            deformation_kwargs: Extra keyword arguments for `LearnedDeformation.init`
+                (`pad`, `width`, `depth`, `n_frequencies`, `n_basis`).
+            positional_bias: Add the 1×1 conv of the latent coordinates in every layer,
+                as the reference does.
+            jacobian_weights: Reweight the quadrature by `|det ∇φ|`
+                (jejjohnson/geonnax#85).
+            factorization: Spectral-weight parameterisation (`"dense"`, `"cp"`,
+                `"tucker"` or `"tt"`) of every spectral conv.
             rank: Rank for the factorised forms; ignored when dense.
-            activation: Pointwise nonlinearity.
-            code_dim: Length ``P`` of the per-sample chart code (``0``: none;
-                needs ``deformation="mlp"``).
+            activation: Pointwise nonlinearity `σ`.
+            code_dim: Length `P` of the per-sample chart code (`0`: none; needs
+                `deformation="mlp"`).
 
         Returns:
             A `GeoFNO`.
 
         Raises:
-            ValueError: If ``n_layers < 2``; if ``n_modes`` is empty or
-                ``n_modes``, ``latent_shape``, ``lower`` and ``upper`` differ
-                in length; if some ``latent_shape[a] <= 2 * n_modes[a]``; or
-                for an invalid chart configuration (`LearnedDeformation.init`).
+            ValueError: If `n_layers < 2`; if `n_modes` is empty or `n_modes`,
+                `latent_shape`, `lower` and `upper` differ in length; if some
+                `latent_shape[a] ≤ 2 · n_modes[a]`; or for an invalid chart
+                configuration (`LearnedDeformation.init`).
         """
         if n_layers < 2:
             raise ValueError(f"n_layers must be >= 2, got {n_layers}.")
@@ -333,14 +304,14 @@ class GeoFNO(eqx.Module):
         )
 
     def _latent_coords(self, dtype: jnp.dtype) -> Float[Array, "d *G"]:
-        """The latent grid nodes ``j / s_a`` on [0, 1)^d, channel-first."""
+        """Return the latent grid nodes `j / s_a` on `[0, 1)^d`, channel-first."""
         axes = [jnp.arange(s, dtype=dtype) / s for s in self.latent_shape]
         return jnp.stack(jnp.meshgrid(*axes, indexing="ij"))
 
     def _add_pos(
         self, h: Float[Array, "H *G"], layer: int, grid: Float[Array, "d *G"]
     ) -> Float[Array, "H *G"]:
-        """Add the positional bias $b_\\ell(G)$ of latent layer ``layer``, if any."""
+        """Add the positional bias `b_ℓ(G)` of latent layer `layer`, if any."""
         if self.pos_bias is None:
             return h
         return h + self.pos_bias[layer](grid)
@@ -357,23 +328,19 @@ class GeoFNO(eqx.Module):
         """Apply the operator to one point cloud.
 
         Args:
-            u: Field values at the points, ``(C_in, N)``; ``0`` at padding.
-            x: Physical point coordinates, ``(N, d)``; finite (in-box) at
-                padding.
-            weights: Quadrature weights, ``(N,)``, approximating cell volumes
-                ($w_n \\ge 0$, $\\sum_n w_n \\approx 1$); ``0`` marks padding.
-            x_out: Physical query points, ``(M, d)``; ``None`` evaluates at
-                ``x``.
-            code: Per-sample chart code, ``(P,)``, exactly when
-                ``code_dim > 0``.
+            u: Field values at the points `u ∈ ℝ^(C_in×N)`; `0` at padding.
+            x: Physical point coordinates `x ∈ ℝ^(N×d)`; finite (in-box) at padding.
+            weights: Quadrature weights `w ∈ ℝ^N`, approximating cell volumes
+                (`wₙ ≥ 0`, `∑ₙ wₙ ≈ 1`); `0` marks padding.
+            x_out: Physical query points `x' ∈ ℝ^(M×d)`; `None` evaluates at `x`.
+            code: Per-sample chart code `c ∈ ℝ^P`, given exactly when `code_dim > 0`.
 
         Returns:
-            The output field at the query points, ``(C_out, M)``.
+            The output field at the query points `y ∈ ℝ^(C_out×M)`.
 
         Raises:
-            ValueError: If the shapes of ``u``, ``x``, ``weights`` or
-                ``x_out`` disagree with each other or with the model, or
-                ``code`` does not match ``code_dim``.
+            ValueError: If the shapes of `u`, `x`, `weights` or `x_out` disagree with
+                each other or with the model, or `code` does not match `code_dim`.
         """
         d = len(self.latent_shape)
         if x.ndim != 2 or x.shape[1] != d:
@@ -389,19 +356,34 @@ class GeoFNO(eqx.Module):
         if x_out is not None and (x_out.ndim != 2 or x_out.shape[1] != d):
             raise ValueError(f"x_out must have shape (M, {d}), got {x_out.shape}.")
 
-        xi = self.deformation(x, code)  # (N, d)
+        # --- chart ---
+        # ξ = φ(x)
+        xi = self.deformation(x, code)
         w = weights
         if self.jacobian_weights:
+            # w ← w |det ∇φ(x)|
             w = w * jnp.abs(self.deformation.jacobian_det(x, code))
+            # w ← w / ∑ₙ wₙ
             w = w / jnp.maximum(einx.sum("[n]", w), jnp.finfo(w.dtype).tiny)
-        h = self.lifting(u)  # (H, N)
-        h = self.encoder.from_points(h, xi, w, self.latent_shape)  # (H, *G)
-        grid = self._latent_coords(h.dtype)  # (d, *G)
+        # --- points to latent grid ---
+        # h = P u
+        h = self.lifting(u)
+        # h = 𝒦₀ h, the weighted non-uniform transform onto G
+        h = self.encoder.from_points(h, xi, w, self.latent_shape)
+        grid = self._latent_coords(h.dtype)
+        # h₀ = σ(𝒦₀ h + b₀(G))
         h = self.activation(self._add_pos(h, 0, grid))
+        # --- latent blocks ---
         for i, block in enumerate(self.blocks, start=1):
-            h = self.activation(self._add_pos(block(h), i, grid))  # K h + W h + b
-        xi_out = xi if x_out is None else self.deformation(x_out, code)  # (M, d)
-        h = self.decoder.to_points(h, xi_out)  # (H, M)
+            # h_ℓ = σ(𝒦_ℓ h_{ℓ−1} + W_ℓ h_{ℓ−1} + b_ℓ(G))
+            h = self.activation(self._add_pos(block(h), i, grid))
+        # --- grid to query points ---
+        # ξ' = φ(x')
+        xi_out = xi if x_out is None else self.deformation(x_out, code)
+        # h = 𝒦_{L−1} h |_{ξ'}
+        h = self.decoder.to_points(h, xi_out)
         if self.pos_bias_out is not None:
+            # h ← h + b_{L−1}(ξ')
             h = h + self.pos_bias_out(einx.id("m d -> d m", xi_out))
-        return self.proj2(self.activation(self.proj1(h)))  # (C_out, M)
+        # y = Q₂ σ(Q₁ h)
+        return self.proj2(self.activation(self.proj1(h)))
