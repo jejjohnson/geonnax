@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.1.0](https://github.com/jejjohnson/geonnax/compare/v0.0.11...v0.1.0) (2026-12-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* geonnax.fno, sfno, wno, cno, lno, manifold_no, mswt, geofno, unet, ensemble, heteroscedastic, mixture, sngp, vssgp, ncp and crf no longer exist; import from geonnax.operators, geonnax.backbones or geonnax.uncertainty, or from the top level.
+* geonnax.siren, multi_scale_siren, mfn, neural_field, separable, geo, basis, randfeat and slepian no longer exist; import from geonnax.fields or geonnax.encoders, or from the top level.
+* geonnax.spectral_norm and the private geonnax.layers._* modules no longer exist; import SpectralNormalization from geonnax or geonnax.layers.
+* the names that moved to functax no longer resolve from geonnax; import them from functax.
+
+### Features
+
+* **layers:** add ConvLSTMCell, ConvGRUCell and scan_cell ([#206](https://github.com/jejjohnson/geonnax/issues/206)) ([a96326e](https://github.com/jejjohnson/geonnax/commit/a96326ef5dee380c12df0badbaa8fe89b9e64120)), closes [#202](https://github.com/jejjohnson/geonnax/issues/202)
+
+
+### Code Refactoring
+
+* a private _src package with shared checks and initialisers, and the layers under it ([#184](https://github.com/jejjohnson/geonnax/issues/184)) ([0b7dc7b](https://github.com/jejjohnson/geonnax/commit/0b7dc7bcde7d7c082768372845cb7ec85cccdb76)), closes [#178](https://github.com/jejjohnson/geonnax/issues/178)
+* fields, encoders and conditioning as public modules over _src ([#185](https://github.com/jejjohnson/geonnax/issues/185)) ([4a5f5ef](https://github.com/jejjohnson/geonnax/commit/4a5f5ef1b51121c03d4389d786bc21d4984ddbc5))
+* operators, backbones and uncertainty as public modules over _src ([#186](https://github.com/jejjohnson/geonnax/issues/186)) ([6905981](https://github.com/jejjohnson/geonnax/commit/6905981f037f24af2f47d8d404aff758999c954a)), closes [#180](https://github.com/jejjohnson/geonnax/issues/180)
+
+
+### Miscellaneous
+
+* remove the forwarding paths to functax and the copied Earth constants ([#182](https://github.com/jejjohnson/geonnax/issues/182)) ([13c19fe](https://github.com/jejjohnson/geonnax/commit/13c19fe59c1786d5ac591111278279ac60ad37eb)), closes [#177](https://github.com/jejjohnson/geonnax/issues/177)
+
 ## [0.0.11](https://github.com/jejjohnson/geonnax/compare/v0.0.10...v0.0.11) (2026-10-23)
 
 
