@@ -1,27 +1,7 @@
-"""Modern, dimension-flexible U-Net cores (pure ``equinox.Module``).
+"""Dimension-flexible U-Net and its encoder-decoder stages.
 
-A JAX/Equinox port of the design popularised by `lucidrains/x-unet
-<https://github.com/lucidrains/x-unet>`_, assembling the reusable primitives in
-`geonnax.layers` into a convolutional encoder–decoder that synthesises
-several lines of research:
-
-- **U-Net** (Ronneberger et al., 2015) — the encoder/decoder skeleton with
-  skip connections.
-- **U²-Net** (Qin et al., 2020) — optional *nested* residual U-Nets used as a
-  per-stage block (`NestedResidualUNet`).
-- **Weight Standardization** (Qiao et al., 2019) + **GroupNorm** (Wu & He,
-  2018) — micro-batch-friendly normalisation.
-- **ConvNeXt-V2** (Woo et al., 2023) — depthwise blocks with Global Response
-  Normalisation.
-- **Squeeze-and-Excitation** (Hu et al., 2018) — channel re-calibration.
-- **Cosine / QK-normalised attention** (Henry et al., 2020) — stable
-  self-attention at the bottleneck.
-
-Like the underlying layers, `UNet` operates on a *single* example of
-shape ``(channels, *spatial)`` with ``num_spatial_dims`` spatial axes
-(``2`` ⇒ ``(C, H, W)`` maps by default, the natural layout for gridded
-geoscience data; ``1`` gives time series / profiles, ``3`` gives volumes).
-``jax.vmap`` over a batch.
+Holds `UNet` (alias `XUNet`), the `Stage` block it repeats at each level, and the
+`NestedResidualUNet` that a stage may wrap, all built from `geonnax.layers`.
 """
 
 from __future__ import annotations
@@ -30,6 +10,7 @@ from collections.abc import Sequence
 from itertools import pairwise
 from typing import Literal
 
+import einx
 import equinox as eqx
 import jax
 import jax.numpy as jnp
@@ -46,15 +27,41 @@ BlockType = Literal["resnet", "convnext"]
 
 
 class Stage(eqx.Module):
-    """One encoder/decoder stage: a leaf block, then an optional nested U-Net.
+    """One encoder or decoder stage: a leaf block, then an optional nested U-Net.
 
-    The leaf block adapts the channel count; the optional channel-preserving
-    `NestedResidualUNet` then refines features at the stage resolution.
+    The leaf block `B` adapts the channel count and the optional
+    `NestedResidualUNet` `N` refines the features at the stage resolution:
 
-    Attributes:
-        leaf: Channel-adapting block (`ResnetBlock` or
-            `ConvNeXtBlock`).
-        nested: Optional nested residual U-Net at the leaf's output width.
+        y = N(B(x)),
+
+    with `N = id` when no nested U-Net is set.
+
+    Args:
+        leaf: Channel-adapting block `B`, a `ResnetBlock` or `ConvNeXtBlock`.
+        nested: Optional nested residual U-Net `N` at the leaf's output width.
+
+    Examples:
+        A stage that widens `4 → 8` channels on a 2-D grid, with one nested level:
+
+        >>> import jax.numpy as jnp, jax.random as jr
+        >>> from geonnax.backbones import Stage
+        >>> stage = Stage.init(4, 8, 2, 1, "resnet", key=jr.PRNGKey(0), groups=4,
+        ...                    weight_standardize=False, squeeze_excite=False)
+        >>> stage(jnp.ones((4, 16, 16))).shape
+        (8, 16, 16)
+
+        A one-dimensional ConvNeXt stage without nesting has no `nested` block:
+
+        >>> flat = Stage.init(4, 4, 1, 0, "convnext", key=jr.PRNGKey(0), groups=4,
+        ...                   weight_standardize=False, squeeze_excite=False)
+        >>> bool(flat.nested is None), flat(jnp.ones((4, 16))).shape
+        (True, (4, 16))
+
+        Batched with `vmap` over a leading axis:
+
+        >>> import jax
+        >>> jax.vmap(stage)(jnp.ones((2, 4, 16, 16))).shape
+        (2, 8, 16, 16)
     """
 
     leaf: ResnetBlock | ConvNeXtBlock
@@ -75,7 +82,26 @@ class Stage(eqx.Module):
         squeeze_excite: bool,
         dropout: float = 0.0,
     ) -> Stage:
-        """Construct a stage block, optionally wrapping a nested U-Net."""
+        """Construct a stage block, optionally wrapping a nested U-Net.
+
+        Args:
+            in_channels: Input channels `C_in`.
+            out_channels: Output channels `C_out`; the nested U-Net runs at this width.
+            num_spatial_dims: Number of trailing spatial axes.
+            nested_depth: Depth of the nested U-Net; `0` disables it.
+            block_type: Leaf block, `"resnet"` or `"convnext"`.
+            key: PRNG key, split between the leaf and the nested U-Net.
+            groups: Requested GroupNorm group count.
+            weight_standardize: Whether to standardise the convolution weights.
+            squeeze_excite: Whether a `"resnet"` leaf adds an SE gate.
+            dropout: Dropout rate on the residual branches, in `[0, 1)`.
+
+        Returns:
+            A `Stage` mapping `C_in` to `C_out` channels.
+
+        Raises:
+            ValueError: If `block_type` is not `"resnet"` or `"convnext"`.
+        """
         k_leaf, k_nested = jax.random.split(key)
         leaf: ResnetBlock | ConvNeXtBlock
         if block_type == "convnext":
@@ -103,6 +129,7 @@ class Stage(eqx.Module):
             raise ValueError(
                 f"block_type must be 'resnet' or 'convnext', got {block_type!r}"
             )
+        # N = id when nested_depth = 0
         nested = (
             NestedResidualUNet.init(
                 out_channels,
@@ -121,45 +148,75 @@ class Stage(eqx.Module):
     def __call__(
         self, x: Float[Array, "C_in *spatial"], *, key: Array | None = None
     ) -> Float[Array, "C_out *spatial"]:
+        """Apply the leaf block, then the nested U-Net when one is set.
+
+        Args:
+            x: Field `x ∈ ℝ^(C_in×*spatial)`.
+            key: PRNG key for the dropout, needed only when dropout is set.
+
+        Returns:
+            The field `y ∈ ℝ^(C_out×*spatial)`.
+        """
         k_leaf, k_nested = _split_keys(key, 2)
+        # x ← B(x)
         x = self.leaf(x, key=k_leaf)
         if self.nested is not None:
+            # x ← N(x)
             x = self.nested(x, key=k_nested)
         return x
 
 
 class UNet(eqx.Module):
-    """Dimension-flexible U-Net with modern blocks, attention, and nested stages.
+    """Dimension-flexible U-Net with modern blocks, attention and nested stages.
 
-    Operates on a single example of shape ``(channels, *spatial)`` with
-    ``num_spatial_dims`` spatial axes (``2`` ⇒ ``(C, H, W)`` maps by default);
-    ``jax.vmap`` over a batch. Each spatial extent must be divisible by
-    ``2**len(dim_mults)`` (and, where nested stages are used, by the extra
-    ``2**nested_depth`` at that resolution).
+    Operates on a single example of shape `(C, *spatial)` with `num_spatial_dims`
+    spatial axes; `jax.vmap` batches it. Each spatial extent must be divisible by
+    `2**len(dim_mults)`, and by the extra `2**nested_depth` at that resolution
+    where nested stages are used.
 
-    The encoder applies a `Stage` then a factor-2 downsample at each
-    level; the bottleneck is ``ResnetBlock → Attention → ResnetBlock``; the
-    decoder upsamples, fuses the ``1/√2``-scaled skip, and applies a stage. With
-    ``consolidate_upsample_fmaps`` the decoder outputs at every resolution are
-    resized to full resolution and concatenated before the output head (x-unet
-    style), giving the head multi-scale context.
+    The encoder applies a `Stage` `B` and then a factor-2 downsample `↓` at each
+    level. The bottleneck is `B₂ ∘ A ∘ B₁`, where `A` is self-attention. The decoder
+    upsamples with `↑`, adds the skip `s · h` with `s = 1/√2`, and applies a stage.
+    With `consolidate_upsample_fmaps` every decoder map is resized to full
+    resolution and concatenated before the output head, as in x-unet, which gives
+    the head multi-scale context.
 
-    Attributes:
-        init_conv: Stem convolution ``channels -> dim``.
+    Args:
+        init_conv: Stem convolution `C → d`.
         down_blocks: Encoder stages.
-        downsamples: Encoder downsamplers.
-        mid_block1, mid_attn, mid_block2: Bottleneck.
-        upsamples: Decoder upsamplers.
+        downsamples: Encoder downsamplers `↓`.
+        mid_block1: Bottleneck residual block `B₁`.
+        mid_attn: Bottleneck self-attention `A`.
+        mid_block2: Bottleneck residual block `B₂`.
+        upsamples: Decoder upsamplers `↑`.
         up_blocks: Decoder stages.
-        consolidate_conv: Optional ``1x1`` fuse of multi-scale decoder maps.
+        consolidate_conv: Optional `1×1` fuse of the multi-scale decoder maps, or
+            `None`.
         final_block: Output residual block.
-        final_conv: Output head ``dim -> out_channels``.
-        num_spatial_dims, channels, out_channels: Static config.
-        skip_scale: ``1/√2`` skip multiplier.
+        final_conv: Output head `d → C_out`.
+        num_spatial_dims: Number of spatial axes.
+        channels: Number of input channels `C`.
+        out_channels: Number of output channels `C_out`.
+        skip_scale: Skip multiplier `s = 1/√2`.
+
+    References:
+        - **U-Net** (Ronneberger et al., 2015): the encoder-decoder skeleton with
+          skip connections.
+        - **U²-Net** (Qin et al., 2020): optional nested residual U-Nets as a
+          per-stage block (`NestedResidualUNet`).
+        - **Weight Standardization** (Qiao et al., 2019) and **GroupNorm** (Wu &
+          He, 2018): micro-batch-friendly normalisation.
+        - **ConvNeXt-V2** (Woo et al., 2023): depthwise blocks with Global Response
+          Normalisation.
+        - **Squeeze-and-Excitation** (Hu et al., 2018): channel re-calibration.
+        - **Cosine / QK-normalised attention** (Henry et al., 2020): stable
+          self-attention at the bottleneck.
+        - The x-unet design by lucidrains, <https://github.com/lucidrains/x-unet>,
+          which this port follows.
 
     Examples:
-        A 2D U-Net mapping a 3-channel field to 1 channel (input axes must be
-        divisible by ``2**len(dim_mults) = 8``):
+        A 2-D U-Net mapping a 3-channel field to 1 channel (input axes must be
+        divisible by `2**len(dim_mults) = 8`):
 
         >>> import jax, jax.numpy as jnp, jax.random as jr
         >>> from geonnax.backbones import UNet
@@ -167,7 +224,10 @@ class UNet(eqx.Module):
         ...                 dim_mults=(1, 2, 4))
         >>> net(jnp.ones((3, 32, 32))).shape
         (1, 32, 32)
-        >>> jax.vmap(net)(jnp.ones((4, 3, 32, 32))).shape   # batched
+
+        Batched with `vmap` over a leading axis:
+
+        >>> jax.vmap(net)(jnp.ones((4, 3, 32, 32))).shape
         (4, 1, 32, 32)
 
         Opt into ConvNeXt-V2 blocks and U²-Net nested stages:
@@ -176,6 +236,14 @@ class UNet(eqx.Module):
         ...                 block_type="convnext", nested_unet_depths=(2, 1))
         >>> net(jnp.ones((2, 32, 32))).shape
         (2, 32, 32)
+
+        The same architecture on a one-dimensional profile (16 is divisible by
+        `2**2`):
+
+        >>> profile = UNet.init(8, key=jr.PRNGKey(0), num_spatial_dims=1,
+        ...                     dim_mults=(1, 2))
+        >>> profile(jnp.ones((1, 16))).shape
+        (1, 16)
     """
 
     init_conv: StandardizedConv
@@ -217,34 +285,37 @@ class UNet(eqx.Module):
         """Construct a U-Net.
 
         Args:
-            dim: Base channel width; stage widths are ``dim * m`` for ``m`` in
-                ``dim_mults``.
+            dim: Base channel width `d`; stage widths are `d · m` for each
+                multiplier `m` in `dim_mults`.
             key: PRNG key.
-            channels: Number of input channels.
-            out_channels: Number of output channels (defaults to ``channels``).
+            channels: Number of input channels `C`.
+            out_channels: Number of output channels `C_out`; defaults to `C`.
             num_spatial_dims: Spatial rank (1, 2, or 3).
-            dim_mults: Per-stage channel multipliers; its length sets the
+            dim_mults: Per-stage channel multipliers `mᵢ`; its length sets the
                 number of resolution levels.
-            nested_unet_depths: Per-stage `NestedResidualUNet` depth
-                (``0`` disables nesting). An int broadcasts to all stages.
-            block_type: Leaf block, ``"resnet"`` or ``"convnext"``.
+            nested_unet_depths: Per-stage `NestedResidualUNet` depth (`0` disables
+                nesting). An int broadcasts to all stages.
+            block_type: Leaf block, `"resnet"` or `"convnext"`.
             attn_heads: Bottleneck attention heads.
             attn_dim_head: Bottleneck attention channels per head.
-            groups: GroupNorm groups (clamped per layer via gcd).
+            groups: GroupNorm groups, clamped per layer to divide the channels.
             weight_standardize: Standardize conv weights at call time.
             squeeze_excite: Add SE gating to residual blocks.
-            consolidate_upsample_fmaps: Fuse multi-scale decoder maps before
-                the head.
-            dropout: Dropout rate applied on the residual branch of every
-                feature block (encoder/decoder stages, bottleneck, and output
-                block). ``0`` disables it. When ``> 0``, `__call__` requires a
-                ``key`` — pass one each call for Monte-Carlo-dropout ensembles,
-                or wrap the model with `equinox.nn.inference_mode` for
-                deterministic evaluation.
+            consolidate_upsample_fmaps: Fuse multi-scale decoder maps before the
+                head.
+            dropout: Dropout rate `p` on the residual branch of every feature block
+                (encoder and decoder stages, bottleneck, and output block), in
+                `[0, 1)`. `0` disables it. When `p > 0`, `__call__` requires a
+                `key`: pass one each call for Monte-Carlo-dropout ensembles, or
+                wrap the model with `equinox.nn.inference_mode` for deterministic
+                evaluation.
+
+        Returns:
+            A `UNet` mapping `C` to `C_out` channels.
 
         Raises:
-            ValueError: If ``dim_mults`` is empty or ``nested_unet_depths``
-                length mismatches ``dim_mults``.
+            ValueError: If `dim_mults` is empty or `nested_unet_depths` length
+                mismatches `dim_mults`.
         """
         if len(dim_mults) == 0:
             raise ValueError("dim_mults must be non-empty.")
@@ -260,6 +331,7 @@ class UNet(eqx.Module):
                     f"got {len(depths)} and {n_stages}."
                 )
 
+        # dᵢ = d · mᵢ, with d₀ = d
         dims = [dim, *(dim * m for m in dim_mults)]
         in_out = list(pairwise(dims))
 
@@ -277,6 +349,7 @@ class UNet(eqx.Module):
             standardize=weight_standardize,
         )
 
+        # encoder: a stage at width dᵢ, then a downsample to dᵢ₊₁
         down_blocks: list[Stage] = []
         downsamples: list[Downsample] = []
         for (d_in, d_out), depth in zip(in_out, depths, strict=True):
@@ -304,6 +377,7 @@ class UNet(eqx.Module):
                 )
             )
 
+        # bottleneck at width d_L
         mid_dim = dims[-1]
         mid_block1 = ResnetBlock.init(
             mid_dim,
@@ -334,6 +408,7 @@ class UNet(eqx.Module):
             dropout=dropout,
         )
 
+        # decoder: an upsample, then a stage on the concatenated skip (2·dᵢ)
         upsamples: list[Upsample] = []
         up_blocks: list[Stage] = []
         up_out_channels: list[int] = []
@@ -376,7 +451,8 @@ class UNet(eqx.Module):
             )
         else:
             consolidate_conv = None
-            next(keys)  # keep the key stream aligned
+            # consume a key so the later keys stay aligned
+            next(keys)
 
         final_block = ResnetBlock.init(
             dim,
@@ -412,49 +488,75 @@ class UNet(eqx.Module):
             num_spatial_dims=num_spatial_dims,
             channels=channels,
             out_channels=out_channels,
+            # s = 1/√2
             skip_scale=2**-0.5,
         )
 
     def __call__(
         self, x: Float[Array, "C_in *spatial"], *, key: Array | None = None
     ) -> Float[Array, "C_out *spatial"]:
+        """Map a field through the encoder, bottleneck, decoder and output head.
+
+        Args:
+            x: Field `x ∈ ℝ^(C_in×*spatial)`.
+            key: PRNG key for the dropout, needed only when dropout is set.
+
+        Returns:
+            The field `y ∈ ℝ^(C_out×*spatial)`.
+        """
         # One subkey per feature block: down stages + 2 mid + up stages + final.
         n_keyed = len(self.down_blocks) + 2 + len(self.up_blocks) + 1
         keys = iter(_split_keys(key, n_keyed))
 
+        # h ← W_init ⋆ x
         x = self.init_conv(x)
 
+        # --- encoder ---
         skips: list[Array] = []
         for block, down in zip(self.down_blocks, self.downsamples, strict=True):
+            # h ← B(h), kept as the skip
             x = block(x, key=next(keys))
             skips.append(x)
+            # h ← ↓(h)
             x = down(x)
 
+        # --- bottleneck ---
+        # h ← B₁(h)
         x = self.mid_block1(x, key=next(keys))
+        # h ← A(h) + h
         x = self.mid_attn(x) + x
+        # h ← B₂(h)
         x = self.mid_block2(x, key=next(keys))
 
+        # --- decoder ---
         up_fmaps: list[Array] = []
         for up, block in zip(self.upsamples, self.up_blocks, strict=True):
+            # h ← ↑(h)
             x = up(x)
+            # skip ← s · h_skip
             skip = skips.pop() * self.skip_scale
-            x = jnp.concatenate([x, skip], axis=0)
+            # h ← [h ; skip], concatenated on the channel axis
+            x = einx.id("a ..., b ... -> (a + b) ...", x, skip)
+            # h ← B(h), kept for the consolidation
             x = block(x, key=next(keys))
             up_fmaps.append(x)
 
+        # --- consolidation ---
         if self.consolidate_conv is not None:
             full = up_fmaps[-1].shape[1:]
+            # each decoder map is resized to the full resolution
             resized = [
                 jax.image.resize(f, (f.shape[0], *full), method="nearest")
                 for f in up_fmaps
             ]
+            # h ← W_c [resized₁ ; … ; resizedₙ]; a list of maps, so stays a concatenate
             x = self.consolidate_conv(jnp.concatenate(resized, axis=0))
 
+        # h ← B_out(h)
         x = self.final_block(x, key=next(keys))
+        # y = W_out h
         return self.final_conv(x)
 
 
+# Alias for `UNet`, echoing the x-unet design this port follows.
 XUNet = UNet
-
-
-"""Alias for `UNet`, echoing the ``x-unet`` design this port follows."""
