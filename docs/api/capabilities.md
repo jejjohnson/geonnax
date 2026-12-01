@@ -13,29 +13,29 @@ almost here, extend it where it lives. Regenerate with
 
 ## `geonnax`
 
-### `NestedResidualUNet`, a residual U-Net used as one stage block. (`geonnax._src.backbones._nested_unet`)
+### Nested residual U-Net used as a channel-preserving stage block. (`geonnax._src.backbones._nested_unet`)
 
 | Name | Kind | What it does |
 |---|---|---|
 | `NestedResidualUNet` | class | A small residual U-Net used as one stage block (Qin et al., 2020, "U²-Net"). |
 
-### Modern, dimension-flexible U-Net cores (pure ``equinox.Module``). (`geonnax._src.backbones._unet`)
+### Dimension-flexible U-Net and its encoder-decoder stages. (`geonnax._src.backbones._unet`)
 
 | Name | Kind | What it does |
 |---|---|---|
-| `Stage` | class | One encoder/decoder stage: a leaf block, then an optional nested U-Net. |
-| `UNet` | class | Dimension-flexible U-Net with modern blocks, attention, and nested stages. |
+| `Stage` | class | One encoder or decoder stage: a leaf block, then an optional nested U-Net. |
+| `UNet` | class | Dimension-flexible U-Net with modern blocks, attention and nested stages. |
 | `XUNet` | class | Alias of `UNet`. |
 
-### Unified conditioning primitives for ``geonnax``. (`geonnax._src.conditioning._conditioners`)
+### Conditioning layers `c(h, z) → y` that transform an inner activation `h`. (`geonnax._src.conditioning._conditioners`)
 
 | Name | Kind | What it does |
 |---|---|---|
-| `AbstractConditioner` | class | Duck-typed protocol for ``(h, z) -> y`` conditioning layers. |
-| `AffineModulation` | class | Feature-wise Linear Modulation (FiLM): ``y = γ(z) ⊙ h + β(z)``. |
-| `ConcatConditioner` | class | Concatenate ``h`` and ``z`` then apply a single ``Linear``. |
+| `AbstractConditioner` | class | Protocol for `(h, z) → y` conditioning layers. |
+| `AffineModulation` | class | Feature-wise linear modulation (FiLM): `y = γ(z) ⊙ h + β(z)`. |
+| `ConcatConditioner` | class | Concatenate `h` and `z`, then apply one `Linear`. |
 | `FiLM` | class | Alias of `AffineModulation`. |
-| `HyperLinear` | class | Generate a target ``Linear``'s ``(W, b)`` from ``z``, then apply. |
+| `HyperLinear` | class | Generate a target `Linear`'s `(W, b)` from `z`, then apply it. |
 
 ### Conditioned implicit neural representations: `ConditionedINR` and `HyperSIREN`. (`geonnax._src.conditioning._inr`)
 
@@ -43,7 +43,7 @@ almost here, extend it where it lives. Regenerate with
 |---|---|---|
 | `ConditionedINR` | class | Wrap an inner network's per-layer activations with conditioners. |
 | `GeneratedSiren` | class | Wrapper around a SIREN whose layers consume generated weights. |
-| `HyperSIREN` | function | NIF-style ShapeNet/ParameterNet composite (Pan, Brunton, Kutz — JMLR 2023). |
+| `HyperSIREN` | function | Build the NIF-style ShapeNet and ParameterNet composite. |
 
 ### `GeoContextEncoder`, which packs lon/lat, time and covariates into one vector. (`geonnax._src.encoders._context`)
 

@@ -20,43 +20,35 @@ from geonnax._src.fields._siren import SIREN, siren_W_limit
 class ConditionedINR(eqx.Module):
     """Wrap an inner network's per-layer activations with conditioners.
 
-    Given an ``inner`` network exposing a ``layers`` sequence (true for
-    `geonnax.SIREN` and any module that holds a list of callables
-    named ``layers``), `ConditionedINR` runs the inner forward and
-    inserts a conditioner after each non-readout layer:
+    Given an `inner` network that exposes a `layers` sequence, as `SIREN` does, the
+    module runs the inner forward pass and inserts a conditioner after each layer
+    except the readout.
 
-    ```text
-    z_0 = layer_0(x)
-    z_0 = cond_0(z_0, c)
-    z_1 = layer_1(z_0)
-    z_1 = cond_1(z_1, c)
-    ...
-    y   = layer_{L-1}(z_{L-2})        # readout, not conditioned
-    ```
+    Algorithm:
+        For `mode="feature"` (the default):
 
-    The ``mode="input"`` shortcut applies a single head conditioner to
-    ``x`` (concatenation for `ConcatConditioner`, FiLM-style
-    modulation for `AffineModulation`, or input-generation for
-    `HyperLinear`) *before* running ``inner`` — useful for inner
-    networks that don't expose a ``layers`` sequence (e.g. plain
-    ``eqx.nn.MLP`` instances).
+        1. Set `h ← x`.
+        2. For each non-readout layer `ℓ`, set `h ← layer_ℓ(h)`, then `h ← c_ℓ(h, z)`.
+        3. Return the readout `y = layer_L(h)`, which is not conditioned.
 
-    Conditioners must be ``AbstractConditioner`` instances whose
-    ``num_features`` matches the corresponding ``inner`` layer's output
-    width.
+        For `mode="input"`, which suits inner networks with no `layers` sequence:
 
-    Attributes:
-        inner: Inner network with a ``layers`` attribute (for
-            ``mode="feature"``) or any callable (for ``mode="input"``).
-        conditioners: Per-layer conditioner list. Length equals
-            ``len(inner.layers) - 1`` for ``"feature"`` (no readout
-            conditioning) or 1 for ``"input"`` (a single
-            ``ConcatConditioner``-style head).
-        cond_dim: Context dimension shared by all conditioners.
-        mode: ``"feature"`` for per-layer modulation;
-            ``"input"`` for input-side concatenation.
+        1. Set `x ← c(x, z)` with a single head conditioner.
+        2. Return `y = inner(x)`.
+
+    Args:
+        inner: Inner network with a `layers` attribute for `mode="feature"`, or any
+            callable for `mode="input"`.
+        conditioners: Per-layer conditioners, one for each non-readout layer in
+            `"feature"` mode, or a single head conditioner in `"input"` mode.
+        cond_dim: Context dimension `K`, shared by all conditioners.
+        mode: `"feature"` for per-layer modulation, or `"input"` for input-side
+            conditioning.
 
     Examples:
+        Typical case, a four-layer `SIREN` with `AffineModulation` after each
+        hidden layer:
+
         >>> import jax.random as jr, jax.numpy as jnp
         >>> from geonnax import SIREN
         >>> from geonnax.conditioning import AffineModulation, ConditionedINR
@@ -68,6 +60,21 @@ class ConditionedINR(eqx.Module):
         >>> y = wrapped(jnp.zeros(2), jnp.zeros(4))
         >>> y.shape
         (1,)
+
+        Input-side conditioning, with one head conditioner on `x`:
+
+        >>> head = ConditionedINR.init(
+        ...     inner, conditioner_cls=AffineModulation, cond_dim=4, key=key,
+        ...     mode="input",
+        ... )
+        >>> head(jnp.zeros(2), jnp.zeros(4)).shape
+        (1,)
+
+        Composition with `vmap` over a batch of pairs `(x, z)`:
+
+        >>> import jax
+        >>> jax.vmap(wrapped)(jnp.zeros((5, 2)), jnp.zeros((5, 4))).shape
+        (5, 1)
     """
 
     inner: eqx.Module
@@ -86,27 +93,28 @@ class ConditionedINR(eqx.Module):
         mode: ConditionedMode = "feature",
         **conditioner_kwargs: object,
     ) -> ConditionedINR:
-        """Build a `ConditionedINR` around ``inner``.
+        """Build a `ConditionedINR` around `inner`.
 
         Args:
-            inner: Inner network. Must have ``layers: Sequence`` for
-                ``mode="feature"``; any callable works for ``mode="input"``.
-            conditioner_cls: One of `ConcatConditioner`,
-                `AffineModulation`, or `HyperLinear`.
-            cond_dim: Context dimension passed to each conditioner.
-            key: PRNG key, split internally for each conditioner.
-            mode: ``"feature"`` (per-layer modulation, default) or
-                ``"input"`` (single input-side concatenation).
-            **conditioner_kwargs: Extra kwargs forwarded to each
-                ``conditioner_cls.init``.
+            inner: Inner network. It must have a `layers` sequence for
+                `mode="feature"`, and can be any callable for `mode="input"`.
+            conditioner_cls: One of `ConcatConditioner`, `AffineModulation` or
+                `HyperLinear`.
+            cond_dim: Context dimension `K`, passed to each conditioner.
+            key: PRNG key, split once for each conditioner.
+            mode: `"feature"` for per-layer modulation (the default), or `"input"`
+                for a single input-side conditioner.
+            **conditioner_kwargs: Extra keyword arguments forwarded to each
+                `conditioner_cls.init`.
 
         Returns:
             Initialised `ConditionedINR`.
 
         Raises:
-            ValueError: If ``mode == "feature"`` and ``inner`` lacks a
-                ``layers`` attribute, or if any layer is missing the
-                ``out_features`` shape needed to size the conditioners.
+            ValueError: If `mode` is unknown, if `mode="feature"` and `inner` has no
+                `layers` attribute or fewer than two layers, or if a layer or the
+                inner network lacks an integer width attribute that sizes the
+                conditioners.
         """
         if mode not in ("feature", "input"):
             raise ValueError(f"mode must be 'feature' or 'input'; got {mode!r}.")
@@ -139,7 +147,7 @@ class ConditionedINR(eqx.Module):
                 f"{len(layers)}. Use mode='input' for shallow inners."
             )
 
-        # One conditioner per non-readout layer (skip the last).
+        # the readout layer is not conditioned, so there is one fewer conditioner
         n_cond = len(layers) - 1
         keys = jr.split(key, n_cond)
         conditioners: list[AbstractConditioner] = []
@@ -166,21 +174,38 @@ class ConditionedINR(eqx.Module):
         x: Float[Array, " D_in"],
         z: Float[Array, " K"],
     ) -> Float[Array, " D_out"]:
+        """Run the inner network with the conditioners applied to `z`.
+
+        Args:
+            x: Input vector `x ∈ ℝ^(D_in)`.
+            z: Context vector `z ∈ ℝ^K`.
+
+        Returns:
+            Output vector `y ∈ ℝ^(D_out)`.
+
+        Raises:
+            ValueError: If `z` does not match `cond_dim`.
+        """
         if z.shape[-1] != self.cond_dim:
             raise ValueError(
                 f"z.shape[-1]={z.shape[-1]} does not match cond_dim={self.cond_dim}."
             )
         if self.mode == "input":
             head = self.conditioners[0]
+            # x ← c(x, z)
             x = head(x, z)
+            # y = inner(x)
             return self.inner(x)  # ty: ignore[call-non-callable]
 
-        # mode == "feature": run each non-readout inner layer, then condition.
+        # --- feature mode: run each non-readout layer, then condition it ---
         layers = self.inner.layers  # ty: ignore[unresolved-attribute]
         h = x
         for i, layer in enumerate(layers[:-1]):
+            # h ← layer_i(h)
             h = layer(h)
+            # h ← c_i(h, z)
             h = self.conditioners[i](h, z)
+        # y = layer_L(h), the readout
         return layers[-1](h)
 
 
@@ -194,7 +219,7 @@ def _build_conditioner(
 ) -> AbstractConditioner:
     """Construct a conditioner, threading the key only for variants that need one."""
     if cls is HyperLinear:
-        # HyperLinear needs (target_in, target_out, cond_dim).
+        # HyperLinear needs (target_in, target_out, cond_dim)
         return HyperLinear.init(
             target_in=num_features,
             target_out=num_features,
@@ -211,7 +236,7 @@ def _build_conditioner(
 
 
 def _layer_out_features(layer: object, index: int) -> int:
-    """Best-effort extraction of a layer's output width."""
+    """Read a layer's output width from its first integer width attribute."""
     for attr in ("out_features", "output_dim", "hidden_features"):
         v = getattr(layer, attr, None)
         if isinstance(v, int) and v > 0:
@@ -223,6 +248,7 @@ def _layer_out_features(layer: object, index: int) -> int:
 
 
 def _inner_in_features(inner: object) -> int:
+    """Read the inner network's input width from its first integer width attribute."""
     for attr in ("in_features", "input_dim"):
         v = getattr(inner, attr, None)
         if isinstance(v, int) and v > 0:
@@ -241,10 +267,18 @@ def _inner_in_features(inner: object) -> int:
 class GeneratedSiren(eqx.Module):
     """Wrapper around a SIREN whose layers consume generated weights.
 
-    Built by `HyperSIREN`. The ``parameter_net`` runs once on ``mu``
-    per forward call to produce the latent ``z``; ``z`` then drives every
-    per-layer `HyperLinear`. Single-example forward: ``x: (D_in,)``,
-    ``mu: (P,)`` → ``(D_out,)``.
+    Built by `HyperSIREN`. The `parameter_net` runs once on `μ` per call to produce
+    the latent code `z`, and `z` then drives every per-layer `HyperLinear`. The
+    single-example forward maps `x ∈ ℝ^(D_in)` and `μ ∈ ℝ^P` to `ℝ^(D_out)`.
+
+    Args:
+        parameter_net: Callable `ℝ^P → ℝ^K` that produces the latent code `z`.
+        siren: The `SIREN` whose layer topology and `ω` values are used.
+        hyper_layers: One `HyperLinear` per `SIREN` layer, which generates its `W`
+            and `b` from `z`.
+        in_features: Coordinate dimension `D_in`.
+        out_features: Output dimension `D_out`.
+        depth: Number of layers `L` of the `SIREN`.
 
     Examples:
         >>> import jax.numpy as jnp
@@ -263,6 +297,12 @@ class GeneratedSiren(eqx.Module):
         True
         >>> net(jnp.zeros(2), jnp.zeros(3)).shape  # (x, mu) -> (D_out,)
         (1,)
+
+        Composition with `vmap` over a batch of pairs `(x, μ)`:
+
+        >>> import jax
+        >>> jax.vmap(net)(jnp.zeros((5, 2)), jnp.zeros((5, 3))).shape
+        (5, 1)
     """
 
     parameter_net: eqx.Module
@@ -277,15 +317,28 @@ class GeneratedSiren(eqx.Module):
         x: Float[Array, " D_in"],
         mu: Float[Array, " P"],
     ) -> Float[Array, " D_out"]:
+        """Run the generated-weight SIREN forward pass.
+
+        Args:
+            x: Coordinate vector `x ∈ ℝ^(D_in)`.
+            mu: Parameter vector `μ ∈ ℝ^P` for the parameter network.
+
+        Returns:
+            Output vector `y ∈ ℝ^(D_out)`.
+        """
+        # z = P(μ)
         z = self.parameter_net(mu)  # ty: ignore[call-non-callable]
         h = x
         for siren_layer, hyper in zip(
             self.siren.layers, self.hyper_layers, strict=True
         ):
+            # pre = W(z) h + b(z)
             pre = hyper(h, z)
             if siren_layer.layer_type == "last":
+                # readout, no activation
                 h = pre
             else:
+                # h = sin(ω pre)
                 h = jnp.sin(siren_layer.omega * pre)
         return h
 
@@ -304,44 +357,50 @@ def HyperSIREN(
     c: float = 6.0,
     init_scale: float = 0.1,
 ) -> GeneratedSiren:
-    """NIF-style ShapeNet/ParameterNet composite (Pan, Brunton, Kutz — JMLR 2023).
+    """Build the NIF-style ShapeNet and ParameterNet composite.
 
-    Builds a SIREN shape-net of the requested topology, then constructs a
-    parallel list of `HyperLinear` generators — one per SIREN layer
-    — whose ``init_scale`` is calibrated per Sitzmann regime so the
-    *expected magnitude* of each generated ``W`` matches the half-width
-    of Sitzmann's `geonnax.fields.siren_W_limit` at init.
-    Without this calibration the ShapeNet's pre-activation variance is
-    wrong and training is unstable.
+    The composite generates the weights of a SIREN from a latent code,
+    `z = P(μ)`, with each hidden layer `h_ℓ = sin(ω_ℓ (W_ℓ(z) h_{ℓ-1} + b_ℓ(z)))`.
+    It builds a SIREN of the requested topology, then one `HyperLinear` generator per
+    layer. Each generator's `init_scale` is calibrated per Sitzmann regime, so the
+    expected magnitude of each generated `W` matches the half-width of Sitzmann's
+    `siren_W_limit` at init. Without this calibration the ShapeNet's pre-activation
+    variance is wrong and training is unstable.
 
-    The user-supplied ``parameter_net`` runs once on ``mu`` per forward
-    call to produce the latent ``z``; ``z`` then drives every per-layer
-    `HyperLinear`. ``parameter_net`` must be callable with signature
-    ``(P,) -> (cond_dim,)``.
+    Algorithm:
+        1. Compute the latent code `z = P(μ)` once per call.
+        2. For each layer `ℓ`, with `h₀ = x`, form `pre_ℓ = W_ℓ(z) h_{ℓ-1} + b_ℓ(z)`.
+        3. Set `h_ℓ = sin(ω_ℓ pre_ℓ)` for hidden layers, and `h_L = pre_L` for the
+           readout.
 
     Args:
-        in_features: Coordinate dimension of the SIREN.
+        in_features: Coordinate dimension `D_in` of the SIREN.
         hidden_features: Hidden width.
-        out_features: Output dimension.
-        depth: SIREN depth (must be ≥ 2).
-        cond_dim: Latent dimension produced by ``parameter_net``.
-        parameter_net: User-supplied callable ``(P,) -> (cond_dim,)``.
-        key: PRNG key, split internally for the SIREN init and the hyper
-            generators.
-        first_omega: First-layer ``omega``.
-        hidden_omega: Hidden-layer ``omega``.
+        out_features: Output dimension `D_out`.
+        depth: SIREN depth `L`, which must be at least two.
+        cond_dim: Latent dimension `K` that `parameter_net` produces.
+        parameter_net: Callable `ℝ^P → ℝ^K`, supplied by the user.
+        key: PRNG key, split internally for the SIREN and the hyper generators.
+        first_omega: First-layer frequency `ω_1`.
+        hidden_omega: Hidden-layer frequency `ω_ℓ`.
         c: SIREN Theorem-1 constant.
-        init_scale: Multiplicative factor applied on top of the per-regime
-            calibration; default ``0.1`` matches NIF.
+        init_scale: Factor `s` applied on top of the per-regime calibration. The
+            default `0.1` matches NIF.
 
     Returns:
-        A composite that takes ``(x, mu)`` and runs the NIF forward.
+        A composite that takes `(x, μ)` and runs the NIF forward pass.
 
     Raises:
-        ValueError: If ``depth < 2`` or any positive-only argument is
-            non-positive.
+        ValueError: If `depth < 2` or any positive-only argument is non-positive.
+
+    References:
+        Pan, Brunton and Kutz (2023). Neural implicit flow. JMLR.
+        Sitzmann, V., et al. (2020). Implicit neural representations with periodic
+        activation functions. NeurIPS.
 
     Examples:
+        Typical case, a two-layer network from three inputs to two outputs:
+
         >>> import jax.numpy as jnp
         >>> import jax.random as jr
         >>> import equinox as eqx
@@ -355,6 +414,21 @@ def HyperSIREN(
         ... )
         >>> net(jnp.zeros(3), jnp.zeros(2)).shape
         (2,)
+
+        Edge case, a depth below two is rejected:
+
+        >>> HyperSIREN(  # doctest: +IGNORE_EXCEPTION_DETAIL
+        ...     in_features=3, hidden_features=8, out_features=2, depth=1,
+        ...     cond_dim=4, parameter_net=pnet, key=build_key,
+        ... )
+        Traceback (most recent call last):
+        ValueError: depth must be >= 2 (first + last); got depth=1.
+
+        Composition with `vmap` over a batch of pairs `(x, μ)`:
+
+        >>> import jax
+        >>> jax.vmap(net)(jnp.zeros((5, 3)), jnp.zeros((5, 2))).shape
+        (5, 2)
     """
     if depth < 2:
         raise ValueError(f"depth must be >= 2 (first + last); got depth={depth}.")
@@ -371,6 +445,7 @@ def HyperSIREN(
         if v <= 0:
             raise ValueError(f"{name} must be > 0; got {v}.")
 
+    # one key for the SIREN, one for each hyper generator
     siren_key, *hyper_keys = jr.split(key, 1 + depth)
     siren = SIREN.init(
         in_features,
@@ -386,8 +461,9 @@ def HyperSIREN(
     for i, layer in enumerate(siren.layers):
         layer_in = layer.in_features
         layer_out = layer.out_features
-        # Calibrate so generated W magnitude ≈ Sitzmann's per-regime half-width.
+        # a = Sitzmann's per-regime half-width of W
         regime_limit = siren_W_limit(layer.layer_type, layer_in, layer.omega, c)
+        # s = init_scale · a / √K, so the generated W has the regime's magnitude
         per_layer_scale = init_scale * regime_limit / math.sqrt(max(cond_dim, 1))
         hyper_layers.append(
             HyperLinear.init(
