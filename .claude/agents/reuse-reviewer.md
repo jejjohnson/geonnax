@@ -55,11 +55,14 @@ in `AGENTS.md`.
      lon/lat rescaling → `geonnax.encoders` and the encoder modules;
    - `cos(xW/ℓ)` / `sin` random features, orthogonal frequency blocks →
      `functax.basis.features.rff_forward` / `rff_cosine_forward`, `geonnax.orthogonal_blocks`;
-   - a SIREN `U(-a, a)` init, FiLM / concat / hypernetwork conditioning,
-     spectral normalisation, an SNGP head, rank-1 ensemble layers →
-     `siren_W_limit`, `AffineModulation`, `ConcatConditioner`,
-     `HyperLinear`, `SpectralNormalization`, `RandomFeatureGaussianProcess`,
-     `DenseRank1`;
+   - a SIREN `U(-a, a)` init, spectral normalisation, an SNGP head,
+     rank-1 ensemble layers → `siren_W_limit`, `SpectralNormalization`,
+     `RandomFeatureGaussianProcess`, `DenseRank1`;
+   - FiLM / concat / hypernetwork conditioning →
+     `gauss_flows_maps.conditioning` (`AffineModulation`,
+     `ConcatConditioner`, `HyperLinear`), and for a conditioned field
+     `ConditionedINR`, `HyperSIREN`; a conditioner defined in geonnax is a
+     finding;
    - a prior, a NumPyro site, a guide or a KL term (belongs in pyrox), or a
      kernel object / spectral density (belongs in kernellib);
    - a public name that duplicates another public name for a different

@@ -4,6 +4,7 @@ import functax.basis.features
 import jax
 import jax.numpy as jnp
 import jax.random as jr
+from gauss_flows_maps.conditioning import AffineModulation, ConcatConditioner
 
 import geonnax
 
@@ -482,63 +483,12 @@ def test_ensemble_module_no_numpyro():
 # ---- Tier B: conditioning ---------------------------------------------------
 
 
-def test_concat_conditioner_shape():
-    cond = geonnax.ConcatConditioner.init(num_features=8, cond_dim=4, key=jr.PRNGKey(0))
-    h = jnp.ones(8)
-    z = jnp.ones(4)
-    out = cond(h, z)
-    assert out.shape == (8,)
-
-
-def test_concat_conditioner_vmap_over_batch():
-    cond = geonnax.ConcatConditioner.init(num_features=8, cond_dim=4, key=jr.PRNGKey(0))
-    out = jax.vmap(cond)(jnp.ones((5, 8)), jnp.ones((5, 4)))
-    assert out.shape == (5, 8)
-
-
-def test_affine_modulation_identity_at_init():
-    """AffineModulation is identity at init (bias=0, one_plus_tanh)."""
-    cond = geonnax.AffineModulation.init(num_features=6, cond_dim=3, key=jr.PRNGKey(0))
-    h = jnp.arange(6.0)
-    # zero context => raw_gamma=0 => gamma = 1+tanh(0)=1, beta=0 => out == h.
-    out = cond(h, jnp.zeros(3))
-    assert jnp.allclose(out, h, atol=1e-6)
-
-
-def test_film_alias_is_affine_modulation():
-    assert geonnax.FiLM is geonnax.AffineModulation
-
-
-def test_affine_modulation_log_det_exp_only():
-    cond = geonnax.AffineModulation.init(
-        num_features=4, cond_dim=2, key=jr.PRNGKey(0), gamma_activation="exp"
-    )
-    ldj = cond.log_det(jnp.zeros(2))
-    assert ldj.shape == ()
-
-
-def test_hyper_linear_single_example():
-    hyper = geonnax.HyperLinear.init(
-        target_in=4, target_out=8, cond_dim=3, key=jr.PRNGKey(0)
-    )
-    out = hyper(jnp.ones(4), jnp.ones(3))
-    assert out.shape == (8,)
-
-
-def test_hyper_linear_vmap_over_batch():
-    hyper = geonnax.HyperLinear.init(
-        target_in=4, target_out=8, cond_dim=3, key=jr.PRNGKey(0)
-    )
-    out = jax.vmap(hyper)(jnp.ones((6, 4)), jnp.ones((6, 3)))
-    assert out.shape == (6, 8)
-
-
 def test_conditioned_inr_feature_mode_with_siren():
     key = jr.PRNGKey(0)
     inner = geonnax.SIREN.init(2, 16, 1, depth=4, key=key)
     wrapped = geonnax.ConditionedINR.init(
         inner,
-        conditioner_cls=geonnax.AffineModulation,
+        conditioner_cls=AffineModulation,
         cond_dim=4,
         key=key,
     )
@@ -551,7 +501,7 @@ def test_conditioned_inr_input_mode_with_siren():
     inner = geonnax.SIREN.init(2, 16, 1, depth=3, key=key)
     wrapped = geonnax.ConditionedINR.init(
         inner,
-        conditioner_cls=geonnax.ConcatConditioner,
+        conditioner_cls=ConcatConditioner,
         cond_dim=4,
         key=key,
         mode="input",
@@ -602,8 +552,7 @@ def test_hyper_siren_single_point():
 def test_conditioning_module_no_numpyro():
     import pathlib
 
-    from geonnax._src.conditioning import _conditioners, _inr
+    from geonnax._src.conditioning import _inr
 
-    for mod in (_conditioners, _inr):
-        src = pathlib.Path(mod.__file__).read_text()
-        assert "numpyro" not in src
+    src = pathlib.Path(_inr.__file__).read_text()
+    assert "numpyro" not in src

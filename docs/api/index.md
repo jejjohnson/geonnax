@@ -11,7 +11,7 @@ than dumped as one flat page:
 | [Backbones](backbones.md) | `geonnax.backbones` | The dimension-flexible U-Net and its nested residual (U²-Net) stages |
 | [Building blocks](layers.md) | `geonnax.layers` | Convolutions, blocks, attention, normalisation, resampling, spectral mixing, factorized weights |
 | [Encoders](encoders.md) | `geonnax.encoders` | Coordinate, context, random Fourier and Slepian encoders, lon/lat and preprocessing helpers, where the bases went |
-| [Conditioning](conditioning.md) | `geonnax.conditioning` | Concatenation, FiLM and hypernetwork conditioners, conditioned INRs, HyperSIREN |
+| [Conditioning](conditioning.md) | `geonnax.conditioning` | Conditioned INRs and HyperSIREN, built on the conditioners of `gauss_flows_maps.conditioning` |
 | [Uncertainty](uncertainty.md) | `geonnax.uncertainty` | SNGP, VSSGP, BatchEnsemble layers, heteroscedastic, mixture and CRF heads, NCP |
 
 ## Conventions

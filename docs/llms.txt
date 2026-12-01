@@ -23,7 +23,7 @@ Claude Code users can install the `geonnax` plugin: `/plugin marketplace add jej
 - [Backbones](https://jejjohnson.github.io/geonnax/reference/backbones/): the dimension-flexible U-Net and its nested residual stages
 - [Building blocks](https://jejjohnson.github.io/geonnax/reference/layers/): convolutions, resampling, residual and ConvNeXt blocks, normalisation, attention
 - [Fields](https://jejjohnson.github.io/geonnax/reference/fields/): SIREN, multi-scale SIREN, multiplicative filter networks, the Bayesian Neural Field core, separable neural fields
-- [Conditioning](https://jejjohnson.github.io/geonnax/reference/conditioning/): concatenation, FiLM and hypernetwork conditioners, conditioned INRs
+- [Conditioning](https://jejjohnson.github.io/geonnax/reference/conditioning/): conditioned INRs and HyperSIREN, built on the conditioners of gauss_flows_maps.conditioning
 - [Encoders & geometry](https://jejjohnson.github.io/geonnax/reference/encoders/): coordinate encoders, the geo context encoder, Slepian encoders, lon/lat helpers
 - [Uncertainty & Bayesian](https://jejjohnson.github.io/geonnax/reference/uncertainty/): random features, SNGP, VSSGP, spectral normalisation, ensembles, heteroscedastic, mixture and CRF heads, NCP
 

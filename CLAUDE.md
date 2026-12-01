@@ -18,7 +18,7 @@ specific to Claude Code.
 - **Skills** in `.claude/skills/` load on their own when a task matches
   their description (or run them as `/<name>`):
   - building: `add-layer`, `add-model`, `add-basis`, `add-encoder`,
-    `add-uncertainty-core`, `add-conditioner`, `add-notebook`;
+    `add-uncertainty-core`, `add-conditioned-inr`, `add-notebook`;
   - shipping: `pre-pr-check`, `geonnax-review`, `squash-commit`;
   - GitHub housekeeping: `create-gh-issue`, `link-gh-issues`.
 - **Subagents** (`.claude/agents/`), both read-only, both used by

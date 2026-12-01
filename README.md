@@ -61,7 +61,7 @@ Each family links to its API page; [`docs/api/capabilities.md`](docs/api/capabil
 | [Backbones](https://jejjohnson.github.io/geonnax/reference/backbones/) | `backbones` | `UNet`, `XUNet`, `NestedResidualUNet` (U²-Net stages), 1-D, 2-D or 3-D |
 | [Building blocks](https://jejjohnson.github.io/geonnax/reference/layers/) | `layers` | `StandardizedConv`, `ResnetBlock`, `ConvNeXtBlock`, `Attention`, `SpectralConv`, `SphericalSpectralConv`, `WaveletConv`, `SphericalWaveletConv`, `WaveletAttention`, `SpectralNormalization`, … |
 | [Encoders](https://jejjohnson.github.io/geonnax/reference/encoders/) | `encoders` | `Cartesian3DEncoder`, `CyclicEncoder`, `SphericalHarmonicEncoder`, `SlepianEncoder`, `GeoContextEncoder`, `GaussianFourierEncoder`, `OrthogonalRandomFeatures`; `lonlat_scale`, `interaction_features`, `standardize` |
-| [Conditioning](https://jejjohnson.github.io/geonnax/reference/conditioning/) | `conditioning` | `FiLM`, `ConcatConditioner`, `AffineModulation`, `HyperLinear`, `HyperSIREN`, `GeneratedSiren`, `ConditionedINR` |
+| [Conditioning](https://jejjohnson.github.io/geonnax/reference/conditioning/) | `conditioning` | `ConditionedINR`, `HyperSIREN`, `GeneratedSiren` (the conditioners come from `gauss_flows_maps.conditioning`) |
 | [Uncertainty heads](https://jejjohnson.github.io/geonnax/reference/uncertainty/) | `uncertainty` | `RandomFeatureGaussianProcess`, `DeepVSSGPCore`, `LayerNormEnsemble`, `MultiHeadAttentionBE`, `HeteroscedasticHead`, `MixtureOfGaussiansDenseHead`, `LinearChainCRF`, `NCPContinuousPerturb` |
 
 The bases, sphere grids, field derivatives and transforms are functax's (`functax.basis`, `functax.geometry`, `functax.diffops`, `functax.transform`).

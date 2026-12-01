@@ -26,6 +26,8 @@ dependencies = [
     "einops>=0.8.2",
     "einx>=0.4.3",
     "functax[jax] @ git+https://github.com/jejjohnson/functax.git@v0.0.10",
+    # Temporary pin to the gauss_flows commit with the conditioners (jejjohnson/gauss_flows#175, #179) until its release.
+    "gauss-flows-maps @ git+https://github.com/jejjohnson/gauss_flows.git@09ee4d55497243b19e9dd6c85a111c036fafcf81#subdirectory=packages/gauss-flows-maps",
 ]
 
 [project.urls]
@@ -129,3 +131,10 @@ fail_under = 0
 "tests/**" = ["F722", "F821", "UP037", "RUF001", "RUF002", "RUF003"]
 # Greek and math labels in the README figure and diagram scripts.
 "docs/assets/**" = ["RUF001", "RUF002", "RUF003"]
+
+[tool.uv]
+# Temporary: gauss-flows-maps at 09ee4d5 pins functax v0.0.6, which conflicts with
+# geonnax's functax v0.0.10. Remove once gauss-flows-maps pins functax >= v0.0.10.
+override-dependencies = [
+    "functax[jax] @ git+https://github.com/jejjohnson/functax.git@v0.0.10",
+]

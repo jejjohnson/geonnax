@@ -1,19 +1,12 @@
-"""Conditioning: layers that change a network with a context or latent code.
+"""Conditioning: neural fields whose layers are changed by a context or latent code.
 
-A conditioner is a layer ``c(h, z) -> y`` that transforms an inner activation
-``h`` with a code ``z``: `ConcatConditioner`, `AffineModulation` (also `FiLM`)
-and `HyperLinear`. `ConditionedINR` puts one in each layer of a network, and
-`HyperSIREN` builds the NIF composite (Pan, Brunton and Kutz, JMLR 2023).
-The code lives in ``geonnax._src.conditioning``.
+`ConditionedINR` puts a conditioner ``g(h, c) -> y`` in each layer of a network, and
+`HyperSIREN` builds the NIF composite (Pan, Brunton and Kutz, JMLR 2023), whose
+forward pass is a `GeneratedSiren`. The conditioners themselves
+(`AbstractConditioner`, `ConcatConditioner`, `AffineModulation`, `HyperLinear`) live
+in ``gauss_flows_maps.conditioning``. The code lives in ``geonnax._src.conditioning``.
 """
 
-from geonnax._src.conditioning._conditioners import (
-    AbstractConditioner,
-    AffineModulation,
-    ConcatConditioner,
-    FiLM,
-    HyperLinear,
-)
 from geonnax._src.conditioning._inr import (
     ConditionedINR,
     GeneratedSiren,
@@ -22,12 +15,7 @@ from geonnax._src.conditioning._inr import (
 
 
 __all__ = [
-    "AbstractConditioner",
-    "AffineModulation",
-    "ConcatConditioner",
     "ConditionedINR",
-    "FiLM",
     "GeneratedSiren",
-    "HyperLinear",
     "HyperSIREN",
 ]
