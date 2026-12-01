@@ -5,7 +5,6 @@ from __future__ import annotations
 import einx
 import equinox as eqx
 import jax
-import jax.numpy as jnp
 from jaxtyping import Array, Float
 
 from geonnax._src.layers._primitives import shuffle_kwargs, shuffle_patterns
@@ -117,13 +116,13 @@ class StandardizedConv(eqx.Module):
         if not self.standardize:
             return self.conv(x)
         w = self.conv.weight
-        # the kernel rank follows num_spatial_dims, so einx cannot name its axes
-        axes = tuple(range(1, w.ndim))
         # μ_W and σ²_W, per output filter
-        mean = jnp.mean(w, axis=axes, keepdims=True)
-        var = jnp.var(w, axis=axes, keepdims=True)
+        mean = einx.mean("o [...]", w)
+        var = einx.var("o [...]", w)
         # Ŵ = (W − μ_W) / √(σ²_W + ε)
-        w = (w - mean) * jax.lax.rsqrt(var + self.eps)
+        centred = einx.subtract("o ..., o -> o ...", w, mean)
+        inv_std = jax.lax.rsqrt(var + self.eps)
+        w = einx.multiply("o ..., o -> o ...", centred, inv_std)
         conv = eqx.tree_at(lambda c: c.weight, self.conv, w)
         return conv(x)
 

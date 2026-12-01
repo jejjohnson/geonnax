@@ -156,7 +156,7 @@ def _axis_slice(ndim: int, axis: int, sl: slice) -> tuple[slice, ...]:
 def _analysis_1d(x: Array, h: Array, axis: int) -> Array:
     """Circular-correlate with `h` along `axis`, then keep even samples."""
     # full[n] = ∑ₖ hₖ x[(n + k) mod N], a circular correlation
-    # the axis is a parameter of the helper, so einx cannot name it
+    # not einx: the axis is a parameter of the helper
     terms = jnp.stack([h[k] * jnp.roll(x, -k, axis=axis) for k in range(h.shape[0])])
     full = einx.sum("[k] ...", terms)
     return full[_axis_slice(x.ndim, axis, slice(0, None, 2))]
@@ -169,7 +169,7 @@ def _synthesis_1d(c: Array, h: Array, axis: int) -> Array:
     up = jnp.zeros(shape, c.dtype)
     up = up.at[_axis_slice(c.ndim, axis, slice(0, None, 2))].set(c)
     # ∑ₖ hₖ roll(up, k), the adjoint of the correlation above
-    # the axis is a parameter of the helper, so einx cannot name it
+    # not einx: the axis is a parameter of the helper
     terms = jnp.stack([h[k] * jnp.roll(up, k, axis=axis) for k in range(h.shape[0])])
     return einx.sum("[k] ...", terms)
 

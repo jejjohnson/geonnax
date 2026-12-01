@@ -170,7 +170,7 @@ class WaveletAttention(eqx.Module):
         # h = P_in x
         h = self.proj_in(x)
         bands, layout = _flatten(dwt(h, self.wavelet, 1, axes))
-        # the list holds 2**d bands, which einx cannot concatenate in one pattern
+        # not einx: the 2**d bands are a Python list
         stacked = jnp.concatenate(bands, axis=0)
 
         # z = Band(stacked)
@@ -178,7 +178,7 @@ class WaveletAttention(eqx.Module):
         # y ← z + Attn(z), local then global mixing over the sub-bands
         y = y + self.attention(y)
 
-        # the split returns a list of 2**d bands, which einx cannot name in one pattern
+        # not einx: the split returns a Python list of 2**d bands
         coeffs = _unflatten(list(jnp.split(y, factor, axis=0)), layout)
         # out = 𝒲⁻¹(coeffs)
         out = idwt(coeffs, self.wavelet, axes)

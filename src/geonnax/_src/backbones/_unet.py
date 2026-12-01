@@ -549,7 +549,8 @@ class UNet(eqx.Module):
                 jax.image.resize(f, (f.shape[0], *full), method="nearest")
                 for f in up_fmaps
             ]
-            # h ← W_c [resized₁ ; … ; resizedₙ]; a list of maps, so stays a concatenate
+            # h ← W_c [resized₁ ; … ; resizedₙ]
+            # not einx: the feature maps are a Python list
             x = self.consolidate_conv(jnp.concatenate(resized, axis=0))
 
         # h ← B_out(h)

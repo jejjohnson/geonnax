@@ -350,10 +350,11 @@ class TTTensor(eqx.Module):
             core = self.cores[k]
             r_left, _, r_right = core.shape
             # M ← M G_k, contracting the shared bond r_k
-            # the leading axes are the modes so far, whose count einx cannot name
+            # not einx: the leading axes are the modes so far, of varying count
             res = res.reshape(-1, r_left) @ einx.id("a b c -> a (b c)", core)
+            # not einx: as above
             res = res.reshape(-1, r_right)
-        # the flattened leading axis is the mode product, restored to `shape`
+        # not einx: the flattened mode product is restored to `shape`
         return res.reshape(self.shape)
 
 

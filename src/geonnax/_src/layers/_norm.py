@@ -89,15 +89,13 @@ class GlobalResponseNorm(eqx.Module):
         Returns:
             The field `y` of the same shape as `x`.
         """
-        # the spatial axes are 1..num_spatial_dims; their count varies, so einx
-        # cannot name them and the reduction stays with jnp
-        axes = tuple(range(1, self.num_spatial_dims + 1))
-        # g = √(∑ᵢ xᵢ² + ε)
-        gx = jnp.sqrt(jnp.sum(x**2, axis=axes, keepdims=True) + self.eps)
-        # n = g / (ḡ + ε)
-        nx = gx / (einx.mean("[c] ... -> 1 ...", gx) + self.eps)
+        # g_c = √(∑ᵢ x_cᵢ² + ε)
+        gx = jnp.sqrt(einx.sum("c [...]", x**2) + self.eps)
+        # n_c = g_c / (ḡ + ε)
+        nx = gx / (einx.mean("[c]", gx) + self.eps)
         # y = γ ⊙ (x ⊙ n) + β + x
-        return self.gamma * (x * nx) + self.beta + x
+        scaled = einx.multiply("c ..., c -> c ...", x, nx)
+        return self.gamma * scaled + self.beta + x
 
 
 __all__ = ["GlobalResponseNorm"]

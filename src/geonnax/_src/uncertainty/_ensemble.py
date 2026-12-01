@@ -698,7 +698,7 @@ class MultiHeadAttentionBE(eqx.Module):
         # Sᵢₕ = Qᵢₕ Kᵢₕᵀ / √d
         scores = einx.dot("m h t d, m h s d -> m h t s", Q, K) / math.sqrt(d)
         # Aᵢₕ = softmax(Sᵢₕ) over the key axis
-        weights = jax.nn.softmax(scores, axis=-1)
+        weights = einx.softmax("m h t [s]", scores)
         # Oᵢₕ = Aᵢₕ Vᵢₕ
         attn = einx.dot("m h t s, m h s d -> m h t d", weights, V)
 
