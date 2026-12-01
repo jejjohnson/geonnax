@@ -1,19 +1,8 @@
-"""Spectral-Normalized Gaussian Process (SNGP) output layer.
+"""SNGP output head and the Laplace covariance it carries, as deterministic cores.
 
-Deterministic ``equinox.Module`` cores. The probabilistic wrapper
-that promotes each weight array to a ``pyrox_param`` site lives in
-the consuming probabilistic library.
-
-* `LaplaceRandomFeatureCovariance` — pure-functional container
-  for the Laplace-approximation precision matrix used at SNGP test
-  time. Updated via the EMA of feature outer products during training.
-* `RandomFeatureGaussianProcess` — SNGP output head (Liu et al.,
-  2020). RFF feature map $\\phi(x)$ plus a linear mean head and
-  a Laplace covariance over the linear weights.
-
-This module implements *just the SNGP head* — spectral normalisation
-of upstream dense layers is a separate concern and the user is
-responsible for that.
+The probabilistic wrapper that promotes each weight array to a sample site
+lives in pyrox. Spectral normalisation of the upstream dense layers is left to
+the caller.
 """
 
 from __future__ import annotations
@@ -31,50 +20,36 @@ from geonnax._src._init import glorot_normal as _glorot_normal
 
 
 class LaplaceRandomFeatureCovariance(eqx.Module):
-    r"""Laplace-approximation precision for an SNGP output head.
+    """Laplace-approximation precision for an SNGP output head.
 
-    Stores the precision matrix $\hat{\Lambda} \in \mathbb{R}^{D \times D}$
-    over the linear weights of the output layer. Updated as an
-    exponential moving average of feature outer products during
-    training:
+    Stores the precision matrix Λ̂ ∈ ℝ^(D×D) over the linear weights of the
+    output layer. Training updates it as an exponential moving average of
+    feature outer products:
 
-    $$
-    \hat{\Lambda}_{t+1} \leftarrow m\,\hat{\Lambda}_t
-    + (1 - m)\,\frac{1}{B} \sum_{b=1}^{B} \phi(x_b)\,\phi(x_b)^\top.
-    $$
+    Λ̂ₜ₊₁ ← m Λ̂ₜ + (1 − m) (1/B) ∑_b φ(x_b) φ(x_b)ᵀ.
 
+    At test time the predictive variance of a feature vector φ(x*) is
 
-    At test time the predictive variance for a feature vector
-    $\phi(x_*)$ is
+    σ²(x*) = φ(x*)ᵀ Σ̂ φ(x*),  Σ̂ = Λ̂⁻¹,
 
-    $$
-    \sigma^2(x_*) = \phi(x_*)^\top \hat{\Sigma}\, \phi(x_*),
-    \qquad \hat{\Sigma} = \hat{\Lambda}^{-1},
-    $$
+    computed stably via a Cholesky solve. The container is pure-functional:
+    `update` returns a new instance rather than mutating `self`, matching how
+    Equinox composes immutable PyTrees with optimisers.
 
+    A small ridge λ initialises the precision at λI and is also added at solve
+    time inside `covariance` and `variance_at`. This keeps the Cholesky
+    well-conditioned after many EMA steps with low momentum, where the ridge
+    contribution would otherwise decay geometrically and the precision would
+    approach singularity. Equivalently Σ̂ = (Λ̂ + λI)⁻¹, the Bayesian
+    linear-regression reading of SNGP in which λI is a Gaussian prior precision
+    on the head weights.
 
-    computed stably via a Cholesky solve.
-
-    The container is *pure-functional*: `update` returns a new
-    instance with an updated precision rather than mutating ``self``,
-    matching how Equinox composes immutable PyTrees with optimisers.
-    A small ridge $\lambda$ initialises the precision at
-    $\lambda I$ and is *also* added at solve-time inside
-    `covariance` and `variance_at` so the Cholesky stays
-    numerically well-conditioned even after many EMA steps with low
-    momentum (which would otherwise let the ridge contribution decay
-    geometrically and the precision approach singularity).
-    Equivalently $\hat\Sigma = (\hat\Lambda + \lambda I)^{-1}$ —
-    the Bayesian-linear-regression interpretation of SNGP, where
-    $\lambda I$ is a Gaussian prior precision on the head weights.
-
-    Attributes:
-        precision: Current precision matrix $\hat{\Lambda}$.
-        momentum: EMA momentum $m \in [0, 1]$. Higher values give
-            slower updates; ``0.999`` works well for most settings.
-        ridge: Diagonal ridge $\lambda$. Used both as the init
-            value of ``precision`` and as a solve-time jitter to keep
-            the Cholesky well-defined.
+    Args:
+        precision: Current precision matrix Λ̂.
+        momentum: EMA momentum m ∈ [0, 1]. Higher values give slower updates;
+            `0.999` works well for most settings.
+        ridge: Diagonal ridge λ. Used both as the initial value of `precision`
+            and as a solve-time jitter that keeps the Cholesky defined.
 
     Examples:
         >>> import jax.numpy as jnp
@@ -84,6 +59,18 @@ class LaplaceRandomFeatureCovariance(eqx.Module):
         (4, 4)
         >>> cov.variance_at(jnp.eye(4)).shape
         (4,)
+
+        A single feature is the scalar case:
+
+        >>> scalar = LaplaceRandomFeatureCovariance.init(1)
+        >>> scalar.covariance().shape
+        (1, 1)
+
+        Composition with `equinox.filter_jit`:
+
+        >>> import equinox as eqx
+        >>> eqx.filter_jit(cov.variance_at)(jnp.ones((2, 4))).shape
+        (2,)
     """
 
     precision: Float[Array, "D D"]
@@ -98,7 +85,19 @@ class LaplaceRandomFeatureCovariance(eqx.Module):
         momentum: float = 0.999,
         ridge: float = 1.0,
     ) -> LaplaceRandomFeatureCovariance:
-        r"""Construct a fresh covariance container with ``ridge * I`` precision.
+        """Construct a fresh covariance container with precision λI.
+
+        Args:
+            num_features: Feature dimension D.
+            momentum: EMA momentum m ∈ [0, 1].
+            ridge: Initial diagonal value λ > 0.
+
+        Returns:
+            A covariance container whose precision is `ridge · I`.
+
+        Raises:
+            ValueError: If `num_features` is not positive, `momentum` lies outside
+                [0, 1], or `ridge` is not positive.
 
         Examples:
             >>> from geonnax.uncertainty import LaplaceRandomFeatureCovariance
@@ -119,9 +118,15 @@ class LaplaceRandomFeatureCovariance(eqx.Module):
         )
 
     def update(self, features: Float[Array, "B D"]) -> LaplaceRandomFeatureCovariance:
-        r"""Return a new container with EMA-updated precision.
+        """Return a new container with an EMA-updated precision.
 
-        $\hat\Lambda \leftarrow m\,\hat\Lambda + (1-m)\,\Phi^\top\Phi/B$.
+        Λ̂ ← m Λ̂ + (1 − m) ΦᵀΦ / B
+
+        Args:
+            features: Feature batch Φ ∈ ℝ^(B×D), one row per example.
+
+        Returns:
+            A new `LaplaceRandomFeatureCovariance`; `self` is unchanged.
 
         Examples:
             >>> import jax.numpy as jnp
@@ -131,24 +136,28 @@ class LaplaceRandomFeatureCovariance(eqx.Module):
             >>> new is cov
             False
         """
-        B = features.shape[0]
-        # Feature Gram ΦᵀΦ / B: contract the batch axis b → (D, D).
-        outer = einx.dot("b d, b e -> d e", features, features) / B
+        batch_size = features.shape[0]
+        # ΦᵀΦ / B, contracting the batch axis
+        outer = einx.dot("b d, b e -> d e", features, features) / batch_size
+        # Λ̂ ← m Λ̂ + (1 − m) outer
         new_precision = self.momentum * self.precision + (1.0 - self.momentum) * outer
         return eqx.tree_at(lambda c: c.precision, self, new_precision)
 
     def _chol(self) -> Float[Array, "D D"]:
-        # Symmetrise to absorb floating-point asymmetry in the EMA, then
-        # add ridge jitter so the matrix is guaranteed positive-definite
-        # regardless of how the EMA has evolved.
+        """Lower Cholesky factor of the symmetrised, ridge-jittered precision."""
+        # Symmetrise to absorb floating-point asymmetry in the EMA, then add ridge
+        # jitter so the matrix stays positive-definite however the EMA has evolved.
+        # sym = ½ (Λ̂ + Λ̂ᵀ)
         sym = 0.5 * (self.precision + einx.id("i j -> j i", self.precision))
-        D = sym.shape[0]
-        return jnp.linalg.cholesky(sym + self.ridge * jnp.eye(D, dtype=sym.dtype))
+        dim = sym.shape[0]
+        # L Lᵀ = sym + λI
+        return jnp.linalg.cholesky(sym + self.ridge * jnp.eye(dim, dtype=sym.dtype))
 
     def covariance(self) -> Float[Array, "D D"]:
-        r"""Inverse of the precision matrix (one-shot Cholesky inversion).
+        """Inverse of the ridged precision, Σ̂ = (Λ̂ + λI)⁻¹, by one Cholesky inversion.
 
-        $\hat\Sigma = (\hat\Lambda + \lambda I)^{-1}$, shape ``(D, D)``.
+        Returns:
+            The covariance matrix Σ̂ ∈ ℝ^(D×D).
 
         Examples:
             >>> from geonnax.uncertainty import LaplaceRandomFeatureCovariance
@@ -156,22 +165,23 @@ class LaplaceRandomFeatureCovariance(eqx.Module):
             >>> cov.covariance().shape
             (4, 4)
         """
-        L = self._chol()
-        D = self.precision.shape[0]
-        return jax.scipy.linalg.cho_solve((L, True), jnp.eye(D))
+        chol = self._chol()
+        dim = self.precision.shape[0]
+        # Σ̂ = (L Lᵀ)⁻¹
+        return jax.scipy.linalg.cho_solve((chol, True), jnp.eye(dim))
 
     def variance_at(self, features: Float[Array, "N D"]) -> Float[Array, " N"]:
-        r"""Per-row predictive variance $\phi(x_n)^\top \hat{\Sigma}\,\phi(x_n)$.
+        """Per-row predictive variance φ(xₙ)ᵀ Σ̂ φ(xₙ).
 
-        Computed via a triangular solve to avoid materialising the full
-        $D \times D$ covariance:
+        A triangular solve computes this without forming the D×D covariance:
 
-        $$
-        y = L^{-1} \phi(x_n)^\top, \qquad
-        \sigma^2(x_n) = \lVert y \rVert_2^2
-        = \phi(x_n)^\top (L L^\top)^{-1} \phi(x_n).
-        $$
+        y = L⁻¹ φᵀ,  σ²(xₙ) = ‖yₙ‖₂² = φ(xₙ)ᵀ (L Lᵀ)⁻¹ φ(xₙ).
 
+        Args:
+            features: Feature rows Φ ∈ ℝ^(N×D).
+
+        Returns:
+            The predictive variances σ² ∈ ℝ^N, one per row.
 
         Examples:
             >>> import jax.numpy as jnp
@@ -180,77 +190,64 @@ class LaplaceRandomFeatureCovariance(eqx.Module):
             >>> cov.variance_at(jnp.eye(4)).shape
             (4,)
         """
-        L = self._chol()
-        # Solve L y = Φᵀ ; (D, D)\(D, N) -> (D, N), one column per row of Φ.
+        chol = self._chol()
+        # y = L⁻¹ Φᵀ
         y = jax.scipy.linalg.solve_triangular(
-            L, einx.id("n d -> d n", features), lower=True
+            chol, einx.id("n d -> d n", features), lower=True
         )
-        # σ²(xₙ) = ‖yₙ‖² ; sum over D -> (N,)
+        # σ²(xₙ) = ∑_d yₙ_d²
         return einx.sum("[d] n", y * y)
 
 
 class RandomFeatureGaussianProcess(eqx.Module):
-    r"""SNGP output layer (Liu et al., 2020) — deterministic core.
+    """SNGP output layer (Liu et al., 2020), deterministic core.
 
-    A random Fourier feature map followed by a learnable linear head,
-    plus a Laplace-approximation covariance over the linear weights.
-    The forward pass returns the mean prediction and (optionally) a
-    per-input predictive variance summarising distance from the
-    training distribution.
+    A random Fourier feature map followed by a learnable linear head, plus a
+    Laplace covariance over the linear weights. The forward pass returns the
+    mean prediction and, optionally, a per-input predictive variance that
+    summarises distance from the training distribution.
 
     Forward (mean):
 
-    $$
-    \phi(x) = \sqrt{\tfrac{2}{D}}\,\cos\!\bigl(W\, x / \ell + b\bigr),
-    \qquad \mu(x) = \phi(x)\, H + b_H.
-    $$
+    φ(x) = √(2/D) cos(xᵀW / ℓ + b),  μ(x) = φ(x) H + b_H.
 
+    The frequencies W and biases b of the RFF map are frozen, since they define
+    the kernel approximation. They are stored as array fields and guarded with
+    `jax.lax.stop_gradient` inside `feature_map`, so gradient-based optimisers
+    leave them alone. The lengthscale ℓ, the head H and b_H, and the Laplace
+    precision Λ̂ are the trainable or updated quantities.
 
-    The frequencies $W$ and bias $b$ of the RFF map are
-    *frozen* (they implicitly define the kernel approximation): they
-    are stored as real array fields then guarded with
-    `jax.lax.stop_gradient` inside `feature_map` so
-    SGD-style optimisers leave them untouched. The lengthscale
-    $\ell$, the linear head $H, b_H$, and the Laplace
-    precision are the trainable / updated quantities.
+    Predictive variance, with Λ̂ the current precision:
 
-    Predictive variance — when $\hat{\Lambda}$ is the current
-    precision matrix:
+    σ²(x*) = φ(x*)ᵀ Λ̂⁻¹ φ(x*).
 
-    $$
-    \sigma^2(x_*) = \phi(x_*)^\top \hat{\Lambda}^{-1}\, \phi(x_*).
-    $$
+    The consuming probabilistic library can promote `W`, `bias`, `lengthscale`,
+    `output_linear` and `output_bias` to parameter sites without changing the
+    forward math.
 
+    Algorithm:
+        Training, one minibatch:
 
-    Training pattern (one minibatch):
+        1. `mean = layer(x)` gives the prediction. Compute the loss and take a
+           gradient step on the trainable arrays.
+        2. Evaluate `jax.vmap(layer.feature_map)(x)` with the updated parameters,
+           then call `layer.update_precision(features)` to get a layer with an
+           EMA-updated precision.
 
-    1. ``mean = layer(x)`` returns the mean prediction. Compute the
-       loss, take a gradient step on the trainable arrays as usual.
-    2. After the gradient step, call
-       ``new_layer = layer.update_precision(features)`` where
-       ``features`` is the result of `feature_map` evaluated on
-       the same minibatch using the *updated* parameters. This returns
-       a new layer with the LRFC's precision EMA-updated.
+        At inference, `mean, var = layer(x, return_cov=True)` gives the mean and
+        the Laplace per-input variance.
 
-    At inference, ``mean, var = layer(x, return_cov=True)`` produces
-    the mean and the Laplace per-input predictive variance.
-
-    The consuming probabilistic library can promote ``W`` / ``bias`` /
-    ``lengthscale`` / ``output_linear`` / ``output_bias`` to parameter
-    sites without changing the forward math.
-
-    Attributes:
-        W: Frozen RFF frequencies, shape ``(D_in, D)``, drawn from a
-            standard Normal (the RBF spectral density).
-        bias: Frozen RFF biases, shape ``(D,)``, drawn from
-            ``Uniform(0, 2 pi)``.
-        lengthscale: RFF lengthscale $\ell$. Scalar, trainable.
-        output_linear: Linear head, shape ``(D, D_out)``.
-        output_bias: Output bias, shape ``(D_out,)``.
-        covariance: The `LaplaceRandomFeatureCovariance` instance.
-        in_features: Input dimension $D_\mathrm{in}$.
-        num_features: Number of random Fourier features $D$.
-        out_features: Output dimension $D_\mathrm{out}$.
+    Args:
+        W: Frozen RFF frequencies W ∈ ℝ^(D_in×D), drawn from 𝒩(0, 1), the RBF
+            spectral density.
+        bias: Frozen RFF biases b ∈ ℝ^D, drawn from Uniform(0, 2π).
+        lengthscale: RFF lengthscale ℓ, a trainable scalar.
+        output_linear: Linear head H ∈ ℝ^(D×D_out).
+        output_bias: Output bias b_H ∈ ℝ^(D_out).
+        covariance: The `LaplaceRandomFeatureCovariance` container.
+        in_features: Input dimension D_in.
+        num_features: Number of random Fourier features D.
+        out_features: Output dimension D_out.
 
     References:
         Liu, J. Z., et al. (2020). *Simple and Principled Uncertainty
@@ -268,6 +265,20 @@ class RandomFeatureGaussianProcess(eqx.Module):
         >>> mean, var = layer(jnp.ones(3), return_cov=True)
         >>> mean.shape, var.shape
         ((2,), ())
+
+        A one-input, one-output head keeps the same call pattern:
+
+        >>> scalar = RandomFeatureGaussianProcess.init(
+        ...     in_features=1, num_features=4, out_features=1, key=jr.PRNGKey(0)
+        ... )
+        >>> scalar(jnp.ones(1)).shape
+        (1,)
+
+        Batch with `vmap`, one example per row:
+
+        >>> import jax
+        >>> jax.vmap(layer)(jnp.ones((5, 3))).shape
+        (5, 2)
     """
 
     W: Float[Array, "D_in D"]
@@ -293,12 +304,28 @@ class RandomFeatureGaussianProcess(eqx.Module):
         ridge: float = 1.0,
         head_scale: float = 0.01,
     ) -> Self:
-        r"""Construct an SNGP head with frozen RFF freqs and an empty precision.
+        """Construct an SNGP head with frozen RFF frequencies and an empty precision.
 
-        Frequencies ``W`` are drawn from $\mathcal N(0, 1)$ (the RBF
-        spectral density) and biases ``b`` from $\mathrm{Uniform}(0, 2\pi)$;
-        both are frozen. The linear head is Glorot-scaled and the Laplace
-        precision starts at ``ridge * I``.
+        Frequencies W are drawn from 𝒩(0, 1), the RBF spectral density, and biases b
+        from Uniform(0, 2π). Both are frozen. The linear head is Glorot-scaled and the
+        Laplace precision starts at `ridge · I`.
+
+        Args:
+            in_features: Input dimension D_in.
+            num_features: Number of random Fourier features D.
+            out_features: Output dimension D_out.
+            key: PRNG key, split into three for W, b and H.
+            init_lengthscale: Initial RFF lengthscale ℓ > 0.
+            momentum: EMA momentum m ∈ [0, 1] of the Laplace precision.
+            ridge: Diagonal ridge λ > 0 of the Laplace precision.
+            head_scale: Scale of the Glorot-normal head H.
+
+        Returns:
+            An `RandomFeatureGaussianProcess` layer.
+
+        Raises:
+            ValueError: If a dimension or `init_lengthscale` is not positive, or the
+                covariance arguments are invalid.
 
         Examples:
             >>> import jax.random as jr
@@ -317,8 +344,11 @@ class RandomFeatureGaussianProcess(eqx.Module):
         if init_lengthscale <= 0:
             raise ValueError(f"init_lengthscale must be > 0; got {init_lengthscale}.")
         kw, kb, kh = jr.split(key, 3)
+        # W ~ 𝒩(0, 1)
         W = jr.normal(kw, (in_features, num_features))
+        # b ~ Uniform(0, 2π)
         bias = jr.uniform(kb, (num_features,), minval=0.0, maxval=2 * jnp.pi)
+        # H ~ Glorot-normal, scaled by head_scale
         output_linear = _glorot_normal(kh, num_features, out_features, scale=head_scale)
         output_bias = jnp.zeros(out_features)
         cov = LaplaceRandomFeatureCovariance.init(
@@ -337,12 +367,18 @@ class RandomFeatureGaussianProcess(eqx.Module):
         )
 
     def feature_map(self, x: Float[Array, " D_in"]) -> Float[Array, " D"]:
-        r"""Random Fourier feature map: $\phi(x) = \sqrt{2/D}\,\cos(Wx/\ell + b)$.
+        """Random Fourier feature map φ(x) = √(2/D) cos(xᵀW / ℓ + b).
 
-        Single-example: ``x: (D_in,)`` → ``(D,)``. Frequencies and bias
-        are guarded with `jax.lax.stop_gradient` so gradient-based
-        optimisers leave them frozen at their init values. The
-        lengthscale is the active bandwidth control.
+        Takes one input x ∈ ℝ^(D_in) and returns φ(x) ∈ ℝ^D. The frequencies and
+        biases are guarded with `jax.lax.stop_gradient`, so gradient-based optimisers
+        leave them at their initial values. The lengthscale is the active bandwidth
+        control.
+
+        Args:
+            x: Input x ∈ ℝ^(D_in).
+
+        Returns:
+            The features φ(x) ∈ ℝ^D.
 
         Examples:
             >>> import jax.numpy as jnp, jax.random as jr
@@ -355,9 +391,9 @@ class RandomFeatureGaussianProcess(eqx.Module):
         """
         W = jax.lax.stop_gradient(self.W)
         b = jax.lax.stop_gradient(self.bias)
-        # z = Wx/ℓ + b ; (D_in,)·(D_in, D) -> (D,)
+        # z = xᵀW / ℓ + b
         z = einx.dot("d, d f -> f", x, W) / self.lengthscale + b
-        # φ(x) = sqrt(2/D) cos(z) ; (D,)
+        # φ(x) = √(2/D) cos(z)
         return jnp.sqrt(2.0 / self.num_features) * jnp.cos(z)
 
     def __call__(
@@ -366,10 +402,15 @@ class RandomFeatureGaussianProcess(eqx.Module):
         *,
         return_cov: bool = False,
     ) -> Float[Array, " D_out"] | tuple[Float[Array, " D_out"], Float[Array, ""]]:
-        r"""Mean prediction (and optional Laplace variance) for one input.
+        """Mean prediction μ(x), with the Laplace variance σ²(x) if requested.
 
-        Returns ``mean: (D_out,)``, or ``(mean, var)`` with scalar ``var``
-        when ``return_cov=True``.
+        Args:
+            x: Input x ∈ ℝ^(D_in).
+            return_cov: Whether to also return the scalar predictive variance.
+
+        Returns:
+            The mean μ ∈ ℝ^(D_out), or the pair `(mean, var)` with a scalar `var`
+            when `return_cov=True`.
 
         Examples:
             >>> import jax.numpy as jnp, jax.random as jr
@@ -380,23 +421,28 @@ class RandomFeatureGaussianProcess(eqx.Module):
             >>> layer(jnp.ones(3)).shape
             (2,)
         """
-        features = self.feature_map(x)  # (D_in,) -> (D,)
-        # μ(x) = φ(x) H + b_H ; (D,)·(D, D_out) -> (D_out,)
+        features = self.feature_map(x)
+        # μ(x) = φ(x) H + b_H
         mean = einx.dot("f, f o -> o", features, self.output_linear) + self.output_bias
         if return_cov:
-            # variance_at takes (N, D); single example becomes a row of 1.
-            var = self.covariance.variance_at(features[None, :])[0]
+            # variance_at works on rows, so lift the single feature vector to one row
+            var = self.covariance.variance_at(einx.id("f -> 1 f", features))[0]
             return mean, var
         return mean
 
     def update_precision(self, features: Float[Array, "B D"]) -> Self:
         """Return a new layer with an EMA-updated Laplace precision.
 
-        Pure-functional: ``self`` is unchanged. Pass a *batch* of features
-        ``(B, D)`` computed on the current minibatch — e.g. by
-        ``jax.vmap(self.feature_map)(x_batch)`` — and the update folds
-        the empirical second moment into the EMA. Call this once per
-        training batch *after* the gradient step.
+        Pure-functional: `self` is unchanged. Pass a batch of features computed on the
+        current minibatch, for example with `jax.vmap(self.feature_map)(x_batch)`, and
+        the update folds the empirical second moment into the EMA. Call this once per
+        training batch, after the gradient step.
+
+        Args:
+            features: Feature batch Φ ∈ ℝ^(B×D).
+
+        Returns:
+            A new layer whose covariance has the EMA-updated precision.
 
         Examples:
             >>> import jax, jax.numpy as jnp, jax.random as jr
