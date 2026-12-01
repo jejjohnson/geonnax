@@ -207,31 +207,31 @@ almost here, extend it where it lives. Regenerate with
 |---|---|---|
 | `WaveletAttention` | class | Self-attention performed inside the wavelet domain (Wang et al., 2026). |
 
-### Convolutional Neural Operator (CNO; Raonić et al., NeurIPS 2023) and its blocks. (`geonnax._src.operators._cno`)
+### Convolutional Neural Operator (CNO; Raonić et al., NeurIPS 2023) blocks and network. (`geonnax._src.operators._cno`)
 
 | Name | Kind | What it does |
 |---|---|---|
 | `CNO` | class | Convolutional Neural Operator: lift → U-Net of band-limited blocks → project. |
 | `CNOBlock` | class | Convolution then band-limited activation: the CNO I, D and U blocks. |
-| `CNOResBlock` | class | The CNO residual (R) block, $v \mapsto v + K_2\,\Sigma\,K_1 v$. |
+| `CNOResBlock` | class | The CNO residual (R) block, `v ↦ v + K₂ Σ K₁ v`. |
 | `ConvolutionalNeuralOperator` | class | Alias of `CNO`. |
 
-### `LearnedDeformation`, the learned chart of Geo-FNO onto the latent torus. (`geonnax._src.operators._deformation`)
+### The learned chart of Geo-FNO, which maps a physical domain onto the latent torus. (`geonnax._src.operators._deformation`)
 
 | Name | Kind | What it does |
 |---|---|---|
 | `LearnedDeformation` | class | A learned chart from the physical domain onto the latent torus (Geo-FNO). |
 
-### Fourier Neural Operator (Li et al., 2021) and its building blocks. (`geonnax._src.operators._fno`)
+### Fourier Neural Operator (Li et al., 2021) and its blocks. (`geonnax._src.operators._fno`)
 
 | Name | Kind | What it does |
 |---|---|---|
 | `DomainPadding` | class | Zero-pad spatial axes by a fraction of their size, then crop back. |
-| `FNO` | class | Fourier Neural Operator: lifting → Fourier blocks → projection. |
-| `FNOBlock` | class | One Fourier layer: spectral conv + pointwise skip, then an activation. |
+| `FNO` | class | Fourier Neural Operator: lifting, Fourier blocks, then projection. |
+| `FNOBlock` | class | One Fourier layer: a spectral convolution plus a pointwise skip. |
 | `FourierNeuralOperator` | class | Alias of `FNO`. |
 
-### Geo-FNO (Li et al., JMLR 2023): neural operators on point clouds via a learned chart. (`geonnax._src.operators._geofno`)
+### The Geo-FNO operator, a Fourier neural operator run on a learned chart of the points. (`geonnax._src.operators._geofno`)
 
 | Name | Kind | What it does |
 |---|---|---|
@@ -243,36 +243,36 @@ almost here, extend it where it lives. Regenerate with
 |---|---|---|
 | `LNO` | class | Local Neural Operator: pad → local core → crop, marched with `jax.lax.scan`. |
 | `LocalNeuralOperator` | class | Alias of `LNO`. |
-| `cno_receptive_radius` | function | Effective receptive radius, in grid points, of a `CNO` run on its input grid. |
+| `cno_receptive_radius` | function | Effective receptive radius, in grid points, of a `CNO` on its input grid. |
 
-### Manifold Neural Operator: an FNO in a fixed domain's own spectral basis. (`geonnax._src.operators._manifold_no`)
+### Manifold neural operators, an FNO in a fixed domain's own spectral basis. (`geonnax._src.operators._manifold_no`)
 
 | Name | Kind | What it does |
 |---|---|---|
-| `ManifoldNO` | class | Manifold Neural Operator: lifting → basis blocks → projection. |
-| `ManifoldNOBlock` | class | One manifold-operator layer: basis spectral conv + pointwise skip. |
+| `ManifoldNO` | class | Manifold neural operator: lifting, basis blocks and projection. |
+| `ManifoldNOBlock` | class | One manifold-operator layer: a basis spectral conv plus a pointwise skip. |
 
-### Multi-Scale Wavelet Transformer (Wang et al., 2026) — a wavelet-attention operator. (`geonnax._src.operators._mswt`)
+### Multi-Scale Wavelet Transformer operator, with wavelet attention at each scale. (`geonnax._src.operators._mswt`)
 
 | Name | Kind | What it does |
 |---|---|---|
 | `MSWT` | class | Multi-Scale Wavelet Transformer operator (Wang et al., 2026). |
-| `MSWTBlock` | class | Pre-norm wavelet-attention block: an attention residual, then an FFN residual. |
+| `MSWTBlock` | class | Pre-norm wavelet-attention block: an attention residual, then a feed-forward one. |
 | `MultiScaleWaveletTransformer` | class | Alias of `MSWT`. |
 
-### Spherical Fourier Neural Operator (Bonev et al., 2023). (`geonnax._src.operators._sfno`)
+### Spherical Fourier Neural Operator (Bonev et al., 2023) and its blocks. (`geonnax._src.operators._sfno`)
 
 | Name | Kind | What it does |
 |---|---|---|
-| `SFNO` | class | Spherical Fourier Neural Operator: lift → spherical blocks → project. |
-| `SphericalFNOBlock` | class | One spherical Fourier layer: spherical spectral conv + pointwise skip. |
+| `SFNO` | class | Spherical Fourier Neural Operator: lifting, spherical blocks, then projection. |
+| `SphericalFNOBlock` | class | One spherical Fourier layer: a spherical spectral convolution plus a skip. |
 
 ### Wavelet Neural Operator (Tripura & Chakraborty, 2023) and its blocks. (`geonnax._src.operators._wno`)
 
 | Name | Kind | What it does |
 |---|---|---|
-| `WNO` | class | Wavelet Neural Operator: lifting → wavelet blocks → projection. |
-| `WNOBlock` | class | One wavelet layer: wavelet conv + pointwise skip, then an activation. |
+| `WNO` | class | Wavelet Neural Operator: lifting, wavelet blocks, then projection. |
+| `WNOBlock` | class | One wavelet layer: a wavelet convolution plus a pointwise skip. |
 | `WaveletNeuralOperator` | class | Alias of `WNO`. |
 
 ### Linear-chain conditional random field — forward algorithm and Viterbi. (`geonnax._src.uncertainty._crf`)
@@ -329,18 +329,18 @@ almost here, extend it where it lives. Regenerate with
 
 ## `geonnax.operators`
 
-### `LearnedDeformation`, the learned chart of Geo-FNO onto the latent torus. (`geonnax._src.operators._deformation`)
+### The learned chart of Geo-FNO, which maps a physical domain onto the latent torus. (`geonnax._src.operators._deformation`)
 
 | Name | Kind | What it does |
 |---|---|---|
 | `DeformationKind` | type | `typing.Literal['identity', 'mlp', 'fourier']` |
 
-### Multi-Scale Wavelet Transformer (Wang et al., 2026) — a wavelet-attention operator. (`geonnax._src.operators._mswt`)
+### Multi-Scale Wavelet Transformer operator, with wavelet attention at each scale. (`geonnax._src.operators._mswt`)
 
 | Name | Kind | What it does |
 |---|---|---|
-| `WaveletDownsample` | class | Halve resolution by a single-level DWT, carrying all sub-bands forward. |
-| `WaveletUpsample` | class | Double resolution with a single-level inverse DWT (mirror of the downsampler). |
+| `WaveletDownsample` | class | Halve the resolution with a single-level DWT, keeping every sub-band. |
+| `WaveletUpsample` | class | Double the resolution with a single-level inverse DWT, mirroring the downsampler. |
 
 ## `geonnax.backbones`
 
