@@ -204,7 +204,7 @@ Each card below says what a library under this skill guarantees.
 A card is enough to call it.
 Load a skill only when its card's last line applies.
 
-### functax · base dependency · 2 of 8 units
+### functax · base dependency · 2 of 9 units
 
 #### Bases · ① · skill `functax:bases-quadrature-and-transforms`
 
@@ -234,6 +234,6 @@ Load a skill only when its card's last line applies.
 - **Never.** Import `gauss_flows_models` from a Core library: only `gauss-flows-maps` sits in Core.
 - **Open the repository when.** You need more than these names: it has no skill yet, so read its `AGENTS.md` and its section of GeoStack's GeoML capability index.
 
-Used by (pointers, not skills to load): pyrox, radtrax, sesmax, vardax.
+Used by (pointers, not skills to load): pyrox, vardax.
 
 <!-- skill-tree:end -->
