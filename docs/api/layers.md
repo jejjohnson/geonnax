@@ -13,6 +13,10 @@ example; `jax.vmap` over a batch.
 
 ::: geonnax.layers.Upsample
 
+`LocalConv` is a locally connected layer: each output location owns its kernel, for fields whose statistics change with position on a fixed grid. Its weights grow with the grid, so it suits coarse grids or narrow channels.
+
+::: geonnax.layers.LocalConv
+
 ## Band-limited resampling & anti-aliased activation
 
 `Downsample` / `Upsample` rearrange pixels into channels; these change the
