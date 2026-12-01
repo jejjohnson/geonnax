@@ -204,17 +204,7 @@ Each card below says what a library under this skill guarantees.
 A card is enough to call it.
 Load a skill only when its card's last line applies.
 
-### functax · base dependency · 4 of 8 units
-
-#### Geometry · ⓪ · skill `functax:function-approximation-with-functax`
-
-- **Provides.** CRS-free geometry: one axis, three kinds of grid, scattered points, and the sphere's coordinates, frames and point sets.
-- **Nouns.** `functax.geometry.Axis`, `functax.geometry.AffineGrid`, `functax.geometry.RectilinearGrid`, `functax.geometry.CurvilinearGrid`, `functax.geometry.Points`.
-- **Verbs.** `functax.geometry.lonlat_to_unit`, `functax.geometry.geodesic_distance`, `functax.geometry.pairwise_distance`; `functax.geometry.fibonacci_sphere` and `functax.geometry.gauss_legendre_grid` return points with quadrature weights; `functax.geometry.to_pixel`, `functax.geometry.from_pixel` and `functax.geometry.window` for a raster.
-- **Adverbs.** `period=`, `closed=` and `edges=` on an axis; `metric=` on points (`"euclidean"`, `"chord"`, `"geodesic"`); `unit=` (`"radians"` or `"degrees"`) wherever a longitude and latitude go in.
-- **Keep.** A grid is flattened row-major, so a field on it has shape `(..., N)`; an axis is strictly monotone; coordinates carry no CRS, so reproject before you build one.
-- **Never.** Import `functax.geometry` on a NumPy-only path: only `functax.geometry.affine` runs without the `functax[jax]` extra.
-- **One rung down.** Open `functax:function-approximation-with-functax` to choose between the grids, to work in a local tangent frame or to build a sphere point set.
+### functax · base dependency · 2 of 8 units
 
 #### Bases · ① · skill `functax:bases-quadrature-and-transforms`
 
@@ -226,15 +216,6 @@ Load a skill only when its card's last line applies.
 - **Never.** Import a family from `functax.basis` itself: each lives in its submodule, `functax.basis.fourier`, `functax.basis.sphere` and so on.
 - **One rung down.** Open `functax:bases-quadrature-and-transforms` to choose a family or to build a Slepian basis for a region.
 
-#### Differential operators · ① · skill `functax:bases-quadrature-and-transforms`
-
-- **Provides.** Derivatives of a field given as a function of one point, by automatic differentiation.
-- **Verbs.** `functax.diffops.gradient`, `functax.diffops.divergence`, `functax.diffops.curl2d`, `functax.diffops.laplacian`, `functax.diffops.jacobian_field`; on the unit sphere `functax.diffops.surface_grad`, `functax.diffops.surface_grad_enu` and `functax.diffops.laplace_beltrami`.
-- **Keep.** Each takes a callable `f(x)` of one point of shape `(D,)` and returns a callable of one point: wrap it in `jax.vmap` for many points.
-- **Keep.** The sphere operators take `f` as a function of a 3-vector and differentiate along the surface only.
-- **Never.** Use these on gridded samples: a field on a grid is differentiated with `plan.derivative(axis)` from `functax.interp`, or with a finite-volume or spectral library.
-- **One rung down.** Open `functax:bases-quadrature-and-transforms` for the east and north components of a surface gradient.
-
 #### Transforms · setup · skill `functax:bases-quadrature-and-transforms`
 
 - **Provides.** Transforms between nodal values and spectral coefficients, built once and applied many times.
@@ -244,6 +225,14 @@ Load a skill only when its card's last line applies.
 - **Keep.** Build the spherical transforms with their `init` constructor, not with the dataclass fields; the nodal values live on the grid the transform was built for.
 - **Never.** Hand-roll a DCT for Chebyshev coefficients or a quadrature loop for spherical-harmonic analysis.
 - **One rung down.** Open `functax:bases-quadrature-and-transforms` for the grids each transform expects and for the non-uniform transforms.
+
+### gauss_flows · base dependency · no skill yet
+
+- **Provides.** Invertible and conditioned maps in `gauss-flows-maps` (bijections, surjections, conditioners, constrained-parameter maps, monotone inverses), and the flows, base distributions, filters and information measures built on them in `gauss-flows-models`.
+- **Start from.** `gauss_flows_maps.bijections.AffineCoupling`, `gauss_flows_maps.conditioning.AffineModulation`, `gauss_flows_maps.reparam.Reparametrised`, `gauss_flows_maps.monotone.monotone_inverse`, `gauss_flows_models.flows.gaussianization_flow`, `gauss_flows_models.flows.FFJORD`.
+- **Keep.** Every name is reached through its public module (`gauss_flows_maps.bijections`, not `gauss_flows_maps`); a layer sees one event (`x.shape == self.shape`) and returns a scalar log-determinant, as FlowJax does.
+- **Never.** Import `gauss_flows_models` from a Core library: only `gauss-flows-maps` sits in Core.
+- **Open the repository when.** You need more than these names: it has no skill yet, so read its `AGENTS.md` and its section of GeoStack's GeoML capability index.
 
 Used by (pointers, not skills to load): pyrox, radtrax, sesmax, vardax.
 
