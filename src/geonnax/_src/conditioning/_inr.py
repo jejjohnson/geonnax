@@ -36,6 +36,15 @@ class ConditionedINR(eqx.Module):
         1. Set `x ← g(x, c)` with a single head conditioner.
         2. Return `y = inner(x)`.
 
+    Initialisation:
+        `AffineModulation` and `ConcatConditioner` start as the identity in `h` for
+        every context `c` (the default `init="identity"` of `ConcatConditioner`), so
+        the wrapped field starts as the plain inner network, `y = inner(x)`, and
+        training moves it away from it. Pass `init="default"` to `ConcatConditioner`
+        or a non-zero `readout_scale` to `AffineModulation`, through
+        `conditioner_kwargs`, to start from a context-dependent field. `HyperLinear`
+        is not an identity: it generates the weights.
+
     Args:
         inner: Inner network with a `layers` attribute for `mode="feature"`, or any
             callable for `mode="input"`.
@@ -61,6 +70,13 @@ class ConditionedINR(eqx.Module):
         >>> y = wrapped(jnp.zeros(2), jnp.zeros(4))
         >>> y.shape
         (1,)
+
+        The conditioners start as the identity, so at init the field is the plain
+        `SIREN` for every context:
+
+        >>> x, c = jnp.array([0.3, -0.2]), jnp.arange(4.0)
+        >>> bool(jnp.allclose(wrapped(x, c), inner(x)))
+        True
 
         Input-side conditioning, with one head conditioner on `x`:
 

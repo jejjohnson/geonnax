@@ -26,8 +26,7 @@ dependencies = [
     "einops>=0.8.2",
     "einx>=0.4.3",
     "functax[jax] @ git+https://github.com/jejjohnson/functax.git@v0.0.15",
-    # Temporary pin to the gauss_flows commit with the conditioners (jejjohnson/gauss_flows#175, #179) until its release.
-    "gauss-flows-maps @ git+https://github.com/jejjohnson/gauss_flows.git@gauss-flows-maps-v0.2.1#subdirectory=packages/gauss-flows-maps",
+    "gauss-flows-maps @ git+https://github.com/jejjohnson/gauss_flows.git@gauss-flows-maps-v0.3.0#subdirectory=packages/gauss-flows-maps",
 ]
 
 [project.urls]
