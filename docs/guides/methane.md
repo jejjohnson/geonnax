@@ -15,11 +15,12 @@ import geonnax as gnx
 import jax
 import jax.numpy as jnp
 import jax.random as jr
-import optax
 from functax.basis.slepian import slepian_cap_basis
 from functax.basis.sphere import real_spherical_harmonics
 from functax.geometry import lonlat_to_unit
 from jaxtyping import Array, Bool, Float
+from pipekit_train import MSE, ArrayDataset, TrainingLoop
+from pipekit_train.backends.equinox import EquinoxModelOp
 
 
 # Shapes: N = 90 × 180 cells of a 2° grid, M = (l_max + 1)² harmonics,
@@ -136,22 +137,18 @@ class CoordNet(eqx.Module):
         return self.represent(self.encode(ll))[0]          # (2,) → (D,) → (1,) → ()
 
 
-# θ̂ = argmin_θ (1/P) Σᵢ (f_θ(λᵢ, φᵢ) − tᵢ)²,  by full-batch Adam
+# θ̂ = argmin_θ (1/P) Σᵢ (f_θ(λᵢ, φᵢ) − tᵢ)²,  by full-batch Adam in pipekit-train's loop
 def fit(model: eqx.Module, ll: Float[Array, "P 2"], t: Float[Array, " P"],
         steps: int = 2000, lr: float = 1e-3) -> eqx.Module:
-    opt = optax.adam(lr)
-    state = opt.init(eqx.filter(model, eqx.is_inexact_array))
-
-    @eqx.filter_jit
-    def step(model, state):
-        loss = lambda m: jnp.mean((jax.vmap(m)(ll) - t) ** 2)  # (P, 2) → (P,) → ()
-        grads = eqx.filter_grad(loss)(model)
-        updates, state = opt.update(grads, state, model)
-        return eqx.apply_updates(model, updates), state
-
-    for _ in range(steps):
-        model, state = step(model, state)
-    return model
+    trained, _ = TrainingLoop(
+        EquinoxModelOp(model),
+        ArrayDataset(ll, t),                 # one row per training cell
+        loss=MSE(),                          # mean (f_θ(λᵢ, φᵢ) − tᵢ)², f vmapped over the batch
+        optimizer_config={"name": "adam", "lr": lr},
+        max_steps=steps,
+        batch_size=ll.shape[0],              # every cell at every step
+    ).run()
+    return trained.module
 
 
 keys = jr.split(jr.key(2), 3)
@@ -175,9 +172,9 @@ rmse_net = {name: float(jnp.sqrt(jnp.mean((1880.0 + 25.0 * jax.vmap(f)(lonlat1) 
             for name, f in fits.items()}                   # ppb, off the training grid
 ```
 
-Scored on the 1° grid, between the cells they were trained on, the ReLU MLP is 8.6 ppb RMS from the truth and blurs the synoptic structure.
-The SIREN gets to 1.1 ppb, and the SIREN fed spherical harmonics to 0.16 ppb.
-Width, depth and training are the same for all three, so the gap is spectral bias and the encoder: the harmonics hand the SIREN features that already live on the sphere.
+Scored on the 1° grid, between the cells they were trained on, the ReLU MLP is 8.5 ppb RMS from the truth and blurs the synoptic structure.
+The SIREN gets to 0.18 ppb, and the SIREN fed spherical harmonics to 0.16 ppb.
+Width, depth and training are the same for all three, so the gap is spectral bias: at this resolution the harmonic encoder adds little over the Cartesian one.
 
 ![The true field on a 1 degree grid next to a ReLU MLP, a SIREN, and spherical harmonics feeding a SIREN, each trained on the 2 degree grid](../assets/readme/represent.png)
 

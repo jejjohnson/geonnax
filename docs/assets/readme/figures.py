@@ -5,10 +5,10 @@ order, then plot what they computed, so the numbers quoted in the page and the
 pictures come from the same run. The basis gallery moved to functax's README
 (jejjohnson/geonnax#160).
 
-Run from the repo root (about 15 minutes on a laptop CPU; optax is needed by
-the example only):
+Run from the repo root (about 15 minutes on a laptop CPU; the example trains
+with pipekit-train, which is in the docs group):
 
-    uv run --with optax python docs/assets/readme/figures.py
+    uv run --group docs python docs/assets/readme/figures.py
 """
 
 from __future__ import annotations
