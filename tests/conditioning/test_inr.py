@@ -9,7 +9,7 @@ import jax
 import jax.numpy as jnp
 import jax.random as jr
 import pytest
-from gauss_flows_maps.conditioning import AffineModulation
+from gauss_flows_maps.conditioning import AffineModulation, ConcatConditioner
 
 from geonnax.conditioning import ConditionedINR, HyperSIREN
 from geonnax.fields import SIREN, siren_W_limit
@@ -29,6 +29,60 @@ def test_conditioned_inr_context_is_positional_only():
         field(x, c=context)
     with pytest.raises(TypeError):
         field(x, z=context)
+
+
+@pytest.mark.parametrize("conditioner_cls", [AffineModulation, ConcatConditioner])
+@pytest.mark.parametrize("mode", ["feature", "input"])
+def test_conditioned_inr_starts_as_the_plain_field(conditioner_cls, mode: str):
+    """At init the conditioners are the identity, so the field is the inner network.
+
+    `AffineModulation` starts at `γ = 1`, `β = 0` and `ConcatConditioner` at
+    `W = [I | 0]`, `b = 0`, for every context, so `y = inner(x)` exactly.
+    """
+    inner_key, cond_key, x_key, c_key = jr.split(jr.key(0), 4)
+    inner = SIREN.init(2, 16, 1, depth=4, key=inner_key)
+    field = ConditionedINR.init(
+        inner,
+        conditioner_cls=conditioner_cls,
+        cond_dim=4,
+        key=cond_key,
+        mode=mode,
+    )
+    xs = jr.normal(x_key, (6, 2))
+    codes = 5.0 * jr.normal(c_key, (6, 4))
+    expected = jax.vmap(inner)(xs)
+    assert jnp.allclose(jax.vmap(field)(xs, codes), expected, atol=1e-6)
+
+
+def test_conditioned_inr_concat_default_init_depends_on_the_context():
+    """`init="default"` reaches `ConcatConditioner` and starts it as a random map."""
+    inner_key, cond_key = jr.split(jr.key(0))
+    inner = SIREN.init(2, 16, 1, depth=4, key=inner_key)
+    field = ConditionedINR.init(
+        inner,
+        conditioner_cls=ConcatConditioner,
+        cond_dim=4,
+        key=cond_key,
+        init="default",
+    )
+    x = jnp.array([0.3, -0.2])
+    assert not jnp.allclose(field(x, jnp.zeros(4)), inner(x), atol=1e-3)
+    assert not jnp.allclose(field(x, jnp.zeros(4)), field(x, jnp.ones(4)), atol=1e-3)
+
+
+def test_conditioned_inr_affine_readout_scale_depends_on_the_context():
+    """A non-zero `readout_scale` reaches `AffineModulation` and breaks the identity."""
+    inner_key, cond_key = jr.split(jr.key(0))
+    inner = SIREN.init(2, 16, 1, depth=4, key=inner_key)
+    field = ConditionedINR.init(
+        inner,
+        conditioner_cls=AffineModulation,
+        cond_dim=4,
+        key=cond_key,
+        readout_scale=1.0,
+    )
+    x = jnp.array([0.3, -0.2])
+    assert not jnp.allclose(field(x, jnp.zeros(4)), field(x, jnp.ones(4)), atol=1e-3)
 
 
 @pytest.mark.parametrize("cond_dim", [4, 16, 64])

@@ -19,7 +19,7 @@ geonnax keeps the conditioned networks (`ConditionedINR`, `HyperSIREN`, `Generat
 
 - Import the conditioners from `gauss_flows_maps.conditioning`; never define one in geonnax.
 - The context is written `c` and the call is positional-only: `__call__(self, x, c, /)`, one example, as `ConditionedINR` does.
-- Initialise so the conditioned field starts like the plain field. `AffineModulation` starts at the identity for a zero context; a generated layer starts at its target layer's initial variance by passing `target_std` (the target layer's own weight std, `a/√3` for SIREN's `U(−a, a)` with `a = siren_W_limit(...)`) and `init_scale=1` to `HyperLinear.init` (hyperfan initialisation, Chang, Flokas and Lipson, 2020).
+- Initialise so the conditioned field starts like the plain field. `AffineModulation` and `ConcatConditioner` start as the identity for every context (`readout_scale=0`, `init="identity"`), so a `ConditionedINR` built from them is the plain inner network at init; a generated layer starts at its target layer's initial variance by passing `target_std` (the target layer's own weight std, `a/√3` for SIREN's `U(−a, a)` with `a = siren_W_limit(...)`) and `init_scale=1` to `HyperLinear.init` (hyperfan initialisation, Chang, Flokas and Lipson, 2020).
 - Docstring: the formula, the reference, and a plural `Examples:` section (single example; `jax.vmap` over a batch of `(x, c)`).
 
 ## 3. Export, document, index
