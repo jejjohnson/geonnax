@@ -1,5 +1,37 @@
 # Changelog
 
+## [0.2.0](https://github.com/jejjohnson/geonnax/compare/v0.1.0...v0.2.0) (2026-12-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* **deps:** a ConditionedINR built with AffineModulation or ConcatConditioner now starts as its inner network for every context, and the one_plus_tanh scale is 2 sigmoid r in place of 1 + tanh r, so trained checkpoints and seeded results change. init=default on ConcatConditioner or a non-zero readout_scale on AffineModulation restores a context-dependent start.
+* **conditioning:** the conditioners leave geonnax; there is no alias.
+    - geonnax.AbstractConditioner, geonnax.conditioning.AbstractConditioner -> gauss_flows_maps.conditioning.AbstractConditioner
+    - geonnax.ConcatConditioner, geonnax.conditioning.ConcatConditioner -> gauss_flows_maps.conditioning.ConcatConditioner
+    - geonnax.AffineModulation, geonnax.conditioning.AffineModulation -> gauss_flows_maps.conditioning.AffineModulation
+    - geonnax.FiLM, geonnax.conditioning.FiLM -> gauss_flows_maps.conditioning.AffineModulation (the FiLM alias is gone)
+    - geonnax.HyperLinear, geonnax.conditioning.HyperLinear -> gauss_flows_maps.conditioning.HyperLinear
+    - geonnax._src.conditioning._conditioners (_GAMMA_ACTIVATIONS, GammaActivation, ConditionedMode) -> gauss_flows_maps.conditioning (_GAMMA_ACTIVATIONS, GammaActivation); ConditionedMode moves to geonnax._src.conditioning._inr
+    - ConditionedINR.__call__(x, z) -> ConditionedINR.__call__(x, c, /)
+    - HyperSIREN(init_scale=0.1) default -> init_scale=1.0, with a different generator initialisation
+    pyrox-nn imports AffineModulation, ConcatConditioner, HyperLinear, _GAMMA_ACTIVATIONS and GammaActivation from geonnax and follows in jejjohnson/pyrox#594.
+
+### Features
+
+* **layers:** add FFTConv, a full-kernel convolution through the FFT ([#208](https://github.com/jejjohnson/geonnax/issues/208)) ([dffd3fb](https://github.com/jejjohnson/geonnax/commit/dffd3fb2e34df9de930b0cd19917b52bffada02d)), closes [#204](https://github.com/jejjohnson/geonnax/issues/204)
+* **layers:** add LocalConv, a locally connected convolution ([#207](https://github.com/jejjohnson/geonnax/issues/207)) ([91efd7c](https://github.com/jejjohnson/geonnax/commit/91efd7c1a411096ee08af4f8326ec4eec1fbff6d)), closes [#203](https://github.com/jejjohnson/geonnax/issues/203)
+
+
+### Code Refactoring
+
+* **conditioning:** conditioners come from gauss-flows-maps ([#210](https://github.com/jejjohnson/geonnax/issues/210)) ([455c7f6](https://github.com/jejjohnson/geonnax/commit/455c7f66145545215a17abcfbffbeb5d5412c044))
+
+
+### Build System
+
+* **deps:** geonnax moves onto gauss-flows-maps 0.3.0 ([#215](https://github.com/jejjohnson/geonnax/issues/215)) ([996d942](https://github.com/jejjohnson/geonnax/commit/996d942bca297a58fce4d25ea9942598a960e58d))
+
 ## [0.1.0](https://github.com/jejjohnson/geonnax/compare/v0.0.11...v0.1.0) (2026-12-01)
 
 
