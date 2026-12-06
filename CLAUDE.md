@@ -20,7 +20,7 @@ specific to Claude Code.
   - building: `add-layer`, `add-model`, `add-basis`, `add-encoder`,
     `add-uncertainty-core`, `add-conditioned-inr`, `add-notebook`;
   - shipping: `pre-pr-check`, `geonnax-review`, `squash-commit`;
-  - GitHub housekeeping: `create-gh-issue`, `link-gh-issues`.
+  - GitHub housekeeping: `link-gh-issues`.
 - **Subagents** (`.claude/agents/`), both read-only, both used by
   `geonnax-review`; run them on any diff that adds code, before committing:
   - `reuse-reviewer`: does the diff re-implement something in
