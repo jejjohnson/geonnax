@@ -134,6 +134,7 @@ def test_unet_block_types(block_type):
     assert model(jnp.ones((2, 16, 16))).shape == (2, 16, 16)
 
 
+@pytest.mark.slow
 def test_unet_nested_stages():
     model = UNet.init(
         8, key=KEY, channels=2, dim_mults=(1, 2), nested_unet_depths=(2, 1)

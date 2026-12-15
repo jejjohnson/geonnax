@@ -520,6 +520,7 @@ def test_geofno_point_refinement_converges():
     )
 
 
+@pytest.mark.slow
 def test_geofno_point_refinement_unweighted_fails():
     # Negative control: without the weights (w = 1, the reference Geo-FNO's
     # unweighted sum) the encoder output grows ~N (rel. error ~240 / ~910).

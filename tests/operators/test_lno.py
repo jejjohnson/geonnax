@@ -131,6 +131,7 @@ def test_lno_periodic_step_is_shift_equivariant():
     assert no_halo > 5 * with_halo
 
 
+@pytest.mark.slow
 def test_lno_runs_the_same_core_on_two_domain_sizes():
     lno = _small(2)
     for n in (16, 27):
