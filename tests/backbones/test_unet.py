@@ -69,6 +69,7 @@ def test_squeeze_excitation_gates_channels():
     assert out.shape == x.shape
 
 
+@pytest.mark.slow
 def test_block_and_resnet_block():
     blk = Block.init(3, 6, 2, key=KEY)
     assert blk(jnp.ones((3, 8, 8))).shape == (6, 8, 8)
@@ -91,6 +92,7 @@ def test_attention_preserves_shape(attn_cls):
 # ---- nested residual u-net --------------------------------------------------
 
 
+@pytest.mark.slow
 def test_nested_residual_unet_preserves_shape():
     nru = NestedResidualUNet.init(8, 2, 2, key=KEY)
     x = jnp.ones((8, 16, 16))
@@ -125,12 +127,14 @@ def test_unet_vmaps_over_batch():
     assert out.shape == (4, 1, 16, 16)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("block_type", ["resnet", "convnext"])
 def test_unet_block_types(block_type):
     model = UNet.init(8, key=KEY, channels=2, dim_mults=(1, 2), block_type=block_type)
     assert model(jnp.ones((2, 16, 16))).shape == (2, 16, 16)
 
 
+@pytest.mark.slow
 def test_unet_nested_stages():
     model = UNet.init(
         8, key=KEY, channels=2, dim_mults=(1, 2), nested_unet_depths=(2, 1)
@@ -146,6 +150,7 @@ def test_unet_without_consolidation():
     assert model(jnp.ones((2, 16, 16))).shape == (2, 16, 16)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("nd", [1, 2, pytest.param(3, marks=pytest.mark.slow)])
 def test_unet_dimension_flexible(nd):
     model = UNet.init(8, key=KEY, channels=2, num_spatial_dims=nd, dim_mults=(1, 2))
@@ -153,6 +158,7 @@ def test_unet_dimension_flexible(nd):
     assert model(x).shape == x.shape
 
 
+@pytest.mark.slow
 def test_unet_single_stage():
     # len(dim_mults) == 1 exercises the minimum key allocation.
     model = UNet.init(8, key=KEY, channels=2, dim_mults=(1,))

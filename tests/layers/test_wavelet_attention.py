@@ -57,6 +57,7 @@ def test_wavelet_attention_shape_all_wavelets(wavelet):
     assert wa(jnp.ones((16, 32, 32))).shape == (16, 32, 32)
 
 
+@pytest.mark.slow
 def test_wavelet_attention_resolution_flexible():
     wa = WaveletAttention.init(16, 2, key=KEY)
     assert wa(jnp.ones((16, 32, 32))).shape == (16, 32, 32)

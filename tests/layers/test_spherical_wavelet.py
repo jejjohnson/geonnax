@@ -7,6 +7,7 @@ import equinox as eqx
 import jax
 import jax.numpy as jnp
 import jax.random as jr
+import pytest
 from functax.transform import SphericalHarmonicTransform, SphericalWaveletTransform
 
 import geonnax
@@ -16,6 +17,7 @@ from geonnax.layers import SphericalWaveletConv
 KEY = jr.PRNGKey(0)
 
 
+@pytest.mark.slow
 def test_spherical_wavelet_conv():
     sht = SphericalHarmonicTransform.init(16, 32, 12)
     swt = SphericalWaveletTransform.init(sht)
@@ -31,6 +33,7 @@ def test_spherical_wavelet_conv():
     assert all(jnp.isfinite(g).all() for g in leaves)
 
 
+@pytest.mark.slow
 def test_conv_leaves_the_transform_windows_frozen():
     sht = SphericalHarmonicTransform.init(12, 24, 8)
     swt = SphericalWaveletTransform.init(sht)

@@ -28,6 +28,7 @@ def _smooth_1d(n: int) -> jax.Array:
 # ---- shapes -------------------------------------------------------------------
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("nd", ND)
 @pytest.mark.parametrize("n", [12, 19])
 def test_lno_step_and_rollout_shapes(nd, n):
@@ -42,6 +43,7 @@ def test_lno_alias():
     assert LocalNeuralOperator is LNO
 
 
+@pytest.mark.slow
 def test_lno_defaults_halo_to_receptive_radius():
     lno = _small(1, depth=2, kernel_size=5)
     r = cno_receptive_radius(depth=2, n_res_blocks=1, kernel_size=5)
@@ -53,6 +55,7 @@ def test_lno_defaults_halo_to_receptive_radius():
 # ---- one step = crop(core(pad(u))) ---------------------------------------------
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("boundary", ["periodic", "reflect", "zero"])
 def test_lno_step_is_core_on_padded_then_cropped_field(boundary):
     lno = _small(1, boundary=boundary)
@@ -64,6 +67,7 @@ def test_lno_step_is_core_on_padded_then_cropped_field(boundary):
     assert jnp.array_equal(lno.step(u), ref)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("n", [30, 31])
 def test_lno_padded_extent_is_a_multiple_of_two_to_the_depth(n):
     lno = _small(2, depth=2)
@@ -106,6 +110,7 @@ def test_lno_identity_core_rollout_is_constant():
     assert jnp.array_equal(lno.rollout(u, 3), jnp.stack([u] * 3))
 
 
+@pytest.mark.slow
 def test_lno_periodic_step_is_shift_equivariant():
     # The CNO core zero-pads its stencils and resamples with global Fourier
     # filters over the *padded* grid, so equivariance on the torus is
@@ -127,6 +132,7 @@ def test_lno_periodic_step_is_shift_equivariant():
     assert no_halo > 5 * with_halo
 
 
+@pytest.mark.slow
 def test_lno_runs_the_same_core_on_two_domain_sizes():
     lno = _small(2)
     for n in (16, 27):
@@ -135,6 +141,7 @@ def test_lno_runs_the_same_core_on_two_domain_sizes():
         assert bool(jnp.all(jnp.isfinite(traj)))
 
 
+@pytest.mark.slow
 def test_lno_from_core_wraps_a_shallow_unet():
     unet = UNet.init(
         8, key=KEY, channels=1, num_spatial_dims=1, dim_mults=(1, 2), groups=4
@@ -191,6 +198,7 @@ _RF_CONFIGS = [
 ]
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(("depth", "n_res", "k"), _RF_CONFIGS)
 @pytest.mark.parametrize("seed", [0, 1])
 def test_cno_receptive_radius_matches_impulse_response(depth, n_res, k, seed):

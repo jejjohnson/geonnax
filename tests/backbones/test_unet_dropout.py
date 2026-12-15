@@ -26,6 +26,7 @@ def _grads_finite(model, *args, **kwargs):
 # ---- backward compatibility -------------------------------------------------
 
 
+@pytest.mark.slow
 def test_no_dropout_callable_without_key():
     net = UNet.init(8, key=KEY, channels=3, out_channels=1, dim_mults=(1, 2))
     assert net(jnp.ones((3, 16, 16))).shape == (1, 16, 16)
@@ -33,6 +34,7 @@ def test_no_dropout_callable_without_key():
     assert net(jnp.ones((3, 16, 16)), key=KEY).shape == (1, 16, 16)
 
 
+@pytest.mark.slow
 def test_no_dropout_is_deterministic():
     net = UNet.init(8, key=KEY, channels=2, dim_mults=(1, 2))
     x = jnp.ones((2, 16, 16))
@@ -42,12 +44,14 @@ def test_no_dropout_is_deterministic():
 # ---- dropout enabled --------------------------------------------------------
 
 
+@pytest.mark.slow
 def test_dropout_requires_key():
     net = UNet.init(8, key=KEY, channels=2, dim_mults=(1, 2), dropout=0.3)
     with pytest.raises(RuntimeError):
         net(jnp.ones((2, 16, 16)))  # active dropout without a key
 
 
+@pytest.mark.slow
 def test_dropout_is_stochastic_but_key_reproducible():
     net = UNet.init(
         8, key=KEY, channels=2, out_channels=1, dim_mults=(1, 2), dropout=0.3
@@ -58,6 +62,7 @@ def test_dropout_is_stochastic_but_key_reproducible():
     assert jnp.allclose(net(x, key=jr.PRNGKey(1)), ya)  # same key reproduces
 
 
+@pytest.mark.slow
 def test_inference_mode_disables_dropout_without_key():
     net = UNet.init(8, key=KEY, channels=2, dim_mults=(1, 2), dropout=0.3)
     net_eval = eqx.nn.inference_mode(net)
@@ -65,6 +70,7 @@ def test_inference_mode_disables_dropout_without_key():
     assert jnp.allclose(net_eval(x), net_eval(x))  # deterministic, no key needed
 
 
+@pytest.mark.slow
 def test_mc_dropout_ensemble_has_spread():
     net = UNet.init(
         8, key=KEY, channels=2, out_channels=1, dim_mults=(1, 2), dropout=0.3
@@ -75,6 +81,7 @@ def test_mc_dropout_ensemble_has_spread():
     assert float(ensemble.std(axis=0).mean()) > 1e-4
 
 
+@pytest.mark.slow
 def test_dropout_grad_and_jit():
     net = UNet.init(8, key=KEY, channels=2, dim_mults=(1, 2), dropout=0.2)
     x = jnp.ones((2, 16, 16))
@@ -82,6 +89,7 @@ def test_dropout_grad_and_jit():
     assert eqx.filter_jit(net)(x, key=KEY).shape == (2, 16, 16)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("block_type", ["resnet", "convnext"])
 def test_dropout_with_block_types_and_nesting(block_type):
     net = UNet.init(
@@ -99,6 +107,7 @@ def test_dropout_with_block_types_and_nesting(block_type):
 # ---- block-level ------------------------------------------------------------
 
 
+@pytest.mark.slow
 def test_nested_residual_unet_dropout():
     block = NestedResidualUNet.init(
         8, depth=2, num_spatial_dims=2, key=KEY, dropout=0.2

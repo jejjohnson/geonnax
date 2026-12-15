@@ -70,6 +70,7 @@ def test_worked_example_runs_and_its_claims_hold():
     assert float(ns["var_far"]) > 5 * float(ns["var_near"])
 
 
+@pytest.mark.docs
 @pytest.mark.parametrize("path", [SKILL, AGENT], ids=lambda p: p.name)
 def test_named_api_is_current(path: Path):
     stale = []

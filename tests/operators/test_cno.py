@@ -75,12 +75,14 @@ def test_cno_block_down_rejects_odd_grid():
 # ---- the operator -------------------------------------------------------------
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("nd", ND)
 def test_cno_shapes(nd):
     op = _small(nd)
     assert op(jnp.ones((2, *_grid(nd, 16)))).shape == (3, *_grid(nd, 16))
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("nd", ND)
 def test_cno_resolution_resamples_to_computational_grid(nd):
     op = _small(nd, resolution=8)
@@ -90,6 +92,7 @@ def test_cno_resolution_resamples_to_computational_grid(nd):
     assert op(jnp.ones((2, *_grid(nd, 6)))).shape == (3, *_grid(nd, 6))
 
 
+@pytest.mark.slow
 def test_cno_issue_example_and_alias():
     assert ConvolutionalNeuralOperator is CNO
     op = CNO.init(3, 1, 2, key=KEY, hidden_channels=8)  # depth 3
@@ -98,6 +101,7 @@ def test_cno_issue_example_and_alias():
     assert op.kernel_size == 3
 
 
+@pytest.mark.slow
 def test_cno_widths_and_structure():
     op = CNO.init(1, 1, 1, key=KEY, hidden_channels=4, depth=3, n_res_blocks=2)
     assert len(op.down_blocks) == len(op.up_blocks) == len(op.inv_blocks) == 3
@@ -110,12 +114,14 @@ def test_cno_widths_and_structure():
     assert op.proj_block.conv.conv.in_channels == 8
 
 
+@pytest.mark.slow
 def test_cno_zero_res_blocks():
     op = _small(1, n_res_blocks=0)
     assert op.res_blocks == [[], [], []]
     assert op(jnp.ones((2, 16))).shape == (3, 16)
 
 
+@pytest.mark.slow
 def test_cno_gelu_and_up_configurable():
     op = _small(1, activation=jax.nn.gelu, activation_up=3)
     assert op.lift.activation.activation is jax.nn.gelu
@@ -129,6 +135,7 @@ def test_cno_default_activation_is_leaky_relu_up2():
     assert op.lift.activation.up == 2
 
 
+@pytest.mark.slow
 def test_cno_weight_standardize():
     op = _small(2, weight_standardize=True)
     assert op.lift.conv.standardize
@@ -179,6 +186,7 @@ def test_cno_block_validation():
         CNOResBlock.init(2, 1, key=KEY, kernel_size=4)
 
 
+@pytest.mark.slow
 def test_cno_call_validation():
     op = _small(2)
     with pytest.raises(ValueError, match="spatial axes"):

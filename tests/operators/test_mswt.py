@@ -52,6 +52,7 @@ def test_wavelet_down_up_shapes(nd, shape):
 # ---- MSWT model -------------------------------------------------------------
 
 
+@pytest.mark.slow
 def test_mswt_forward_changes_channels():
     op = MSWT.init(3, 1, 2, key=KEY, hidden_channels=16, depth=2, n_blocks=1)
     assert op(jnp.ones((3, 32, 32))).shape == (1, 32, 32)
@@ -66,6 +67,7 @@ def test_mswt_wavelets(wavelet):
     assert op(jnp.ones((2, 32, 32))).shape == (2, 32, 32)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("nd", [1, 2, pytest.param(3, marks=pytest.mark.slow)])
 def test_mswt_dimension_flexible(nd):
     op = MSWT.init(2, 3, nd, key=KEY, hidden_channels=8, depth=1, n_blocks=1)
@@ -73,16 +75,19 @@ def test_mswt_dimension_flexible(nd):
     assert op(x).shape == (3, *([16] * nd))
 
 
+@pytest.mark.slow
 def test_mswt_windowed():
     op = MSWT.init(3, 1, 2, key=KEY, hidden_channels=16, depth=1, window=4)
     assert op(jnp.ones((3, 32, 32))).shape == (1, 32, 32)
 
 
+@pytest.mark.slow
 def test_mswt_patch_size():
     op = MSWT.init(3, 1, 2, key=KEY, hidden_channels=16, depth=1, patch_size=2)
     assert op(jnp.ones((3, 32, 32))).shape == (1, 32, 32)
 
 
+@pytest.mark.slow
 def test_mswt_depth_zero_is_flat():
     op = MSWT.init(2, 2, 2, key=KEY, hidden_channels=16, depth=0, n_blocks=2)
     assert op(jnp.ones((2, 16, 16))).shape == (2, 16, 16)

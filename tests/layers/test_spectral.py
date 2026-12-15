@@ -128,6 +128,7 @@ _SLOW_FACS = [
 ]
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("fac", _SLOW_FACS)
 def test_spectral_conv_from_points_matches_call(fac):
     # On the grid nodes with w = 1/S the quadrature is the DFT itself, so the
@@ -144,6 +145,7 @@ def test_spectral_conv_from_points_matches_call(fac):
     assert jnp.allclose(y, sc(x), atol=1e-5)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("fac", _SLOW_FACS)
 def test_spectral_conv_to_points_matches_call(fac):
     grid = (16, 12)
@@ -156,6 +158,7 @@ def test_spectral_conv_to_points_matches_call(fac):
     assert jnp.allclose(y, einx.id("c a... -> c (a...)", sc(x)), atol=1e-5)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("nd", [1, 2, pytest.param(3, marks=pytest.mark.slow)])
 def test_spectral_conv_points_dimension_flexible(nd):
     grid = (10,) * nd
@@ -393,6 +396,7 @@ def test_sfno_shapes_vmap_jit_grad():
     assert _grads_finite(m, x)
 
 
+@pytest.mark.slow
 def test_sfno_transform_matrices_are_frozen():
     m = SFNO.init(2, 1, key=KEY, n_lat=12, n_lon=24, l_max=8, hidden_channels=8)
     x = jnp.ones((2, 12, 24))
@@ -426,6 +430,7 @@ def test_public_exports_present():
     assert hasattr(geonnax, "operators")
 
 
+@pytest.mark.slow
 def test_fno_curvilinear_grid_with_coordinate_channels():
     """Case A: plain FNO on a 30x20 curvilinear grid with (x, y) channels."""
     from functax.geometry import local_tangent_plane

@@ -106,14 +106,22 @@ lines-after-imports = 2
 python-version = "3.12"
 
 [tool.pytest.ini_options]
+xfail_strict = true
 testpaths = ["tests"]
 # tests/<group>/ import the shared helpers (_point_invariance, …) from tests/.
 pythonpath = ["tests"]
-addopts = "-ra --strict-markers --cov=src/geonnax --cov-report=term-missing --cov-report=xml:coverage.xml"
+addopts = "-ra --strict-markers"
 markers = [
-    "slow: marks tests as slow — heavyweight model compilation or broad parametrized sweeps (deselect with '-m \"not slow\"')",
-    "integration: marks end-to-end tests — full model build → jit/vmap/grad smoke checks (deselect with '-m \"not integration\"')",
+    "docs: reads a README, a docs page, a notebook or a skill card",
+    "slow: correct but over the 5 s unit budget; runs after the merge",
+    "integration: an end-to-end workflow, or several stack libraries together; runs after the merge",
+    "validation: compares with a reference outside the repository; runs weekly",
 ]
+
+# What this repository's CI does differently from the rest of the stack; the
+# options are listed in .github/scripts/ci.py.
+[tool.geostack.ci]
+pytest = ["-n", "auto"]
 
 [tool.coverage.run]
 source = ["src/geonnax"]

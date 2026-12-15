@@ -10,7 +10,7 @@
 # QUICK START:
 #   make help          # Show all available commands
 #   make install       # Install all dependency groups
-#   make test          # Run tests
+#   make test          # Run the unit tier
 #   make lint          # Lint with ruff
 #   make format        # Format with ruff
 #
@@ -61,7 +61,7 @@ check-env-%:
 # ---------------------------------------------------------------------------
 # Phony declarations
 # ---------------------------------------------------------------------------
-.PHONY: help install lint format typecheck test test-fast test-cov doctest \
+.PHONY: help install lint format typecheck test test-docs test-extended test-all test-cov doctest \
         precommit build clean version docs docs-check docs-api docs-serve \
         gh-labels gh-sub gh-block gh-show capabilities
 
@@ -128,20 +128,28 @@ typecheck: ## 🔬 Type-check with ty
 ##@ Testing
 # ===========================================================================
 
-test: ## 🧪 Run all tests in parallel (incl. slow + integration, no coverage)
-	@printf "$(YELLOW)>>> Running tests (no coverage)...$(RESET)\n"
-	uv run pytest -n auto -o addopts=
-	@printf "$(GREEN)>>> ✅ Tests passed!$(RESET)\n"
+test: ## 🧪 Run the unit tier: unmarked tests, no coverage
+	@printf "$(YELLOW)>>> Running the unit tests...$(RESET)\n"
+	uv run --script .github/scripts/ci.py run unit
+	@printf "$(GREEN)>>> ✅ Passed!$(RESET)\n"
 
-test-fast: ## 🏃 Run fast tests only (skip slow + integration — mirrors CI)
-	@printf "$(YELLOW)>>> Running fast tests (no slow, no integration)...$(RESET)\n"
-	uv run pytest -m "not slow and not integration" -n auto -o addopts=
-	@printf "$(GREEN)>>> ✅ Fast tests passed!$(RESET)\n"
+test-docs: ## 📚 Run the tests that read a README, a page or a notebook
+	@printf "$(YELLOW)>>> Running the docs tests...$(RESET)\n"
+	uv run --script .github/scripts/ci.py run docs
+	@printf "$(GREEN)>>> ✅ Passed!$(RESET)\n"
 
-test-cov: ## 📊 Run tests with coverage report
-	@printf "$(YELLOW)>>> Running tests with coverage...$(RESET)\n"
-	uv run pytest -v
-	@printf "$(GREEN)>>> ✅ Coverage report generated!$(RESET)\n"
+test-extended: ## 🐢 Run the slow and integration tests (CI runs them after the merge)
+	@printf "$(YELLOW)>>> Running the extended tests...$(RESET)\n"
+	uv run --script .github/scripts/ci.py run extended
+	@printf "$(GREEN)>>> ✅ Passed!$(RESET)\n"
+
+test-all: ## 🧪 Run every tier, validation included
+	@printf "$(YELLOW)>>> Running every test...$(RESET)\n"
+	uv run --script .github/scripts/ci.py run all
+	@printf "$(GREEN)>>> ✅ Passed!$(RESET)\n"
+
+test-cov: ## 📊 Run every test with a coverage report
+	uv run pytest --cov --cov-report=term-missing
 
 doctest: ## 📖 Run the docstring examples as doctests
 	@printf "$(YELLOW)>>> Running docstring doctests...$(RESET)\n"

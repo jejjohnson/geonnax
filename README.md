@@ -114,7 +114,7 @@ Head: one day of track observations, a GP head's mean map, and its spread, low a
 git clone https://github.com/jejjohnson/geonnax.git
 cd geonnax
 make install      # all dependency groups + pre-commit hooks
-make test-fast    # the fast tier, what CI runs
+make test         # the unit tier, what every PR runs
 make lint         # ruff check .  (entire repo)
 make typecheck    # ty check src/geonnax
 make docs-serve   # preview the docs locally

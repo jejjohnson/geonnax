@@ -355,6 +355,7 @@ def _pad(u, x, w, n_max, key):
     )
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("d", [1, 2, pytest.param(3, marks=pytest.mark.slow)])
 def test_geofno_shapes(d):
     model = _geofno(d)
@@ -384,6 +385,7 @@ def test_geofno_exported_from_top_level():
     assert "GeoFNO" in geonnax.operators.__all__
 
 
+@pytest.mark.slow
 def test_geofno_permutation_invariant():
     model = _move_chart(_geofno(2))
     u, x, w = _cloud(2, 80, jr.PRNGKey(1))
@@ -394,6 +396,7 @@ def test_geofno_permutation_invariant():
     assert jnp.allclose(y_perm, y[:, perm], atol=1e-5)
 
 
+@pytest.mark.slow
 def test_geofno_zero_weight_padding_is_bit_identical():
     # Padded points contribute exact zeros to the encoder (#80): for a fixed
     # padded size, the output at the real points is bit-identical whatever the
@@ -412,6 +415,7 @@ def test_geofno_zero_weight_padding_is_bit_identical():
     assert jnp.allclose(model(u_a, x_a, w_a)[:, :60], model(u, x, w), atol=1e-6)
 
 
+@pytest.mark.slow
 def test_geofno_ragged_vmap_matches_unbatched():
     model = _move_chart(_geofno(2))
     clouds = [_cloud(2, n, jr.PRNGKey(n)) for n in (70, 45)]
@@ -424,6 +428,7 @@ def test_geofno_ragged_vmap_matches_unbatched():
         assert jnp.allclose(yb[b, :, :n], model(u, x, w), atol=1e-5)
 
 
+@pytest.mark.slow
 def test_geofno_identity_two_layers_is_hand_composed():
     # deformation="identity", n_layers=2, no positional bias: the model is
     # lifting -> from_points -> σ -> to_points -> projection.
@@ -437,6 +442,7 @@ def test_geofno_identity_two_layers_is_hand_composed():
     assert jnp.allclose(model(u, x, w, x_out=x_out), ref, atol=1e-6)
 
 
+@pytest.mark.slow
 def test_geofno_jacobian_weights_at_init_are_normalised_weights():
     # At init det∇φ is the constant prod(scale), so the Jacobian weights are
     # w / Σw: with Σw = 1 the output is unchanged (up to rounding).
@@ -449,6 +455,7 @@ def test_geofno_jacobian_weights_at_init_are_normalised_weights():
     assert jnp.allclose(jac(u_pad, x_pad, w_pad)[:, :60], jac(u, x, w), atol=1e-6)
 
 
+@pytest.mark.slow
 def test_geofno_code_conditioning():
     model = _geofno(2, code_dim=4)
     u, x, w = _cloud(2, 40, jr.PRNGKey(1))
@@ -495,6 +502,7 @@ def _refinement_setup():
     return model, q, reference
 
 
+@pytest.mark.slow
 def test_geofno_point_refinement_converges():
     # Jittered stratified clouds at N = 2025 / 8100, query output at 200 fixed
     # points against the dense-grid reference. Stratified quadrature converges
@@ -513,6 +521,7 @@ def test_geofno_point_refinement_converges():
     )
 
 
+@pytest.mark.slow
 def test_geofno_point_refinement_unweighted_fails():
     # Negative control: without the weights (w = 1, the reference Geo-FNO's
     # unweighted sum) the encoder output grows ~N (rel. error ~240 / ~910).
