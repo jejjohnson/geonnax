@@ -87,6 +87,7 @@ def test_mswt_patch_size():
     assert op(jnp.ones((3, 32, 32))).shape == (1, 32, 32)
 
 
+@pytest.mark.slow
 def test_mswt_depth_zero_is_flat():
     op = MSWT.init(2, 2, 2, key=KEY, hidden_channels=16, depth=0, n_blocks=2)
     assert op(jnp.ones((2, 16, 16))).shape == (2, 16, 16)

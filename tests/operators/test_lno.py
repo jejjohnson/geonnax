@@ -55,6 +55,7 @@ def test_lno_defaults_halo_to_receptive_radius():
 # ---- one step = crop(core(pad(u))) ---------------------------------------------
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("boundary", ["periodic", "reflect", "zero"])
 def test_lno_step_is_core_on_padded_then_cropped_field(boundary):
     lno = _small(1, boundary=boundary)

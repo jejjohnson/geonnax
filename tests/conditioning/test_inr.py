@@ -85,6 +85,7 @@ def test_conditioned_inr_affine_readout_scale_depends_on_the_context():
     assert not jnp.allclose(field(x, jnp.zeros(4)), field(x, jnp.ones(4)), atol=1e-3)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("cond_dim", [4, 16, 64])
 def test_hyper_siren_generated_layers_start_at_siren_variance(cond_dim: int):
     """Each generated layer's weight std is `init_scale` times its SIREN layer's.

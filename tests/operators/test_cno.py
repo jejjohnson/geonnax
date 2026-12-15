@@ -101,6 +101,7 @@ def test_cno_issue_example_and_alias():
     assert op.kernel_size == 3
 
 
+@pytest.mark.slow
 def test_cno_widths_and_structure():
     op = CNO.init(1, 1, 1, key=KEY, hidden_channels=4, depth=3, n_res_blocks=2)
     assert len(op.down_blocks) == len(op.up_blocks) == len(op.inv_blocks) == 3

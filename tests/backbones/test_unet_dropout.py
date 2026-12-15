@@ -26,6 +26,7 @@ def _grads_finite(model, *args, **kwargs):
 # ---- backward compatibility -------------------------------------------------
 
 
+@pytest.mark.slow
 def test_no_dropout_callable_without_key():
     net = UNet.init(8, key=KEY, channels=3, out_channels=1, dim_mults=(1, 2))
     assert net(jnp.ones((3, 16, 16))).shape == (1, 16, 16)
@@ -84,6 +85,7 @@ def test_dropout_grad_and_jit():
     assert eqx.filter_jit(net)(x, key=KEY).shape == (2, 16, 16)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("block_type", ["resnet", "convnext"])
 def test_dropout_with_block_types_and_nesting(block_type):
     net = UNet.init(

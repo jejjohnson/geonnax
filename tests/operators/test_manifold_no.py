@@ -73,6 +73,7 @@ def test_mesh_shapes_and_structure():
     assert op.transform is t
 
 
+@pytest.mark.slow
 def test_slepian_shapes():
     t = _slepian_transform()
     op = ManifoldNO.init(2, 1, t, key=KEY, hidden_channels=8, n_layers=2)

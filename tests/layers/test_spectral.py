@@ -145,6 +145,7 @@ def test_spectral_conv_from_points_matches_call(fac):
     assert jnp.allclose(y, sc(x), atol=1e-5)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("fac", _SLOW_FACS)
 def test_spectral_conv_to_points_matches_call(fac):
     grid = (16, 12)

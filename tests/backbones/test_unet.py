@@ -158,6 +158,7 @@ def test_unet_dimension_flexible(nd):
     assert model(x).shape == x.shape
 
 
+@pytest.mark.slow
 def test_unet_single_stage():
     # len(dim_mults) == 1 exercises the minimum key allocation.
     model = UNet.init(8, key=KEY, channels=2, dim_mults=(1,))
