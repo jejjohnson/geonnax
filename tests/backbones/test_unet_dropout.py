@@ -107,6 +107,7 @@ def test_dropout_with_block_types_and_nesting(block_type):
 # ---- block-level ------------------------------------------------------------
 
 
+@pytest.mark.slow
 def test_nested_residual_unet_dropout():
     block = NestedResidualUNet.init(
         8, depth=2, num_spatial_dims=2, key=KEY, dropout=0.2

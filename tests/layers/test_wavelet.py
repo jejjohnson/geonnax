@@ -146,6 +146,7 @@ def test_wno_dimension_flexible(nd):
     assert m(x).shape == (3,) + (16,) * nd
 
 
+@pytest.mark.slow
 def test_wno_block_shape():
     blk = WNOBlock.init(8, 2, key=KEY, wavelet="db4", level=2)
     assert blk(jnp.ones((8, 32, 32))).shape == (8, 32, 32)
