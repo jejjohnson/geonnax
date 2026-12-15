@@ -31,8 +31,12 @@ A few patterns hold across the whole package:
     import geonnax
 
     model = geonnax.FNO.init(
-        in_channels=3, out_channels=1, n_modes=(16, 16),
-        hidden_channels=32, n_layers=4, key=jr.PRNGKey(0),
+        in_channels=3,
+        out_channels=1,
+        n_modes=(16, 16),
+        hidden_channels=32,
+        n_layers=4,
+        key=jr.PRNGKey(0),
     )
     ```
 

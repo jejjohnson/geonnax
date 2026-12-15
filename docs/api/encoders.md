@@ -26,9 +26,7 @@ from geonnax import GeoContextEncoder
 encoder = GeoContextEncoder(latlon_encoding="spherical", time_encoding="cyclic")
 
 context = jax.vmap(
-    lambda lat, lon, doy, extra: encoder(
-        lat=lat, lon=lon, day_of_year=doy, extra=extra
-    )
+    lambda lat, lon, doy, extra: encoder(lat=lat, lon=lon, day_of_year=doy, extra=extra)
 )(lat, lon, day_of_year, {"wind_u": wind_u, "sigma": sigma})
 
 context.shape[-1] == encoder.output_dim(extra_dim=2)

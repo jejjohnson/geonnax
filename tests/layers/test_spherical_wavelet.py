@@ -3,11 +3,11 @@ functax (jejjohnson/geonnax#158), which tests the windows and the round trip;
 these check that the conv composes with it and that its windows stay frozen.
 """
 
-import pytest
 import equinox as eqx
 import jax
 import jax.numpy as jnp
 import jax.random as jr
+import pytest
 from functax.transform import SphericalHarmonicTransform, SphericalWaveletTransform
 
 import geonnax

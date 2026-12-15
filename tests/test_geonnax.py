@@ -1,10 +1,10 @@
 """Smoke + forward-equality tests for the geonnax public surface."""
 
-import pytest
 import functax.basis.features
 import jax
 import jax.numpy as jnp
 import jax.random as jr
+import pytest
 from gauss_flows_maps.conditioning import AffineModulation, ConcatConditioner
 
 import geonnax

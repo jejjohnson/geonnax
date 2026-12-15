@@ -122,7 +122,9 @@ net = geonnax.SIREN.init(
 ssh = lambda n: net(enc(n))[0]  # field on the unit sphere
 
 lonlat = jnp.array([[3.0, 40.0], [5.5, 38.2]])
-grad_en = jax.vmap(diffops.surface_grad_enu(ssh, unit="degrees"))(lonlat)  # (2, 2): east, north
+grad_en = jax.vmap(diffops.surface_grad_enu(ssh, unit="degrees"))(
+    lonlat
+)  # (2, 2): east, north
 ```
 
 The old `geonnax.diffops` module was removed in jejjohnson/geonnax#177; `grad` and `jacobian` are `functax.diffops.gradient` and `jacobian_field` in functax.
