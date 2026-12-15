@@ -26,7 +26,7 @@ geonnax keeps the conditioned networks (`ConditionedINR`, `HyperSIREN`, `Generat
 
 - Add it to `__all__` in `src/geonnax/conditioning.py` and to the import block and `__all__` of `src/geonnax/__init__.py`.
 - Add a `::: geonnax.conditioning.<Name>` entry to `docs/api/conditioning.md`.
-- `make capabilities`.
+- `uv run poe capabilities`.
 
 ## 4. Tests (`tests/conditioning/test_inr.py`, and the "Tier B: conditioning" section of `tests/test_geonnax.py`)
 

@@ -59,7 +59,7 @@ Read "1. Modules", "3. Numerics and initialisation" and "The public API" in
 - Docs: add `::: geonnax.<module>.<Class>` entries under a new heading of
   `docs/api/operators.md`, `backbones.md` or `fields.md`.
 - Tests: `tests/<module>/test_<name>.py`.
-- `make capabilities`.
+- `uv run poe capabilities`.
 
 ## 4. Tests (`tests/test_<name>.py`)
 

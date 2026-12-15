@@ -34,10 +34,10 @@ The essentials, in case you only read this file:
     no Python control flow on traced values, double-`where` guards at
     singular points; prefer einx for reshapes, transposes and contractions.
 - Docstrings: Google style, MathJax math, no Sphinx / RST markup, and a
-  plural `Examples:` section with `>>>` doctests (`make doctest`).
-- Before committing, from the repo root: `make test`,
+  plural `Examples:` section with `>>>` doctests (`uv run poe doctest`).
+- Before committing, from the repo root: `uv run poe test`,
   `uv run --group lint ruff check .`, `uv run --group lint ruff format --check .`,
-  `make typecheck`; `make capabilities` after a public API change.
+  `uv run poe typecheck`; `uv run poe capabilities` after a public API change.
 - Behaviour: don't nitpick what ruff or ty catch; propose a test with every
   fix; never suggest a change without the code for it; keep changes
   surgical.

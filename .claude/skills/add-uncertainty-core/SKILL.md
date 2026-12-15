@@ -65,7 +65,7 @@ half).
   `src/geonnax/__init__.py` and add them to `__all__`.
 - `docs/api/uncertainty.md`: a heading and a `::: geonnax.<name>` block (or
   extend the family's section).
-- `make capabilities`.
+- `uv run poe capabilities`.
 
 ## 4. Tests
 

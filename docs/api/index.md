@@ -44,5 +44,5 @@ A few patterns hold across the whole package:
   operators but are standalone — compose them into your own models.
 
 Every public class and function carries a runnable `Examples:` block in its docstring.
-The snippets are real doctests — run `make doctest` (or
+The snippets are real doctests — run `uv run poe doctest` (or
 `pytest --doctest-modules src/geonnax`) to execute them all.

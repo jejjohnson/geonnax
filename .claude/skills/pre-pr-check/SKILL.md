@@ -13,12 +13,12 @@ honestly: what ran, what passed, what was skipped and why.
 ```bash
 uv run --group lint ruff check .          # entire repo: src/, tests/, scripts/, notebook cells
 uv run --group lint ruff format --check .
-make typecheck                            # ty check src/geonnax (what CI runs)
-make test                                 # the unit tier, as every PR runs it
+uv run poe typecheck                            # ty check src/geonnax (what CI runs)
+uv run poe test                                 # the unit tier, as every PR runs it
 ```
 
-CI runs the unit tier on every PR (`make test` is the same selection);
-the slow and integration tiers (`make test-extended`) run after the merge. On a machine short of memory, lower
+CI runs the unit tier on every PR (`uv run poe test` is the same selection);
+the slow and integration tiers (`uv run poe test-extended`) run after the merge. On a machine short of memory, lower
 the worker count (`-n 2`): JAX compilation in each xdist worker takes
 gigabytes.
 
@@ -32,7 +32,7 @@ uv run pytest -o addopts= -n 2 -m "slow or integration" tests/test_<area>.py
 uv run pytest -o addopts= --doctest-modules src/geonnax/<module>.py   # or the package dir
 ```
 
-`make test-all` runs every tier of the whole suite; `make doctest` every
+`uv run poe test-all` runs every tier of the whole suite; `uv run poe doctest` every
 docstring example. A layer or operator change runs `tests/backbones/test_unet.py`,
 `tests/layers/test_spectral.py` and the wavelet tests; an
 uncertainty core `tests/test_geonnax.py`, `tests/uncertainty/test_heads.py`,
@@ -42,7 +42,7 @@ uncertainty core `tests/test_geonnax.py`, `tests/uncertainty/test_heads.py`,
 ## When the public API changed
 
 ```bash
-make capabilities
+uv run poe capabilities
 uv run pytest -o addopts= tests/test_capabilities.py tests/test_geonnax.py
 ```
 
@@ -62,7 +62,7 @@ discussion, and never numpyro (`test_no_numpyro_import_in_package`).
 - `uv run pytest -o addopts= tests/test_docstrings.py tests/test_docstrings_render.py`
   (no RST markup; plural `Examples:` with a `>>>` or fenced body) and the
   doctests of the modules you touched.
-- `make docs` (mystmd needs `npm install -g mystmd`): both halves must build
+- `uv run poe docs` (mystmd needs `npm install -g mystmd`): both halves must build
   and the assembled site must be link-clean. `docs.yml` runs the same build on
   the pull request, and `pages.yml` deploys from `main`.
 
