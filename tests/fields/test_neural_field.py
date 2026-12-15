@@ -87,6 +87,7 @@ def test_shapes(config, out_features):
     assert jax.vmap(m)(jnp.ones((5, 3))).shape == (5, out_features)
 
 
+@pytest.mark.slow
 def test_matches_bayesnf_reference_forward():
     m = _randomize(
         NeuralFieldMLP.init((30.0, 2.0, 1.5), width=16, depth=3, key=KEY, **FULL),

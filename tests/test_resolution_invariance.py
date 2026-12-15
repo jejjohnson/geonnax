@@ -69,12 +69,14 @@ def test_spectral_resize_downsample_shape():
 # ---- operators that must be invariant ----------------------------------------
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("seed", [0, 1])
 def test_fno_resolution_invariant(seed):
     fno = FNO.init(1, 1, (6, 6), key=KEY, hidden_channels=16, n_layers=2)
     assert resolution_gap(fno, _x(seed), UP, DOWN) < FNO_TOL
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("resolution", [32, 64])
 def test_cno_resolution_invariant(resolution):
     # CNO's continuous operator is "resize onto the computational grid, run,

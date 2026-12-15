@@ -14,12 +14,11 @@ honestly: what ran, what passed, what was skipped and why.
 uv run --group lint ruff check .          # entire repo: src/, tests/, scripts/, notebook cells
 uv run --group lint ruff format --check .
 make typecheck                            # ty check src/geonnax (what CI runs)
-make test-fast                            # -m "not slow and not integration" -n auto, as CI
+make test                                 # the unit tier, as every PR runs it
 ```
 
-CI runs the fast tier with coverage on Python 3.12 and 3.13
-(`uv run pytest -m "not slow and not integration" -n auto`); `make test-fast`
-is the same selection without coverage. On a machine short of memory, lower
+CI runs the unit tier on every PR (`make test` is the same selection);
+the slow and integration tiers (`make test-extended`) run after the merge. On a machine short of memory, lower
 the worker count (`-n 2`): JAX compilation in each xdist worker takes
 gigabytes.
 
@@ -33,7 +32,7 @@ uv run pytest -o addopts= -n 2 -m "slow or integration" tests/test_<area>.py
 uv run pytest -o addopts= --doctest-modules src/geonnax/<module>.py   # or the package dir
 ```
 
-`make test` runs every tier of the whole suite; `make doctest` every
+`make test-all` runs every tier of the whole suite; `make doctest` every
 docstring example. A layer or operator change runs `tests/backbones/test_unet.py`,
 `tests/layers/test_spectral.py` and the wavelet tests; an
 uncertainty core `tests/test_geonnax.py`, `tests/uncertainty/test_heads.py`,

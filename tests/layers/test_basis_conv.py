@@ -82,6 +82,7 @@ def test_from_matrix_validation(phi_shape, w_shape, out_shape, match):
 # --- from_slepian -----------------------------------------------------------
 
 
+@pytest.mark.slow
 def test_from_slepian_plain_analysis_round_trip_in_cap():
     points, weights, cap, basis = _cap_setup()
     assert basis.num_modes == 9  # Shannon number of the 60° cap at l_max = 5
@@ -103,6 +104,7 @@ def test_from_slepian_plain_analysis_round_trip_in_cap():
     assert bool(jnp.all(lam <= 1 + 1e-5))
 
 
+@pytest.mark.slow
 def test_from_slepian_output_anywhere():
     points, weights, cap, basis = _cap_setup()
     t = BasisTransform.from_slepian(
@@ -182,6 +184,7 @@ def test_conv_identity_weights_is_projector():
     assert jnp.allclose(conv(in_span, t), in_span, atol=1e-5)
 
 
+@pytest.mark.slow
 def test_conv_matches_sfno_with_degree_tied_weights():
     n_lat, n_lon, l_max = 10, 20, 6
     sht = SphericalHarmonicTransform.init(n_lat, n_lon, l_max)

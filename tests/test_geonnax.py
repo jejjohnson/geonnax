@@ -1,5 +1,6 @@
 """Smoke + forward-equality tests for the geonnax public surface."""
 
+import pytest
 import functax.basis.features
 import jax
 import jax.numpy as jnp
@@ -63,6 +64,7 @@ def test_cyclic_encoder_module():
     assert jnp.allclose(out[:, 0], jnp.array([1.0, -1.0]), atol=1e-5)
 
 
+@pytest.mark.slow
 def test_spherical_harmonic_encoder_cartesian():
     enc = geonnax.SphericalHarmonicEncoder(l_max=3)
     xyz = jnp.array([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]])
@@ -138,6 +140,7 @@ def test_rff_forward_helper_matches_orf():
 # ---- Tier A: Slepian --------------------------------------------------------
 
 
+@pytest.mark.slow
 def test_slepian_encoder_from_cap_runs():
     enc = geonnax.SlepianEncoder.from_cap(
         l_max=3,
@@ -150,6 +153,7 @@ def test_slepian_encoder_from_cap_runs():
     assert out.shape == (2, enc.num_features)
 
 
+@pytest.mark.slow
 def test_hybrid_spherical_slepian_concatenates():
     enc = geonnax.HybridSphericalSlepianEncoder.from_cap(
         sh_l_max=1,
@@ -510,6 +514,7 @@ def test_conditioned_inr_input_mode_with_siren():
     assert out.shape == (1,)
 
 
+@pytest.mark.slow
 def test_hyper_siren_forward():
     import equinox as eqx
 

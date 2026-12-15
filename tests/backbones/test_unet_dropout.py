@@ -65,6 +65,7 @@ def test_inference_mode_disables_dropout_without_key():
     assert jnp.allclose(net_eval(x), net_eval(x))  # deterministic, no key needed
 
 
+@pytest.mark.slow
 def test_mc_dropout_ensemble_has_spread():
     net = UNet.init(
         8, key=KEY, channels=2, out_channels=1, dim_mults=(1, 2), dropout=0.3
@@ -75,6 +76,7 @@ def test_mc_dropout_ensemble_has_spread():
     assert float(ensemble.std(axis=0).mean()) > 1e-4
 
 
+@pytest.mark.slow
 def test_dropout_grad_and_jit():
     net = UNet.init(8, key=KEY, channels=2, dim_mults=(1, 2), dropout=0.2)
     x = jnp.ones((2, 16, 16))

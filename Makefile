@@ -10,7 +10,7 @@
 # QUICK START:
 #   make help          # Show all available commands
 #   make install       # Install all dependency groups
-#   make test          # Run tests
+#   make test          # Run the unit tier
 #   make lint          # Lint with ruff
 #   make format        # Format with ruff
 #

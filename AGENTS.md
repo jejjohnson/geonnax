@@ -281,9 +281,10 @@ Always run Python tools through `uv run` (never the system Python); `git`,
 
 ```bash
 make install              # uv sync --all-groups + pre-commit hooks
-make test-fast            # fast tier, what CI runs (no coverage): -m "not slow and not integration" -n auto
-make test                 # every tier, in parallel, no coverage
-make test-cov             # every tier with the coverage report (uv run pytest -v)
+make test                 # the unit tier: unmarked tests, no coverage (what every PR runs)
+make test-docs            # the docs tier: tests that read a README, a page or a notebook
+make test-extended        # the slow and integration tiers (CI runs them after the merge)
+make test-all             # every tier
 make doctest              # every docstring example (pytest --doctest-modules src/geonnax)
 make lint                 # ruff check .   (entire repo, notebooks included)
 make format               # ruff format . && ruff check --fix .
@@ -294,32 +295,26 @@ make docs-serve           # build, then serve it at http://127.0.0.1:8000
 make precommit            # pre-commit run --all-files
 ```
 
-Run one test with
-`uv run pytest tests/layers/test_spectral.py::test_spectral_conv_shapes -v -o addopts=`
-(`addopts` turns coverage on; `-o addopts=` drops it for a partial run).
-Without `-m`, pytest selects every tier, slow and integration included.
+Run one test with `uv run pytest tests/layers/test_spectral.py::test_spectral_conv_shapes -v`; a plain `pytest` selects every tier and measures no coverage.
 
 ### Test tiers
 
-The markers are registered in `pyproject.toml` (`--strict-markers`):
+The tiers, their names and the workflows are the same in every repository of the stack; the rules are in geostack's [testing strategy](https://github.com/jejjohnson/geostack/blob/main/docs/design/testing_strategy.md).
 
-- **Unmarked (fast):** unit tests, shapes, validation errors, small
-  forward checks.
-- **`@pytest.mark.slow`:** heavyweight model compilation or broad
-  parametrised sweeps; for a parametrised test mark only the expensive case
-  (`pytest.param(3, marks=pytest.mark.slow)` for the 3-D variant).
-- **`@pytest.mark.integration`:** end-to-end model build → `jit` / `vmap` /
-  `grad` smoke checks.
+- **Unmarked (unit):** offline, deterministic, at most 5 s. The job summary lists every test over that, and CI fails one that takes over 10 s in a file the pull request changes. The margin is for slow runners and for compilation, which the first test to need a function pays for.
+- **`@pytest.mark.docs`:** reads a README, a docs page, a notebook or a skill card. A docs-only pull request runs only these, so CI fails an unmarked test that opens such a file.
+- **`@pytest.mark.slow`:** correct but over 5 s (heavyweight model compilation or broad parametrised sweeps). Make it smaller first. For a parametrised test, mark only the expensive cases (`pytest.param(3, marks=pytest.mark.slow)` for the 3-D variant).
+- **`@pytest.mark.integration`:** end-to-end model build → `jit` / `vmap` / `grad` smoke checks.
+- **`@pytest.mark.validation`:** compares with a reference outside the repository: published numbers, data, another implementation.
 
-CI ("Tests", `ci.yml`) runs `uv run pytest -m "not slow and not integration"
--n auto` on Python 3.12 and 3.13 with coverage (uploaded to Codecov, no
-gate: `fail_under = 0`). **No workflow runs the slow and integration tiers or
-the doctests**, so run them locally for what you touched:
+| Event | Tiers |
+|---|---|
+| Pull request | unit and docs, by what changed |
+| Pull request with the `ci:full` label | slow and integration too |
+| Push to main, or `gh workflow run ci.yml --ref <branch>` | unit, docs, slow, integration |
+| Weekly (`full-tests.yml`) | all, on the lowest and the newest Python |
 
-```bash
-uv run pytest -m "slow or integration" -n auto -o addopts= tests/<module>/test_<file>.py
-make doctest
-```
+Coverage of the unit tier is reported but not gated (`fail_under = 0`). A failure on main files an issue labelled `ci-failure`, and the next run that passes the same tests closes it. `uv run --script .github/scripts/ci.py plan origin/main` shows what a branch would run. What differs from other repositories goes in `[tool.geostack.ci]` in `pyproject.toml`; `ci.yml` and the `ci*.py` scripts are synced from pypackage_template and are never edited here. No workflow runs the doctests, so run `make doctest` for what you touched.
 
 ### Tests that assert on random draws
 
@@ -336,8 +331,8 @@ make doctest
 
 All of these must pass, from the repo root:
 
-1. `make test-fast` (what CI runs), plus the slow / integration tests of what
-   you touched and `make doctest` if you changed a docstring.
+1. `make test` (what every PR runs), plus `make test-extended` for what you
+   touched and `make doctest` if you changed a docstring.
 2. `uv run --group lint ruff check .` — the **entire** repo, which includes
    `tests/`, `scripts/` and the notebook cells. Never lint a subdirectory:
    CI runs `ruff check .`.

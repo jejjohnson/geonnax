@@ -64,6 +64,7 @@ def test_perfect_reconstruction(wavelet, nd, shape, level):
     assert float(jnp.abs(rec - x).max()) < 1e-4
 
 
+@pytest.mark.slow
 def test_perfect_reconstruction_3d():
     x = jr.normal(KEY, (2, 16, 16, 16))
     rec = idwt(dwt(x, "db2", 2, (1, 2, 3)), "db2", (1, 2, 3))
@@ -88,6 +89,7 @@ def test_wavelet_conv_shapes(wavelet):
     assert conv(jnp.ones((4, 32, 32))).shape == (6, 32, 32)
 
 
+@pytest.mark.slow
 def test_wavelet_conv_resolution_flexible():
     conv = geonnax.WaveletConv.init(2, 2, 2, key=KEY, wavelet="db4", level=2)
     assert conv(jnp.ones((2, 32, 32))).shape == (2, 32, 32)

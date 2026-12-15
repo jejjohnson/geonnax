@@ -35,7 +35,7 @@ The essentials, in case you only read this file:
     singular points; prefer einx for reshapes, transposes and contractions.
 - Docstrings: Google style, MathJax math, no Sphinx / RST markup, and a
   plural `Examples:` section with `>>>` doctests (`make doctest`).
-- Before committing, from the repo root: `make test-fast`,
+- Before committing, from the repo root: `make test`,
   `uv run --group lint ruff check .`, `uv run --group lint ruff format --check .`,
   `make typecheck`; `make capabilities` after a public API change.
 - Behaviour: don't nitpick what ruff or ty catch; propose a test with every
