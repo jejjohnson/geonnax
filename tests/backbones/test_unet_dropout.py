@@ -44,12 +44,14 @@ def test_no_dropout_is_deterministic():
 # ---- dropout enabled --------------------------------------------------------
 
 
+@pytest.mark.slow
 def test_dropout_requires_key():
     net = UNet.init(8, key=KEY, channels=2, dim_mults=(1, 2), dropout=0.3)
     with pytest.raises(RuntimeError):
         net(jnp.ones((2, 16, 16)))  # active dropout without a key
 
 
+@pytest.mark.slow
 def test_dropout_is_stochastic_but_key_reproducible():
     net = UNet.init(
         8, key=KEY, channels=2, out_channels=1, dim_mults=(1, 2), dropout=0.3
