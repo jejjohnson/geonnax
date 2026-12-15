@@ -62,6 +62,7 @@ def test_dropout_is_stochastic_but_key_reproducible():
     assert jnp.allclose(net(x, key=jr.PRNGKey(1)), ya)  # same key reproduces
 
 
+@pytest.mark.slow
 def test_inference_mode_disables_dropout_without_key():
     net = UNet.init(8, key=KEY, channels=2, dim_mults=(1, 2), dropout=0.3)
     net_eval = eqx.nn.inference_mode(net)
