@@ -61,7 +61,7 @@ check-env-%:
 # ---------------------------------------------------------------------------
 # Phony declarations
 # ---------------------------------------------------------------------------
-.PHONY: help install lint format typecheck test test-docs test-extended test-all doctest \
+.PHONY: help install lint format typecheck test test-docs test-extended test-all test-cov doctest \
         precommit build clean version docs docs-check docs-api docs-serve \
         gh-labels gh-sub gh-block gh-show capabilities
 
@@ -147,6 +147,9 @@ test-all: ## 🧪 Run every tier, validation included
 	@printf "$(YELLOW)>>> Running every test...$(RESET)\n"
 	uv run --script .github/scripts/ci.py run all
 	@printf "$(GREEN)>>> ✅ Passed!$(RESET)\n"
+
+test-cov: ## 📊 Run every test with a coverage report
+	uv run pytest --cov --cov-report=term-missing
 
 doctest: ## 📖 Run the docstring examples as doctests
 	@printf "$(YELLOW)>>> Running docstring doctests...$(RESET)\n"
