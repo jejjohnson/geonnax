@@ -114,6 +114,7 @@ def test_cno_widths_and_structure():
     assert op.proj_block.conv.conv.in_channels == 8
 
 
+@pytest.mark.slow
 def test_cno_zero_res_blocks():
     op = _small(1, n_res_blocks=0)
     assert op.res_blocks == [[], [], []]

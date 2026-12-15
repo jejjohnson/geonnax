@@ -86,6 +86,7 @@ def test_slepian_shapes():
 # --- validation -------------------------------------------------------------
 
 
+@pytest.mark.slow
 def test_rejects_output_points_differing_from_input_points():
     points, weights = gauss_legendre_grid(12)
     cap = points[:, 2] > 0.5
@@ -118,6 +119,7 @@ def test_rejects_transform_with_other_mode_count():
 # --- mesh refinement --------------------------------------------------------
 
 
+@pytest.mark.slow
 def test_mesh_refinement_agrees_at_shared_vertices():
     """The same weights on icosphere(2) and icosphere(3) agree at shared vertices.
 

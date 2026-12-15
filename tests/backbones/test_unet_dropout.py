@@ -34,6 +34,7 @@ def test_no_dropout_callable_without_key():
     assert net(jnp.ones((3, 16, 16)), key=KEY).shape == (1, 16, 16)
 
 
+@pytest.mark.slow
 def test_no_dropout_is_deterministic():
     net = UNet.init(8, key=KEY, channels=2, dim_mults=(1, 2))
     x = jnp.ones((2, 16, 16))

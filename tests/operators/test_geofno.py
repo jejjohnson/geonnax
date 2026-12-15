@@ -428,6 +428,7 @@ def test_geofno_ragged_vmap_matches_unbatched():
         assert jnp.allclose(yb[b, :, :n], model(u, x, w), atol=1e-5)
 
 
+@pytest.mark.slow
 def test_geofno_identity_two_layers_is_hand_composed():
     # deformation="identity", n_layers=2, no positional bias: the model is
     # lifting -> from_points -> σ -> to_points -> projection.
