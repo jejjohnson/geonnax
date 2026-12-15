@@ -113,11 +113,11 @@ Head: one day of track observations, a GP head's mean map, and its spread, low a
 ```bash
 git clone https://github.com/jejjohnson/geonnax.git
 cd geonnax
-make install      # all dependency groups + pre-commit hooks
-make test         # the unit tier, what every PR runs
-make lint         # ruff check .  (entire repo)
-make typecheck    # ty check src/geonnax
-make docs-serve   # preview the docs locally
+uv run poe install      # all dependency groups + pre-commit hooks
+uv run poe test         # the unit tier, what every PR runs
+uv run poe lint         # ruff check .  (entire repo)
+uv run poe typecheck    # ty check src/geonnax
+uv run poe docs-serve   # preview the docs locally
 ```
 
 Before committing, all four gates must pass: tests, `ruff check .`, `ruff format --check .` and `ty check src/geonnax`.

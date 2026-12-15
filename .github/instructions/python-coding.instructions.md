@@ -40,4 +40,4 @@ depends on (see "Boundaries" in `AGENTS.md`). geonnax never imports numpyro.
 - Function/method docstrings for all public APIs (Google style)
 - Inline comments explaining *why*, not *what*
 - Scientific algorithms should include Unicode equations in docstrings (e.g. `# σ² = Σ(xᵢ − μ)² / N`)
-- Public classes and functions include a plural `Examples:` section with `>>>` doctests (run by `make doctest`; print shapes or rounded values); math in `$…$`, never Sphinx / RST markup (`tests/test_docstrings.py`)
+- Public classes and functions include a plural `Examples:` section with `>>>` doctests (run by `uv run poe doctest`; print shapes or rounded values); math in `$…$`, never Sphinx / RST markup (`tests/test_docstrings.py`)

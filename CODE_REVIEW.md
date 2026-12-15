@@ -116,7 +116,7 @@ see.
   unlisted one **High**.
 - Docstrings: Google style, the formula, shapes, a reference for a
   published method, and a plural `Examples:` section whose `>>>` lines pass
-  under `make doctest` (CI does not run it).
+  under `uv run poe doctest` (CI does not run it).
 
 ### 6. Tests
 

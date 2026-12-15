@@ -58,7 +58,7 @@ argument conventions are its API.
   class from `src/geonnax/__init__.py` (import and `__all__`).
 - Add `::: geonnax.encoders.<Name>` entries and a sentence to the matching
   section of `docs/api/encoders.md`.
-- `make capabilities`.
+- `uv run poe capabilities`.
 
 ## 5. Tests
 

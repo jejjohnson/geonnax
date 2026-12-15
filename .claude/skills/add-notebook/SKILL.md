@@ -61,5 +61,5 @@ read it first. This is the checklist.
   from the file name.
 - `uv run --group lint ruff format docs/notebooks/` and
   `uv run --group lint ruff check .`
-- `make docs` must build and be link-clean; mystmd renders the committed
+- `uv run poe docs` must build and be link-clean; mystmd renders the committed
   outputs as they are, without running the notebook.

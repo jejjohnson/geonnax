@@ -81,7 +81,7 @@ exists:
    [`docs/api/capabilities.md`](docs/api/capabilities.md) lists every public
    name in geonnax once, at its public home, grouped by the module that
    defines it, with a one-line summary; then the shared private helpers. It
-   is generated (`make capabilities`) and checked by
+   is generated (`uv run poe capabilities`) and checked by
    `tests/test_capabilities.py`, so it is current.
 2. **Search the shared private helpers** (the end of the index): einx
    shuffle patterns, the GroupNorm group count, the dropout and key-splitting
@@ -212,13 +212,13 @@ geonnax's networks consume them.
 - **Document** it with a `::: geonnax.<module>.<Name>` entry on the module's
   page (`docs/api/fields.md`, `operators.md`, `backbones.md`, `layers.md`,
   `encoders.md`, `conditioning.md`, `uncertainty.md`), then run
-  `make capabilities`.
+  `uv run poe capabilities`.
 - **Docstrings**: Google style; the model or formula in Unicode, never Sphinx / RST markup (`:math:`, `.. math::`,
   `:class:` roles, `::` literal blocks); shapes in the jaxtyping
   annotations and in the prose; a reference for a published method; and a
   plural `Examples:` section whose body is `>>>` doctest lines or a fenced
   block (`tests/test_docstrings.py`, `tests/test_docstrings_render.py`). The
-  `>>>` examples are doctests: `make doctest` runs them all (CI does not, so
+  `>>>` examples are doctests: `uv run poe doctest` runs them all (CI does not, so
   run it when you touch a docstring); print shapes or rounded values.
 - **Code style** follows the GeoStack `style-python` and `style-math` standards (jejjohnson/geonnax#188): a module docstring on every file; a one-line summary, then the defining equation in Unicode, then `Algorithm:`, `Args:` (meanings and symbols, no types, fields of an `eqx.Module` included), `Returns:`, `Raises:`, 2–3 doctested `Examples:` (typical, edge, composition) and `References:`; comments above the line, never beside it, with the Unicode equation above each mathematical line and `# --- stage ---` headers in long functions. `tests/test_code_style.py` checks the module docstrings, the trailing comments and the einx rule.
 - **Break in one step, and say so.** Consumers (pyrox, vardax, sesmax) pin a
@@ -234,7 +234,7 @@ geonnax's networks consume them.
 | `tests/test_plugin_skill.py` | The downstream plugin's `geonnax.*` names exist; its worked example runs and its claims hold (slow) |
 | `tests/test_geonnax.py::test_no_numpyro_import_in_package`, `test_*_module_no_numpyro` | No numpyro anywhere in geonnax |
 | `tests/test_docstrings.py`, `tests/test_docstrings_render.py` | No Sphinx / RST markup in source; `Examples:` (plural) with a `>>>` or fenced body |
-| `make doctest` (`--doctest-modules src/geonnax`; not run in CI) | Every docstring example runs |
+| `uv run poe doctest` (`--doctest-modules src/geonnax`; not run in CI) | Every docstring example runs |
 | `tests/test_code_style.py` | Every `_src` file has a module docstring; no trailing comments (tool pragmas aside); no `axis=`, `.T`, `.reshape` or `None` index without a `# not einx:` reason above the statement |
 | `tests/test_layout.py` | The package root holds only the seven public modules, each made of imports and `__all__`; `_src` imports point down by rank and never at a public module; each top-level name has one public home |
 | `tests/<module>/test_<file>.py` | One folder per `_src` folder, one test file per private file: a change to `_src/operators/_cno.py` runs `tests/operators/test_cno.py` |
@@ -264,7 +264,7 @@ agent can read and follow them):
 | Verify before a PR | `pre-pr-check` |
 | Review a change | `geonnax-review` (+ the read-only `.claude/agents/reuse-reviewer.md` and `numerics-reviewer.md`) |
 | Write a squash commit message | `squash-commit` |
-| Link GitHub issues | `link-gh-issues` (templates in `.github/ISSUE_TEMPLATE/`; `make gh-labels`, `gh-sub`, `gh-block`, `gh-show`) |
+| Link GitHub issues | `link-gh-issues` (templates in `.github/ISSUE_TEMPLATE/`; `uv run poe gh-labels`, `gh-sub`, `gh-block`, `gh-show`) |
 
 Downstream users get geonnax's guidance through the Claude Code plugin in
 `plugins/geonnax/` (published by `.claude-plugin/marketplace.json`) and
@@ -280,19 +280,19 @@ Always run Python tools through `uv run` (never the system Python); `git`,
 `ls` and other non-Python commands need no `uv run`.
 
 ```bash
-make install              # uv sync --all-groups + pre-commit hooks
-make test                 # the unit tier: unmarked tests, no coverage (what every PR runs)
-make test-docs            # the docs tier: tests that read a README, a page or a notebook
-make test-extended        # the slow and integration tiers (CI runs them after the merge)
-make test-all             # every tier
-make doctest              # every docstring example (pytest --doctest-modules src/geonnax)
-make lint                 # ruff check .   (entire repo, notebooks included)
-make format               # ruff format . && ruff check --fix .
-make typecheck            # ty check src/geonnax (what CI runs)
-make capabilities         # regenerate docs/api/capabilities.md
-make docs                 # build the docs site into public/ and check its links
-make docs-serve           # build, then serve it at http://127.0.0.1:8000
-make precommit            # pre-commit run --all-files
+uv run poe install              # uv sync --all-groups + pre-commit hooks
+uv run poe test                 # the unit tier: unmarked tests, no coverage (what every PR runs)
+uv run poe test-docs            # the docs tier: tests that read a README, a page or a notebook
+uv run poe test-extended        # the slow and integration tiers (CI runs them after the merge)
+uv run poe test-all             # every tier
+uv run poe doctest              # every docstring example (pytest --doctest-modules src/geonnax)
+uv run poe lint                 # ruff check .   (entire repo, notebooks included)
+uv run poe format               # ruff format . && ruff check --fix .
+uv run poe typecheck            # ty check src/geonnax (what CI runs)
+uv run poe capabilities         # regenerate docs/api/capabilities.md
+uv run poe docs                 # build the docs site into public/ and check its links
+uv run poe docs-serve           # build, then serve it at http://127.0.0.1:8000
+uv run poe precommit            # pre-commit run --all-files
 ```
 
 Run one test with `uv run pytest tests/layers/test_spectral.py::test_spectral_conv_shapes -v`; a plain `pytest` selects every tier and measures no coverage.
@@ -314,7 +314,7 @@ The tiers, their names and the workflows are the same in every repository of the
 | Push to main, or `gh workflow run ci.yml --ref <branch>` | unit, docs, slow, integration |
 | Weekly (`full-tests.yml`) | all, on the lowest and the newest Python |
 
-Coverage of the unit tier is reported but not gated (`fail_under = 0`). A failure on main files an issue labelled `ci-failure`, and the next run that passes the same tests closes it. `uv run --script .github/scripts/ci.py plan origin/main` shows what a branch would run. What differs from other repositories goes in `[tool.geostack.ci]` in `pyproject.toml`; `ci.yml` and the `ci*.py` scripts are synced from pypackage_template and are never edited here. No workflow runs the doctests, so run `make doctest` for what you touched.
+Coverage of the unit tier is reported but not gated (`fail_under = 0`). A failure on main files an issue labelled `ci-failure`, and the next run that passes the same tests closes it. `uv run --script .github/scripts/ci.py plan origin/main` shows what a branch would run. What differs from other repositories goes in `[tool.geostack.ci]` in `pyproject.toml`; `ci.yml` and the `ci*.py` scripts are synced from pypackage_template and are never edited here. No workflow runs the doctests, so run `uv run poe doctest` for what you touched.
 
 ### Tests that assert on random draws
 
@@ -331,16 +331,16 @@ Coverage of the unit tier is reported but not gated (`fail_under = 0`). A failur
 
 All of these must pass, from the repo root:
 
-1. `make test` (what every PR runs), plus `make test-extended` for what you
-   touched and `make doctest` if you changed a docstring.
+1. `uv run poe test` (what every PR runs), plus `uv run poe test-extended` for what you
+   touched and `uv run poe doctest` if you changed a docstring.
 2. `uv run --group lint ruff check .` — the **entire** repo, which includes
    `tests/`, `scripts/` and the notebook cells. Never lint a subdirectory:
    CI runs `ruff check .`.
 3. `uv run --group lint ruff format --check .`
-4. `make typecheck` (`uv run --group typecheck ty check src/geonnax`).
-5. After changing a public API: `make capabilities` (and the `docs/api` entry).
+4. `uv run poe typecheck` (`uv run --group typecheck ty check src/geonnax`).
+5. After changing a public API: `uv run poe capabilities` (and the `docs/api` entry).
 6. After changing docs, docstrings, `docs/myst.yml` or `mkdocs.yml`:
-   `make docs` (it must build and be link-clean; `docs.yml` checks it on the
+   `uv run poe docs` (it must build and be link-clean; `docs.yml` checks it on the
    pull request and `pages.yml` deploys from `main`).
 7. After changing a dependency: `uv lock`, and commit `uv.lock`.
 
@@ -418,7 +418,7 @@ operations.
 
 ## Documentation
 
-Two tools, one site (`docs/README.md` explains the split): mystmd builds the home page, guides, design records and the executed notebooks from `docs/myst.yml`, and Zensical + mkdocstrings builds the API reference from `mkdocs.yml` into `/reference/`. `scripts/build_docs.py` (`make docs`) builds both, assembles them into `public/` and fails on any broken link, including links between the halves; `docs.yml` runs it on every pull request and `pages.yml` deploys `public/` on every push to `main`. mystmd is a Node CLI (`npm install -g mystmd`).
+Two tools, one site (`docs/README.md` explains the split): mystmd builds the home page, guides, design records and the executed notebooks from `docs/myst.yml`, and Zensical + mkdocstrings builds the API reference from `mkdocs.yml` into `/reference/`. `scripts/build_docs.py` (`uv run poe docs`) builds both, assembles them into `public/` and fails on any broken link, including links between the halves; `docs.yml` runs it on every pull request and `pages.yml` deploys `public/` on every push to `main`. mystmd is a Node CLI (`npm install -g mystmd`).
 
 - **The table of contents** is the `toc` in `docs/myst.yml`; a page missing from it is not built, and each entry's `title` is its nav label. Page URLs are flat (from the file name), so keep file names unique.
 - **Prose is MyST Markdown**: `:::{note}` directives rather than `!!! note`, `(label)=` before a heading to link to it, and API links as ``[`FNO`](xref:api#geonnax.operators.FNO)`` (checked by `myst build --strict`) or by the deployed `/reference/` URL. Never link to a file under `docs/api/`: mystmd would publish it as a raw download, and `build_docs.py` fails on it.

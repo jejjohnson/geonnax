@@ -61,7 +61,7 @@ first sentence names it (the capability index uses it as the group title).
   the input.
 - Docstring: what it computes (formula in `$…$`), the shapes, the published
   source, and a plural `Examples:` section with `>>>` lines that print a
-  shape (`tests/test_docstrings_render.py` checks it renders; `make doctest`
+  shape (`tests/test_docstrings_render.py` checks it renders; `uv run poe doctest`
   runs it).
 
 ## 4. Export, document, index
@@ -74,7 +74,7 @@ first sentence names it (the capability index uses it as the group title).
 - Add `::: geonnax.layers.Name` under the right heading of
   `docs/api/layers.md` (convs, blocks, norms, attention) or
   `docs/api/operators.md` (spectral, spherical, wavelet layers).
-- `make capabilities`.
+- `uv run poe capabilities`.
 
 ## 5. Tests
 
