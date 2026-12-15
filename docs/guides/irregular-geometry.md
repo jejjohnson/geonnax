@@ -114,12 +114,7 @@ coords = enu.T.reshape(2, n_scan, n_pix) / 100.0  # (2, n_scan, n_pix)
 
 x = jnp.concatenate([xch4[None], coords], axis=0)  # (3, n_scan, n_pix)
 op = FNO.init(
-    3,
-    1,
-    (6, 6),
-    key=jr.PRNGKey(0),
-    hidden_channels=16,
-    n_layers=2,
+    3, 1, (6, 6), key=jr.PRNGKey(0), hidden_channels=16, n_layers=2,
     domain_padding=0.1,
 )
 y = op(x)  # (1, n_scan, n_pix)
