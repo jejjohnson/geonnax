@@ -120,3 +120,5 @@ venv.bak/
 
 # the assembled two-tool docs site (scripts/build_docs.py)
 /public
+ci-reports/
+.jax-cache/
