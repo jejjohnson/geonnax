@@ -24,6 +24,11 @@ project:
     - name: J. Emmanuel Johnson
   references:
     api: http://127.0.0.1:8910/
+  math:
+    '\vect': '\mathbf{#1}'
+    '\mat': '\mathbf{#1}'
+    '\gvect': '\boldsymbol{#1}'
+    '\gmat': '\boldsymbol{#1}'
   exclude:
     - README.md
     - templates/**
@@ -36,6 +41,10 @@ project:
           title: Building with agents
         - url: https://jejjohnson.github.io/geonnax/reference/capabilities/
           title: Capability index
+    - title: Tutorials
+      children:
+        - file: notebooks/tutorials.md
+          title: Functions in, functions out
     - title: Guides
       children:
         - file: guides/methane.md
