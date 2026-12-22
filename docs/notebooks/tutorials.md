@@ -577,7 +577,7 @@ $\mathcal{F}$ is the Fourier transform, $\nabla$ the gradient, $\Delta$ the Lapl
 
 **Under the hood.** [`UNet`](xref:api#geonnax.backbones.UNet) is the baseline, built by `UNet.init(dim, channels=..., out_channels=..., key=...)`. [`FNO`](xref:api#geonnax.operators.FNO) is the operator. sesmax's quasi-geostrophic model makes the pairs, and pipekit-train trains both.
 
-**Read more.** The model that makes the data is in the simulation series, [chapter 10](https://jejjohnson.github.io/sesmax/tutorials/#pib-ch10), and emulators inside a model in [chapter 18](https://jejjohnson.github.io/sesmax/tutorials/#pib-ch18).
+**Read more.** The model that makes the data is in the simulation series, [chapter 6](https://jejjohnson.github.io/sesmax/tutorials/#pib-ch6), and emulators inside a model in [chapter 14](https://jejjohnson.github.io/sesmax/tutorials/#pib-ch14).
 
 **Where it breaks.** Discretisation invariance means the same weights run on another grid, not that the answer is right there. An operator trained at one resolution has never seen the scales that only a finer grid can show, so on a finer grid its error does not shrink and can grow, and the small eddies it should resolve are missing. A U-Net trained on one grid has no such promise at all: its convolutions are tied to the pixel size.
 
@@ -682,7 +682,7 @@ $\mathcal{F}$ is the Fourier transform, $\nabla$ the gradient, $\Delta$ the Lapl
 
 **Under the hood.** [`SFNO`](xref:api#geonnax.operators.SFNO) is built by `SFNO.init(in_channels, out_channels, n_lat=..., n_lon=..., l_max=..., key=...)` from [`SphericalFNOBlock`](xref:api#geonnax.operators.SphericalFNOBlock)s and [`SphericalSpectralConv`](xref:api#geonnax.layers.SphericalSpectralConv), on `functax.transform.SphericalHarmonicTransform`. [`SphericalWaveletConv`](xref:api#geonnax.layers.SphericalWaveletConv) mixes channels per needlet scale. sesmax's shallow-water model makes the data.
 
-**Read more.** The shallow-water model is in the simulation series, [chapter 9](https://jejjohnson.github.io/sesmax/tutorials/#pib-ch9). functax: [chapter 7](https://jejjohnson.github.io/functax/tutorials/#fx-ch7) on spherical-harmonic transforms.
+**Read more.** The shallow-water model is in the simulation series, [chapter 5](https://jejjohnson.github.io/sesmax/tutorials/#pib-ch5). functax: [chapter 7](https://jejjohnson.github.io/functax/tutorials/#fx-ch7) on spherical-harmonic transforms.
 
 **Where it breaks.** An FNO on a latitude–longitude array treats each row as the same length, so near the poles a small feature spans many columns and the operator sees it as large and stretched. Its error is highest at high latitudes and depends on where the feature sits; the SFNO, which mixes channels per spherical-harmonic degree, treats every position on the globe alike.
 
