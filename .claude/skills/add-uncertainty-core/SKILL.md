@@ -5,7 +5,7 @@ description: Add the deterministic core of an uncertainty-aware or probabilistic
 
 # Add an uncertainty-aware core
 
-Read "Boundaries" and "1. Modules" in `AGENTS.md` first; this is the
+Read "Boundaries" in `AGENTS.md` and "1. Modules" in `.claude/rules/code.md` first; this is the
 step-by-step. The probabilistic half (priors, sample / param sites, guides,
 KL terms) is a pyrox-nn wrapper that takes this core and swaps its fields
 (`eqx.tree_at(lambda c: (c.W_loc, …), core, sampled)`); design the core so

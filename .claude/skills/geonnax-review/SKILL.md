@@ -1,6 +1,6 @@
 ---
 name: geonnax-review
-description: Review a change or pull request in geonnax against the repo's own rules — CODE_REVIEW.md, the module / basis / numerics contracts in AGENTS.md, the boundaries (no numpyro, no kernels), downstream compatibility with pyrox and kernellib, and reuse of existing layers, bases and helpers. Use when asked to review a diff, branch or PR in this repo.
+description: Review a change or pull request in geonnax against the repo's own rules — CODE_REVIEW.md, the module / basis / numerics contracts in .claude/rules/code.md, the boundaries (no numpyro, no kernels), downstream compatibility with pyrox and kernellib, and reuse of existing layers, bases and helpers. Use when asked to review a diff, branch or PR in this repo.
 ---
 
 # Review a geonnax change
@@ -26,7 +26,7 @@ description: Review a change or pull request in geonnax against the repo's own r
    the PR body with its new spelling and the consumers that must follow?
    pyrox (`pyrox_nn`) and vardax pin a tag and use them. A silent rename of
    a field pyrox swaps is Critical.
-6. **Contracts** — for each family touched, the rules in `AGENTS.md`'s
+6. **Contracts** — for each family touched, the rules in `.claude/rules/code.md`'s
    contracts: `init(..., *, key)`, one example per call, static
    configuration, functional state updates, `stop_gradient` on frozen
    leaves, the basis contract (`Φ` plus eigenvalues or geometry, re-exported

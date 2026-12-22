@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: Review a change or pull request in geonnax against CODE_REVIEW.md, the contracts in AGENTS.md (Equinox modules and init, the basis contract, numerics and initialisation, the public API), the boundaries with pyrox and kernellib, and reuse of existing building blocks.
+description: Review a change or pull request in geonnax against CODE_REVIEW.md, the contracts in .claude/rules/code.md (Equinox modules and init, the basis contract, numerics and initialisation, the public API), the boundaries with pyrox and kernellib, and reuse of existing building blocks.
 ---
 
 # Code review

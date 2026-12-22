@@ -5,7 +5,7 @@ description: Add a coordinate encoder or geographic helper to geonnax — a pure
 
 # Add a coordinate encoder
 
-Read "1. Modules" in `AGENTS.md` first; this is the step-by-step. pyrox-nn
+Read "1. Modules" in `.claude/rules/code.md` first; this is the step-by-step. pyrox-nn
 re-exports the encoders and `geonnax.encoders` helpers, so their names and
 argument conventions are its API.
 

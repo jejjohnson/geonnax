@@ -8,7 +8,7 @@ axis baked into a layer, an init scale off by ω, a NaN gradient at a
 coincident point, a grid that under-resolves the band limit) or
 **boundaries** (a numpyro import, a re-implemented layer or basis, a renamed
 field pyrox swaps), not style. Read "Boundaries", "Reuse before you write"
-and "The contracts" in [`AGENTS.md`](AGENTS.md) first; this file is the
+and "The contracts" in [`.claude/rules/code.md`](.claude/rules/code.md) first; this file is the
 checklist and the report format.
 
 ---
@@ -19,13 +19,13 @@ Use the following command to get the diff for review:
 
 ```bash
 BASE_BRANCH="$(git rev-parse --verify main >/dev/null 2>&1 && echo main || echo master)"
-git --no-pager diff --no-prefix --unified=100000 --minimal $(git merge-base --fork-point "$BASE_BRANCH")...HEAD
+git --no-pager diff --no-prefix --minimal $(git merge-base --fork-point "$BASE_BRANCH")...HEAD
 ```
 
 If that fails (e.g. detached HEAD, shallow clone), fall back to:
 
 ```bash
-git --no-pager diff --no-prefix --unified=100000 --minimal "$BASE_BRANCH"...HEAD
+git --no-pager diff --no-prefix --minimal "$BASE_BRANCH"...HEAD
 ```
 
 ### Reading the diff
@@ -95,7 +95,7 @@ see.
   coordinates promoted before affine maps.
 - No Python `if` / `float()` / `.item()` on traced values; shapes depend only
   on static fields and input shapes.
-- Finite gradients at singular points (`_safe_sqrt`, `_safe_arccos`,
+- Finite gradients at singular points (the double-`where`,
   `_l2_normalize`, log-space recursions); symmetrise and jitter before a
   Cholesky.
 - Spectral layers keep `n_modes` below half of each extent; grid-bound

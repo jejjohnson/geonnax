@@ -1,11 +1,11 @@
 ---
 name: pre-pr-check
-description: Run geonnax's full pre-PR verification — ruff lint and format on the whole repo, ty on src/geonnax, the fast test tier as CI runs it, the slow and integration tiers and doctests of what changed (no workflow runs them), the capability index, the lockfile and the link-clean two-tool docs build. Use before committing, pushing or opening a pull request, and after any change to public API, dependencies, docstrings or docs.
+description: Run geonnax's full pre-PR verification — ruff lint and format on the whole repo, ty on src/geonnax, the fast test tier as CI runs it, the slow and integration tiers and doctests of what changed (a pull request does not run them), the capability index, the lockfile and the link-clean two-tool docs build. Use before committing, pushing or opening a pull request, and after any change to public API, dependencies, docstrings or docs.
 ---
 
 # Pre-PR check
 
-Run from the repo root and fix what fails before committing. Report results
+Run from the repo root once, before the pull request, and fix what fails. While you fix it, re-run only what failed; do not repeat a check that passed on the same files. Report results
 honestly: what ran, what passed, what was skipped and why.
 
 ## Always
@@ -24,8 +24,8 @@ gigabytes.
 
 ## The tiers and doctests of what you touched
 
-No workflow runs the `slow` and `integration` tiers or the doctests, so this
-is the only place they run:
+A pull request runs the `slow` and `integration` tiers only with the `ci:full` label, and no workflow runs the doctests, so run
+those of what you touched:
 
 ```bash
 uv run pytest -o addopts= -n 2 -m "slow or integration" tests/test_<area>.py

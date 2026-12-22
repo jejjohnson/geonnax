@@ -6,6 +6,8 @@ the boundaries with pyrox and kernellib, "reuse before you write", the
 contracts, the tests that enforce them, commands, the pre-commit checklist,
 the docs, git and PR rules).
 
+Rules that matter only for some files are in `.claude/rules/`; `AGENTS.md` has the table of which file to read before you change what.
+
 The essentials, in case you only read this file:
 
 - One package, `src/geonnax/`, which imports its bases, sphere geometry,
@@ -13,7 +15,7 @@ The essentials, in case you only read this file:
   (`geonnax.basis`), lon/lat helpers and encoders (`geo`, `encoders`,
   `slepian`), building blocks (`layers/`), neural operators (`fno`, `sfno`,
   `wno`, `mswt`), the U-Net, implicit neural representations (`siren`,
-  `multi_scale_siren`, `mfn`, `conditioning`) and uncertainty-aware cores
+  `multiscale_siren`, `mfn`, `conditioning`) and uncertainty-aware cores
   (`randfeat`, `sngp`, `vssgp`, `spectral_norm`, `ensemble`,
   `heteroscedastic`, `mixture`, `crf`, `ncp`). Search
   [`docs/api/capabilities.md`](../docs/api/capabilities.md) before writing a
@@ -22,7 +24,7 @@ The essentials, in case you only read this file:
   live in pyrox, kernels in kernellib. Both pin geonnax by git tag and use
   its public names, constructor arguments and parameter field names, so a
   rename needs a deprecation.
-- Keep the contracts in `AGENTS.md`:
+- Keep the contracts in `.claude/rules/code.md`:
   - **modules**: `eqx.Module` with array leaves and
     `eqx.field(static=True)` configuration, built by a classmethod
     `init(..., *, key)`; one example per call (`(D,)` or `(C, *spatial)`),

@@ -13,7 +13,7 @@ before reporting it.
 ## Inputs
 
 The diff (`git diff <base>...HEAD`, default base `main`) or the files you
-are given. Read "The contracts" in `AGENTS.md`.
+are given. Read "The contracts" in `.claude/rules/code.md`.
 
 ## What to check
 
@@ -44,8 +44,8 @@ are given. Read "The contracts" in `AGENTS.md`.
    float32 is promoted; integer coordinates not promoted before affine maps.
 6. **Gradients.** `sqrt`, `arccos`, `log`, norms or divisions evaluated at
    their singular point with the result differentiated (`jnp.sqrt` of a
-   squared distance at x = c gives NaN gradients — use the double-`where`
-   `_safe_sqrt` / `_safe_arccos`, floor norms like `_l2_normalize`); frozen
+   squared distance at x = c gives NaN gradients — use the double-`where`,
+   floor norms like `_l2_normalize`); frozen
    random draws or fixed transform tables read without
    `jax.lax.stop_gradient`; power-iteration state that is differentiated.
 7. **Initialisation.** Init scales that differ from the cited paper (SIREN's
