@@ -9,7 +9,7 @@ geonnax no longer holds bases. Since jejjohnson/geonnax#153 the bases, sphere gr
 
 ## 1. Make sure it does not exist yet
 
-- Search functax's capability index (`docs/api/capabilities.md` in jejjohnson/functax) and its "Reuse before you write" table in `AGENTS.md`. The families are `functax.basis.fourier`, `vector`, `sphere`, `slepian`, `local`, `eigen`, `polynomial` and `features`, plus `functax.geometry` for grids and `functax.quad` for rules.
+- Search functax's capability index (`docs/api/capabilities.md` in jejjohnson/functax) and its "Reuse before you write" table in `.claude/rules/code.md`. The families are `functax.basis.fourier`, `vector`, `sphere`, `slepian`, `local`, `eigen`, `polynomial` and `features`, plus `functax.geometry` for grids and `functax.quad` for rules.
 - A kernel spectral density, a prior variance or a random-feature draw is not a basis: it lives in kernellib or pyrox.
 - A change of domain (a different `L`, a cap radius) is an argument, not a new basis.
 

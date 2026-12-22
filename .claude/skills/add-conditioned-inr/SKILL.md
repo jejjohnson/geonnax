@@ -5,7 +5,7 @@ description: Add or change a conditioned implicit neural representation in geonn
 
 # Add a conditioned INR
 
-Read "1. Modules" in `AGENTS.md` and the module docstring of `src/geonnax/_src/conditioning/_inr.py` first; this is the step-by-step.
+Read "1. Modules" in `.claude/rules/code.md` and the module docstring of `src/geonnax/_src/conditioning/_inr.py` first; this is the step-by-step.
 
 geonnax keeps the conditioned networks (`ConditionedINR`, `HyperSIREN`, `GeneratedSiren`); the conditioners they are built from (`AbstractConditioner`, `ConcatConditioner`, `AffineModulation`, `HyperLinear`) live in `gauss_flows_maps.conditioning` (jejjohnson/geonnax#205), which both geonnax and gauss_flows import. pyrox-nn wraps the conditioners by swapping `proj.weight` / `proj.bias` and `generator.weight` / `generator.bias`, so field names are its API.
 
