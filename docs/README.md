@@ -20,7 +20,7 @@ mystmd is a Node CLI: install it with `npm install -g mystmd`. `.github/workflow
 
 ## The table of contents
 
-`docs/myst.yml` lists every page: getting started, guides, examples, design records and the project pages. A page that is not in its `toc` is not built, so add each new notebook there. mystmd gives every page a flat URL from its file name (`notebooks/irregular_geometry.ipynb` is served at `/irregular-geometry/`, and a leading `NN_` is dropped), so keep file names unique across the prose tree. The nav shows the `title` given to the page's entry in the `toc`, and the page keeps its first `# ` heading as its title.
+`docs/myst.yml` lists every page: getting started, the tutorials by part and chapter, guides, design records and the project pages. A page that is not in its `toc` is not built, so add each new notebook there. mystmd gives every page a flat URL from its file name (`notebooks/irregular_geometry.ipynb` is served at `/irregular-geometry/`, and a leading `NN_` is dropped), so keep file names unique across the prose tree. The nav shows the `title` given to the page's entry in the `toc`, and the page keeps its first `# ` heading as its title.
 
 The API half keeps its own `nav` in `mkdocs.yml`.
 

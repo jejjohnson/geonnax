@@ -963,6 +963,8 @@ Four notebooks carry a ⚒, and none of them is on the core path. Each one alrea
 (nf-written)=
 ## Where the written pages go
 
+The sidebar follows these contents: every notebook sits under the part and chapter it covers, with the number of its row, and a chapter without a notebook yet is only listed here. The guides stay under Guides.
+
 The series takes over the pages below.
 
 | Written page | Goes into |

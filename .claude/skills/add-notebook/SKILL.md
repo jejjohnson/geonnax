@@ -12,8 +12,8 @@ read it first. This is the checklist.
 
 - One question per notebook (train an FNO on a toy PDE, fit a SIREN to a
   field, encode lon/lat for a downstream model, compare bases); check
-  `docs/notebooks/` and the `Examples` section of the `toc` in
-  `docs/myst.yml` so you extend rather than duplicate.
+  `docs/notebooks/` and the `toc` in `docs/myst.yml`
+  (grouped by the chapters of `docs/notebooks/tutorials.md`) so you extend rather than duplicate.
 - Use the public API the way a user would (`import geonnax`,
   `from geonnax.encoders import ...`); no private names. A training loop may use
   plain `jax.grad` + `eqx.apply_updates`; optax is not a dependency of any
@@ -55,8 +55,9 @@ read it first. This is the checklist.
 
 ## 4. Wire it in and verify
 
-- Add `- file: notebooks/<name>.ipynb` with a short `title:` under
-  `Examples` in the `toc` of `docs/myst.yml`. Its file name must be unique
+- Add `- file: notebooks/<name>.ipynb` to the `toc` of `docs/myst.yml` under the
+  part and chapter it covers in `docs/notebooks/tutorials.md`, with the row's
+  number and a short name as `title:`. Its file name must be unique
   across the prose tree, because mystmd serves each page at a flat URL built
   from the file name.
 - `uv run --group lint ruff format docs/notebooks/` and
