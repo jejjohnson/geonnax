@@ -41,20 +41,26 @@ project:
           title: Building with agents
         - url: https://jejjohnson.github.io/geonnax/reference/capabilities/
           title: Capability index
-    - title: Tutorials
-      children:
-        - file: notebooks/tutorials.md
-          title: Functions in, functions out
     - title: Guides
       children:
         - file: guides/methane.md
           title: Map methane around the globe
         - file: guides/irregular-geometry.md
           title: FNO on curvilinear grids
-    - title: Examples
+    # Follows the parts, chapters and numbers of `notebooks/tutorials.md`. A new page goes
+    # under its chapter there; a chapter without a page yet is only on that page.
+    # Keep it after Guides: the guide and notebook 13.1 are both `irregular-geometry`, and
+    # the first one listed gets the address without `-1`.
+    - title: "Tutorials: Functions in, functions out"
       children:
-        - file: notebooks/irregular_geometry.ipynb
-          title: Mediterranean SSH, three ways
+        - file: notebooks/tutorials.md
+          title: "Contents: the whole plan"
+        - title: VI · Learn the map between fields
+          children:
+            - title: "13 · Coasts, islands and swaths"
+              children:
+                - file: notebooks/irregular_geometry.ipynb
+                  title: "13.1 Mediterranean SSH, three ways"
     - title: Design
       children:
         - file: decisions/irregular-geometry-operators.md
