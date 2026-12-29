@@ -20,7 +20,8 @@ The layers, by family:
   `SphericalSpectralConv`, `SphericalWaveletConv`, `WaveletConv` with `dwt`
   and `idwt`;
 - low-rank weights: `DenseTensor`, `CPTensor`, `TuckerTensor`, `TTTensor`,
-  `init_factorized_tensor`.
+  `init_factorized_tensor`;
+- training: `trainable_filter`, the arrays an optimiser may update.
 
 The code lives in ``geonnax._src.layers``, one private file per family.
 
@@ -64,6 +65,7 @@ from geonnax._src.layers._spectral import SpectralConv
 from geonnax._src.layers._spectral_norm import SpectralNormalization
 from geonnax._src.layers._spherical_conv import SphericalSpectralConv
 from geonnax._src.layers._spherical_wavelet import SphericalWaveletConv
+from geonnax._src.layers._trainable import trainable_filter
 from geonnax._src.layers._wavelet import Wavelet, WaveletConv, dwt, idwt
 from geonnax._src.layers._wavelet_attention import WaveletAttention
 
@@ -105,4 +107,5 @@ __all__ = [
     "idwt",
     "init_factorized_tensor",
     "scan_cell",
+    "trainable_filter",
 ]

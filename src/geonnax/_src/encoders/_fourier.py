@@ -204,12 +204,13 @@ class GaussianFourierEncoder(eqx.Module):
 
     γ(x) = [cos(2πBx), sin(2πBx)],    B_ij ~ 𝒩(0, σ²)
 
-    with `B ∈ ℝ^(M×D)` drawn once in `init` and held as a frozen leaf (read
-    through `jax.lax.stop_gradient`). The scale `σ` sets the bandwidth an MLP
-    behind the encoding can fit: the induced neural tangent kernel is stationary
-    with spectral density `≈ 𝒩(0, σ²)` in frequency, so a larger `σ` resolves
-    finer structure and overfits noise sooner. Inputs should be rescaled to
-    roughly unit range first (for example with `LonLatScale`).
+    with `B ∈ ℝ^(M×D)` drawn once in `init` and held as a frozen leaf (read through
+    `jax.lax.stop_gradient`; with weight decay, also leave it out of the optimiser
+    with `geonnax.layers.trainable_filter`). The scale `σ` sets the bandwidth an MLP
+    behind the encoding can fit: the induced neural tangent kernel is stationary with
+    spectral density `≈ 𝒩(0, σ²)` in frequency, so a larger `σ` resolves finer
+    structure and overfits noise sooner. Inputs should be rescaled to roughly unit
+    range first (for example with `LonLatScale`).
 
     Unlike `OrthogonalRandomFeatures`, which approximates a kernel with a
     lengthscale and a `1/√M` factor, this is an unnormalised positional encoding
@@ -244,7 +245,7 @@ class GaussianFourierEncoder(eqx.Module):
         (5, 128)
     """
 
-    B: Float[Array, "M D"]
+    B: Float[Array, "M D"] = eqx.field(metadata={"trainable": False})
     in_features: int = eqx.field(static=True)
     num_frequencies: int = eqx.field(static=True)
 

@@ -93,7 +93,10 @@ rely on them. Break one and the code runs on your example, then fails under
   `eqx.tree_at`.
 - **Frozen arrays are leaves behind `jax.lax.stop_gradient`** at use
   (`RandomFeatureGaussianProcess.W` / `bias`, the SHT `synth` / `analy`
-  tables, the spectral-norm iterates), not static fields.
+  tables, the spectral-norm iterates), not static fields. Weight decay needs
+  no gradient, so also declare the field with
+  `eqx.field(metadata={"trainable": False})`, which `geonnax.layers.trainable_filter`
+  reads.
 - **Stochastic forward passes take `key`.** `__call__(x, *, key)` for
   sampling heads; `key: Array | None = None` where randomness is optional
   (dropout in `ResnetBlock`, `ConvNeXtBlock`, `UNet`), with

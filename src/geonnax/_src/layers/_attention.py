@@ -18,6 +18,23 @@ from geonnax._src.layers._conv import StandardizedConv
 from geonnax._src.layers._primitives import group_count
 
 
+def _unit(x: Float[Array, "h d ..."]) -> Float[Array, "h d ..."]:
+    """Scale each head vector to unit length, `x̂ = x / (‖x‖₂ + ε)`.
+
+    A zero vector stays zero with a zero gradient, where the derivative of the
+    norm is 0/0. Queries and keys are zero wherever the normalised field is, which
+    a constant input or a land mask gives.
+    """
+    # z = 1 where ∑ x² = 0 in floating point
+    # not einx: einx has no keepdims
+    zero = jnp.sum(x * x, axis=1, keepdims=True) == 0.0
+    # ‖x‖₂ over the head dimension, of ones where x = 0 (the double where)
+    # not einx: einx has no norm, and √(∑ x²) rounds differently by an ulp
+    norm = jnp.linalg.norm(jnp.where(zero, 1.0, x), axis=1, keepdims=True)
+    # x̂ = x / (‖x‖₂ + ε)
+    return jnp.where(zero, 0.0, x / (norm + 1e-8))
+
+
 def _window_partition(x: Array, window: int) -> tuple[Array, tuple[int, ...]]:
     """Split a channel-first field into non-overlapping windows of side `window`."""
     c, *spatial = x.shape
@@ -160,11 +177,9 @@ class Attention(eqx.Module):
         qkv = einx.id("(t h d) ... -> t h d (...)", self.to_qkv(h), t=3, h=self.heads)
         q, k, v = qkv[0], qkv[1], qkv[2]
         # q̂ = q / (‖q‖₂ + ε), with the norm over the head dimension
-        # not einx: einx has no norm, and √(∑ q²) rounds differently by an ulp
-        q = q / (jnp.linalg.norm(q, axis=1, keepdims=True) + 1e-8)
+        q = _unit(q)
         # k̂ = k / (‖k‖₂ + ε)
-        # not einx: as for q̂
-        k = k / (jnp.linalg.norm(k, axis=1, keepdims=True) + 1e-8)
+        k = _unit(k)
         # S = s q̂ᵀ k̂
         sim = jnp.einsum("h d i, h d j -> h i j", q, k) * self.scale
         # A = softmax(S)
@@ -420,11 +435,9 @@ class WindowedAttention(eqx.Module):
         )
         q, k, v = windows[0], windows[1], windows[2]
         # q̂ = q / (‖q‖₂ + ε), with the norm over the head dimension
-        # not einx: einx has no norm, and √(∑ q²) rounds differently by an ulp
-        q = q / (jnp.linalg.norm(q, axis=1, keepdims=True) + 1e-8)
+        q = _unit(q)
         # k̂ = k / (‖k‖₂ + ε)
-        # not einx: as for q̂
-        k = k / (jnp.linalg.norm(k, axis=1, keepdims=True) + 1e-8)
+        k = _unit(k)
         # S_b = s q̂_bᵀ k̂_b
         sim = jnp.einsum("h d b i, h d b j -> h b i j", q, k) * self.scale
         # A_b = softmax(S_b)

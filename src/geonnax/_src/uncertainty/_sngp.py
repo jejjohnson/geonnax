@@ -73,7 +73,7 @@ class LaplaceRandomFeatureCovariance(eqx.Module):
         (2,)
     """
 
-    precision: Float[Array, "D D"]
+    precision: Float[Array, "D D"] = eqx.field(metadata={"trainable": False})
     momentum: float = eqx.field(static=True, default=0.999)
     ridge: float = eqx.field(static=True, default=1.0)
 
@@ -211,11 +211,12 @@ class RandomFeatureGaussianProcess(eqx.Module):
 
     φ(x) = √(2/D) cos(xᵀW / ℓ + b),  μ(x) = φ(x) H + b_H.
 
-    The frequencies W and biases b of the RFF map are frozen, since they define
-    the kernel approximation. They are stored as array fields and guarded with
-    `jax.lax.stop_gradient` inside `feature_map`, so gradient-based optimisers
-    leave them alone. The lengthscale ℓ, the head H and b_H, and the Laplace
-    precision Λ̂ are the trainable or updated quantities.
+    The frequencies W and biases b of the RFF map are frozen, since they define the
+    kernel approximation. They are stored as array fields and guarded with
+    `jax.lax.stop_gradient` inside `feature_map`, so their gradient is zero. With
+    weight decay, also leave them out of the optimiser with
+    `geonnax.layers.trainable_filter`. The lengthscale ℓ, the head H and b_H, and the
+    Laplace precision Λ̂ are the trainable or updated quantities.
 
     Predictive variance, with Λ̂ the current precision:
 
@@ -281,8 +282,8 @@ class RandomFeatureGaussianProcess(eqx.Module):
         (5, 2)
     """
 
-    W: Float[Array, "D_in D"]
-    bias: Float[Array, " D"]
+    W: Float[Array, "D_in D"] = eqx.field(metadata={"trainable": False})
+    bias: Float[Array, " D"] = eqx.field(metadata={"trainable": False})
     lengthscale: Float[Array, ""]
     output_linear: Float[Array, "D D_out"]
     output_bias: Float[Array, " D_out"]
@@ -370,8 +371,8 @@ class RandomFeatureGaussianProcess(eqx.Module):
         """Random Fourier feature map φ(x) = √(2/D) cos(xᵀW / ℓ + b).
 
         Takes one input x ∈ ℝ^(D_in) and returns φ(x) ∈ ℝ^D. The frequencies and
-        biases are guarded with `jax.lax.stop_gradient`, so gradient-based optimisers
-        leave them at their initial values. The lengthscale is the active bandwidth
+        biases are guarded with `jax.lax.stop_gradient`, so their
+        gradient is zero. The lengthscale is the active bandwidth
         control.
 
         Args:

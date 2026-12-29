@@ -103,3 +103,18 @@ def test_exports():
     for name in ["WaveletAttention", "WindowedAttention"]:
         assert hasattr(geonnax, name), name
         assert name in geonnax.layers.__all__
+
+
+# ---- zero queries and keys ----------------------------------------------------
+
+
+@pytest.mark.parametrize("cls", [Attention, WindowedAttention])
+@pytest.mark.parametrize("value", [0.0, 1.0])
+def test_constant_field_has_finite_gradients(cls, value):
+    """GroupNorm maps a constant field to zero, so every query and key is zero."""
+    kwargs = {"window": 4} if cls is WindowedAttention else {}
+    attn = cls.init(16, 2, key=KEY, heads=2, dim_head=8, **kwargs)
+    x = jnp.full((16, 8, 8), value)
+
+    assert _grads_finite(attn, x)
+    assert jnp.isfinite(jax.grad(lambda z: jnp.sum(attn(z) ** 2))(x)).all()
