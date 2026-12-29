@@ -61,6 +61,12 @@ Convolutional LSTM and GRU cells evolve a hidden field `(C_h, *spatial)` with "s
 
 ::: geonnax.layers.GlobalResponseNorm
 
+## Arrays an optimiser must leave alone
+
+Transform tables, random frequencies and power-iteration states are arrays of the model but not parameters. Their gradient is zero, yet weight decay shrinks them. `trainable_filter` marks what to train.
+
+::: geonnax.layers.trainable_filter
+
 ## Attention
 
 ::: geonnax.layers.Attention

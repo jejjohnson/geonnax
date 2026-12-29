@@ -59,9 +59,10 @@ class LearnedDeformation(eqx.Module):
 
     `lower`, `scale` and `frequencies` are frozen leaves (wrapped in
     `jax.lax.stop_gradient` at use), so a gradient never moves the box or the feature
-    frequencies. The field name `coeffs` is API: pyrox swaps it for a sample site
-    with a spectral prior over the eigenvalues `λ` returned by `fourier_basis`
-    (jejjohnson/pyrox#298).
+    frequencies. Weight decay would: leave them out of the optimiser with
+    `geonnax.layers.trainable_filter`. The field name `coeffs` is API: pyrox swaps it
+    for a sample site with a spectral prior over the eigenvalues `λ` returned by
+    `fourier_basis` (jejjohnson/pyrox#298).
 
     Algorithm:
         1. Box-normalise the points, `s = (x − ℓ) ⊙ scale`.
@@ -128,10 +129,10 @@ class LearnedDeformation(eqx.Module):
         (2, 300, 2)
     """
 
-    lower: Float[Array, " d"]
-    scale: Float[Array, " d"]
+    lower: Float[Array, " d"] = eqx.field(metadata={"trainable": False})
+    scale: Float[Array, " d"] = eqx.field(metadata={"trainable": False})
     mlp: eqx.nn.MLP | None
-    frequencies: Float[Array, " F"] | None
+    frequencies: Float[Array, " F"] | None = eqx.field(metadata={"trainable": False})
     coeffs: Float[Array, "M d"] | None
     kind: DeformationKind = eqx.field(static=True)
     n_basis: tuple[int, ...] = eqx.field(static=True)

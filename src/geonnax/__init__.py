@@ -104,6 +104,7 @@ from geonnax.layers import (
     band_limited_resize,
     init_factorized_tensor,
     scan_cell,
+    trainable_filter,
 )
 from geonnax.operators import (
     CNO,
@@ -266,5 +267,6 @@ __all__ = [
     "orthogonal_blocks",
     "scan_cell",
     "siren_W_limit",
+    "trainable_filter",
     "uncertainty",
 ]

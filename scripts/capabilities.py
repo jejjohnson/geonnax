@@ -98,7 +98,10 @@ PRIVATE_HELPERS: dict[str, str] = {
         "raise `ValueError` if any keyword value is not positive"
     ),
     "geonnax._src.layers._spectral_norm._l2_normalize": (
-        "`x / max(‖x‖, eps)`, finite gradients at 0 (power iteration)"
+        "`x / max(‖x‖, eps)` of a whole vector (power iteration)"
+    ),
+    "geonnax._src.layers._attention._unit": (
+        "`x / (‖x‖ + eps)` over the head dimension, finite gradients at 0"
     ),
     "geonnax._src._checks.validate_lonlat_shape": "require an `(N, 2)` lon/lat array",
     "geonnax._src._checks.validate_range": "require `min < max` for a range argument",

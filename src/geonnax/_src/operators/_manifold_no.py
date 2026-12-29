@@ -161,8 +161,9 @@ class ManifoldNO(eqx.Module):
            with no `σ` in the last block.
         3. Project, `y = Q₂ σ(Q₁ h_L)`.
 
-    The transform's tables are read through `jax.lax.stop_gradient`, so they never
-    train, and the operator takes one `(C_in, N)` field at a time; batch it with
+    The transform's tables are read through `jax.lax.stop_gradient`, and
+    `geonnax.layers.trainable_filter` keeps them out of an optimiser with weight
+    decay. The operator takes one `(C_in, N)` field at a time; batch it with
     `jax.vmap`.
 
     Args:

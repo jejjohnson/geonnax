@@ -108,8 +108,8 @@ class SpectralNormalization(eqx.Module):
     """
 
     layer: eqx.Module
-    u: Float[Array, " m"]
-    v: Float[Array, " n"]
+    u: Float[Array, " m"] = eqx.field(metadata={"trainable": False})
+    v: Float[Array, " n"] = eqx.field(metadata={"trainable": False})
     coeff: float = eqx.field(static=True)
     n_power_iterations: int = eqx.field(static=True)
 

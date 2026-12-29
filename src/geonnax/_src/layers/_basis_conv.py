@@ -33,8 +33,9 @@ class BasisTransform(eqx.Module):
     Holds the analysis matrix `A = Φᵀ diag(w)`, shape `(M, N)`, and the synthesis
     matrix `Φ_out`, shape `(N_out, M)`, for a basis `Φ ∈ ℝ^(N×M)` sampled at `N`
     points with quadrature weights `w ∈ ℝ^N`. Both are array leaves read through
-    `jax.lax.stop_gradient`, so they never train. Build one transform and share it
-    across every `BasisSpectralConv` of a model.
+    `jax.lax.stop_gradient`, so their gradient is zero. Weight decay would still
+    shrink them: leave them out of the optimiser with `trainable_filter`. Build one
+    transform and share it across every `BasisSpectralConv` of a model.
 
     For a `w`-orthonormal basis (`Φᵀ diag(w) Φ = I`) with `Φ_out = Φ`,
     `inverse(forward(u))` is the orthogonal projection of `u` onto `span(Φ)`, so it
@@ -88,8 +89,8 @@ class BasisTransform(eqx.Module):
         ((9, 96), (288, 9))
     """
 
-    analysis: Float[Array, "M N"]
-    synthesis: Float[Array, "N_out M"]
+    analysis: Float[Array, "M N"] = eqx.field(metadata={"trainable": False})
+    synthesis: Float[Array, "N_out M"] = eqx.field(metadata={"trainable": False})
     n_modes: int = eqx.field(static=True)
 
     @classmethod
