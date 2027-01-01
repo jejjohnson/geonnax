@@ -14,15 +14,19 @@ class StandardizedConv(eqx.Module):
     """Convolution with optional on-the-fly weight standardisation.
 
     Wraps `equinox.nn.Conv`. When `standardize` is set, each output filter's
-    weights are standardised at call time to zero mean and unit variance (Qiao et
-    al., 2019, "Weight Standardization"). Paired with GroupNorm, this stabilises
-    training at the small effective batch sizes common in scientific workloads.
+    weights are standardised at call time to zero mean and variance near `1/n` (Qiao
+    et al., 2019, "Weight Standardization", with the fan-in scaling of Brock et al.,
+    2021). Paired with GroupNorm, this stabilises training at the small effective
+    batch sizes common in scientific workloads.
 
     For a kernel `W`, the standardised kernel is
 
-        Ŵ = (W − μ_W) / √(σ²_W + ε),
+        Ŵ = (W − μ_W) / √(n (σ²_W + ε)),
 
-    with `μ_W` and `σ²_W` taken per output filter over its fan-in and kernel axes.
+    with `μ_W` and `σ²_W` taken per output filter over its `n` weights, the fan-in
+    (input channels per group times kernel points). Without the `1/√n`, every
+    layer would multiply the scale of its input by about `√n`, which compounds
+    with depth wherever no normalisation follows the convolution.
 
     Args:
         conv: The underlying Equinox convolution.
@@ -49,6 +53,12 @@ class StandardizedConv(eqx.Module):
         >>> import jax
         >>> jax.vmap(conv)(jnp.ones((4, 3, 16, 16))).shape
         (4, 8, 16, 16)
+
+    References:
+        - Qiao et al. (2019), "Micro-Batch Training with Batch-Channel
+          Normalization and Weight Standardization", arXiv:1903.10520.
+        - Brock et al. (2021), "Characterizing signal propagation to close the
+          performance gap in unnormalized ResNets", arXiv:2101.08692.
     """
 
     conv: eqx.nn.Conv
@@ -119,9 +129,11 @@ class StandardizedConv(eqx.Module):
         # μ_W and σ²_W, per output filter
         mean = einx.mean("o [...]", w)
         var = einx.var("o [...]", w)
-        # Ŵ = (W − μ_W) / √(σ²_W + ε)
+        # n, the fan-in: weights per output filter
+        fan_in = w.size // w.shape[0]
+        # Ŵ = (W − μ_W) / √(n (σ²_W + ε))
         centred = einx.subtract("o ..., o -> o ...", w, mean)
-        inv_std = jax.lax.rsqrt(var + self.eps)
+        inv_std = jax.lax.rsqrt(fan_in * (var + self.eps))
         w = einx.multiply("o ..., o -> o ...", centred, inv_std)
         conv = eqx.tree_at(lambda c: c.weight, self.conv, w)
         return conv(x)
