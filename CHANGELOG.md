@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.1](https://github.com/jejjohnson/geonnax/compare/v0.2.0...v0.2.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **layers:** keep fixed tables out of weight decay, finite attention gradients ([#232](https://github.com/jejjohnson/geonnax/issues/232)) ([1a69dc4](https://github.com/jejjohnson/geonnax/commit/1a69dc43b9cccd1e4530cc7d8b56078546400e99))
+* **layers:** scale standardised conv weights by their fan-in ([#235](https://github.com/jejjohnson/geonnax/issues/235)) ([558ab6e](https://github.com/jejjohnson/geonnax/commit/558ab6eb9bbc59b4ba399d1383840cdd7ad8c482))
+
 ## [0.2.0](https://github.com/jejjohnson/geonnax/compare/v0.1.0...v0.2.0) (2026-12-02)
 
 
