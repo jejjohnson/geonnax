@@ -38,6 +38,22 @@ def test_standardized_conv_shapes_and_toggle():
     assert not jnp.allclose(plain(x), ws(x))
 
 
+@pytest.mark.parametrize("groups", [1, 4])
+def test_standardized_conv_filters_have_zero_mean_and_unit_norm(groups):
+    # A filter of n weights with mean 0 and variance 1/n has Σ Ŵ² = 1, so it keeps
+    # the scale of its input whatever its fan-in (without the 1/n, Σ Ŵ² = n).
+    c_in, kernel = 64, 3
+    conv = StandardizedConv.init(
+        1, c_in, 8, kernel, key=KEY, groups=groups, use_bias=False, standardize=True
+    )
+    # Convolving every unit impulse reads the effective weights back out.
+    impulses = jnp.eye(c_in * kernel).reshape(-1, c_in, kernel)
+    w = jax.vmap(conv)(impulses)[..., 0]
+    # ε = 1e-5 against a raw variance of 1/(3n) lowers the norm by 3nε < 1 %.
+    assert jnp.allclose(jnp.sum(w**2, axis=0), 1.0, atol=1e-2)
+    assert jnp.allclose(jnp.sum(w, axis=0), 0.0, atol=1e-5)
+
+
 def test_downsample_upsample_roundtrip_shapes():
     down = Downsample.init(4, 8, 2, key=KEY)
     up = Upsample.init(8, 4, 2, key=KEY)
@@ -112,6 +128,18 @@ def test_unet_default_preserves_spatial_shape():
     model = UNet.init(16, key=KEY, channels=3, dim_mults=(1, 2, 4))
     x = jnp.ones((3, 32, 32))
     assert model(x).shape == (3, 32, 32)
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("block_type", ["resnet", "convnext"])
+def test_unet_default_output_scale_at_init(block_type):
+    # Unit-variance input must give an output of order one. Before the fan-in
+    # scaling of `StandardizedConv`, this U-Net gave outputs above 1e4.
+    model = UNet.init(
+        8, key=KEY, num_spatial_dims=1, dim_mults=(1, 2), block_type=block_type
+    )
+    out = eqx.filter_jit(model)(jr.normal(jr.PRNGKey(1), (1, 64)))
+    assert 0.1 < jnp.std(out) < 10.0
 
 
 @pytest.mark.slow
